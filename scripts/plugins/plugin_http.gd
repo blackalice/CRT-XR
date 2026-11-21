@@ -17,6 +17,8 @@ func fetch(url: String, timeout := 20.0) -> Dictionary:
 	active += 1
 	var request := HTTPRequest.new()
 	request.timeout = timeout
+	# Connections and TLS run off the main thread: hundreds of feed requests must not stall frames.
+	request.use_threads = true
 	request.max_redirects = 5
 	add_child(request)
 	var error := request.request(url, PackedStringArray(["User-Agent: Mozilla/5.0 CRT-XR"]))

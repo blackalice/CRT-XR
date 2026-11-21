@@ -125,6 +125,10 @@ func remember_programme() -> void:
 	saved.rate = picture.source_rate
 	saved.aspect = picture.source_aspect
 	saved.raster = picture.raster_size
+	# The picture's own values may be the menu's by now; a video knows its own.
+	if host.video.loaded:
+		saved.rate = host.video.field_rate()
+		saved.aspect = host.video.display_aspect()
 
 func show_menu() -> void:
 	var picture: Node = host.world.picture
@@ -147,7 +151,12 @@ func leave() -> void:
 		picture.source_aspect = saved.aspect
 		picture.set_source(saved.texture, saved.driven, saved.raster)
 		host.world.screen_light.set_image(saved.light)
-	else: picture.refresh()
+	else:
+		# A programme already replaced the menu: it keeps its own shape, not the menu's.
+		if host.video.loaded:
+			picture.source_rate = host.video.field_rate()
+			picture.source_aspect = host.video.display_aspect()
+		picture.refresh()
 	tube(host.scanlines, host.phosphor_mask, host.phosphor_glow, host.glass_reflections, host.screen_curvature)
 
 ## The room is lit by what the tube shows, so it takes its light from the menu.

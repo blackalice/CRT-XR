@@ -186,6 +186,9 @@ func items() -> Array:
 		var item: Dictionary = menu.entry(menu.catalog.action(id, label, callback, str(row.get("help", "")), false, arrow), row_section, str(row.get("icon", "")), str(row.get("emphasis", "")))
 		if not detail.is_empty() or row.has("thumbnail_url"):
 			item["layout"] = "game"; item["detail"] = detail
+		# A rebuild during a download must not wipe the progress off the loading row.
+		if id == loading_row and plugins().is_loading():
+			item["layout"] = "game"; item["detail"] = loading_line()
 		if row.has("thumbnail_url"):
 			var url := str(row.thumbnail_url)
 			item["thumbnail_path"] = url
