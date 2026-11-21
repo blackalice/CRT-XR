@@ -4,6 +4,9 @@ extends Node
 ## One item resolves at a time; a late answer for something the user has left is
 ## dropped.
 signal changed
+## Progress that must not rebuild the page: a line under the heading, and the loading item's row.
+signal status_changed(text: String, page: String)
+signal progress_changed
 signal loading(title: String)
 signal load_finished(ok: bool, message: String)
 const Registry = preload("res://scripts/plugins/plugin_registry.gd")
@@ -59,7 +62,12 @@ class Api extends RefCounted:
 		return path
 	func load_script(relative: String) -> GDScript:
 		return owner.Registry.load_script(str(owner.registry.plugins[plugin_id].dir).path_join(relative))
+	## The page's data changed: rebuilds it. Use sparingly; it redraws every row.
 	func redraw() -> void: owner.changed.emit()
+	## A progress line for `page` (all pages when empty), written in place. "" clears it.
+	func status(text: String, page := "") -> void: owner.status_changed.emit(text, page)
+	## The loading item's progress() changed: updated in place, nothing is rebuilt.
+	func progress_changed() -> void: owner.progress_changed.emit()
 	func playback_problem() -> String: return owner.playback_problem()
 
 func playback_problem() -> String:

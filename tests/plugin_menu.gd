@@ -134,6 +134,29 @@ func run() -> void:
 	menu.back()
 	check(menu.mode != "plugin" and menu.mode != "plugin_text", "Back from the root leaves the plugin")
 
+	# A long list says which item is loading on that item's own row, in place: no banner row is
+	# inserted at the top, no row is rebuilt, and B cancels and puts the row's text back.
+	menu.plugins.open("fixture")
+	activate("plugin.row:mix")
+	activate("plugin.row:next")
+	for i in range(3): await process_frame
+	var nodes_before: Array = menu.rows.duplicate()
+	var ids_before := ids()
+	var loading_node = menu.plugins.row_for("plugin.row:v4")
+	var original_detail: String = loading_node.detail_label.text
+	activate("plugin.row:v4")
+	for i in range(4): await process_frame
+	check(loading_node.detail_label.text.begins_with("Loading") and loading_node.detail_label.text != original_detail, "The row being loaded shows Loading on itself: %s" % loading_node.detail_label.text)
+	check(ids() == ids_before and menu.rows == nodes_before, "Nothing was inserted or rebuilt: the same rows, in the same places")
+	check(menu.subtitle.text.contains("Clip 4") and menu.subtitle.text.contains("Loading"), "The heading names the loading item too: %s" % menu.subtitle.text)
+	hub.progress_changed.emit()
+	check(menu.rows == nodes_before, "Progress updates text without rebuilding rows")
+	menu.back()
+	check(loading_node.detail_label.text == original_detail and menu.rows == nodes_before and not hub.is_loading(), "B cancels and the row's own text comes back")
+	await create_timer(0.6).timeout
+	menu.back()
+	menu.back()
+
 	# Cancelling a slow resolve: nothing starts, and a late answer is ignored.
 	var results: Array = []
 	hub.load_finished.connect(func(ok: bool, message: String): results.append([ok, message]))
@@ -144,7 +167,7 @@ func run() -> void:
 	check(hub.is_loading() and menu.plugins.loading_title == "Clip 4", "A resolving item shows as loading")
 	hub.cancel_pending()
 	await create_timer(0.7).timeout
-	check(results == [[false, "Cancelled"]] and not app.video.loaded and hub.plugin("fixture").late == 1, "Cancelling stops the wait; the late answer starts nothing: %s" % [results])
+	check(results == [[false, "Cancelled"]] and not app.video.loaded and hub.plugin("fixture").late == 2, "Cancelling stops the wait; the late answer starts nothing: %s" % [results])
 	check(not hub.is_loading(), "The host is idle again")
 
 	# A missing item reports why.

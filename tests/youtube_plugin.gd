@@ -64,6 +64,21 @@ class FakeYtDlp extends RefCounted:
 		tree.process_frame.connect(func(): job.finished.emit(), CONNECT_ONE_SHOT)
 		return job
 
+## Stands in for the HTTP helper: every channel feed has a video, a Short and a repeat.
+class FakeHttp extends Node:
+	var tree: SceneTree
+	var fetches := 0
+	func fetch_text(url: String, _timeout := 20.0) -> Dictionary:
+		await tree.process_frame
+		fetches += 1
+		var id := url.get_slice("channel_id=", 1)
+		var entries := ""
+		for index in range(3):
+			var short := index == 1
+			var video := "%s%02d" % [id.substr(id.length() - 9), index]
+			entries += "<entry><yt:videoId>%s</yt:videoId><title>%s %d</title><link rel=\"alternate\" href=\"https://www.youtube.com/%s%s\"/><author><name>%s</name></author><published>2026-11-%02dT10:00:00+00:00</published></entry>" % [video, id, index, "shorts/" if short else "watch?v=", video, id, 1 + index + (fetches % 20)]
+		return {"ok": true, "text": "<?xml version=\"1.0\"?><feed xmlns:yt=\"u\" xmlns=\"a\"><title>%s</title>%s</feed>" % [id, entries]}
+
 func wait_frames(count := 3) -> void:
 	for index in count: await process_frame
 
@@ -87,6 +102,9 @@ func run() -> void:
 	check(items.size() == 2 and items[0].id == "aaaaaaaaaaa" and items[0].title == "First & best" and items[1].channel == "Fixture Channel", "A channel feed gives id, title, channel and date")
 	check(items[1].published > items[0].published and Feed.age(items[1].published, items[1].published + 7200) == "2 h ago", "Dates are read and shown as an age")
 	check(Feed.parse("not xml at all").is_empty(), "A broken feed gives no videos")
+	var mixed := "<feed xmlns:yt=\"u\" xmlns=\"a\"><link rel=\"alternate\" href=\"https://www.youtube.com/channel/X\"/><title>C</title><entry><yt:videoId>sssssssssss</yt:videoId><title>Short</title><link rel=\"alternate\" href=\"https://www.youtube.com/shorts/sssssssssss\"/><published>2026-11-01T10:00:00+00:00</published></entry><entry><yt:videoId>vvvvvvvvvvv</yt:videoId><title>Video</title><link rel=\"alternate\" href=\"https://www.youtube.com/watch?v=vvvvvvvvvvv\"/><published>2026-11-01T11:00:00+00:00</published></entry></feed>"
+	var both: Array = Feed.parse(mixed)
+	check(both.size() == 2 and both[0].short and not both[1].short, "A /shorts/ link marks a Short; the feed's own link and /watch links do not")
 
 	# --- plugin through the host
 	var hub := Host.new([{"path": "res://plugins", "origin": "bundled"}])
@@ -116,6 +134,32 @@ func run() -> void:
 	var channels_page: Dictionary = plugin.page("channels", {})
 	check(channels_page.rows.map(func(row): return row.label) == ["Computerphile", "Jawed, the \"zoo\" guy"], "Channels are listed alphabetically")
 	check(plugin.page("channel", {"id": "UC9-y-6csu5WGm29I7JiwpnA", "title": "Computerphile"}).rows.size() == 2, "A channel offers uploads and playlists")
+
+	# the feed: Shorts hidden, rows keep their ids, and the page is rebuilt once, not as channels arrive
+	var channel_list: Array = []
+	for index in range(40): channel_list.append({"id": "UC%022d" % index, "title": "Channel %d" % index})
+	plugin.set_channels(channel_list)
+	var real_http = hub.http
+	var fake_http := FakeHttp.new()
+	fake_http.tree = self
+	hub.http = fake_http
+	var redraws := [0]
+	var statuses: Array = []
+	hub.changed.connect(func(): redraws[0] += 1)
+	hub.status_changed.connect(func(text: String, page: String): statuses.append(text))
+	plugin.page("feed", {})
+	for step in range(200):
+		await process_frame
+		if not plugin.feed_state.loading: break
+	check(not plugin.feed_state.loading and plugin.feed_items.size() > 0, "The feed loads: %d videos" % plugin.feed_items.size())
+	check(not plugin.feed_items.any(func(item): return item.short) and plugin.feed_items.size() == 40 * 2, "Shorts are left out of the feed (%d kept of 120)" % plugin.feed_items.size())
+	check(redraws[0] <= 1, "The page is rebuilt once when the feed finishes, not as each channel arrives (%d)" % redraws[0])
+	check(statuses.size() >= 5 and statuses.back() == "" and str(statuses[0]).begins_with("Updating "), "Progress went to the heading line in place: %d updates" % statuses.size())
+	var feed_rows: Array = plugin.page("feed", {}).rows
+	check(feed_rows[0].id == "v:" + str(plugin.feed_items[0].id) and feed_rows[0].id == plugin.video_row(plugin.feed_items[0], -1).id, "Feed rows are named by the video alone, so a re-sort keeps the same video selected")
+	var saved_feed = plugin.read_json(plugin.data_path("feed.json"))
+	check(saved_feed is Dictionary and int(saved_feed.version) == plugin.FEED_VERSION, "The saved feed is versioned so old copies with Shorts are not reused")
+	hub.http = real_http
 
 	# paging: 60 videos, 25 per page
 	var args := {"id": "PLAYLIST1", "title": "Mine", "page": 0}

@@ -10,6 +10,11 @@ var stack: Array = []
 var origin := {}
 var text_prompt := {}
 var loading_title := ""
+## The row that was activated, so its detail line can show the progress in place.
+var loading_row := ""
+var loading_detail := ""
+var status_text := ""
+var status_page := ""
 var thumbnails: Dictionary = {}
 var thumbnail_requested: Dictionary = {}
 var connected := false
@@ -46,8 +51,12 @@ func connect_host() -> void:
 		if menu.mode == "plugin" and menu.visible: menu.refresh())
 	hub.loading.connect(func(title: String):
 		loading_title = title
-		invalidate()
-		if menu.mode == "plugin" and menu.visible: menu.refresh())
+		show_loading())
+	hub.progress_changed.connect(show_loading)
+	hub.status_changed.connect(func(text: String, page: String):
+		status_text = text
+		status_page = page
+		refresh_subtitle())
 	hub.load_finished.connect(finished_loading)
 
 func open(plugin_id: String) -> void:
@@ -64,8 +73,37 @@ func open(plugin_id: String) -> void:
 func invalidate() -> void:
 	page_key = ""
 
+func refresh_subtitle() -> void:
+	if menu.mode == "plugin" and menu.visible and is_instance_valid(menu.subtitle): menu.subtitle.text = subtitle_text()
+
+func loading_line() -> String:
+	var object: RefCounted = plugins().plugin(current().plugin) if not stack.is_empty() else null
+	var progress: String = object.progress() if object != null else ""
+	return "Loading%s… B cancels" % [" " + progress if not progress.is_empty() else ""]
+
+## The loading item says so on its own row (and under the heading), whatever the
+## list's length or scroll position; nothing is rebuilt.
+func show_loading() -> void:
+	refresh_subtitle()
+	if not (menu.mode == "plugin" and menu.visible): return
+	var row = row_for(loading_row)
+	if row != null and row.get("detail_label") != null: row.detail_label.text = loading_line()
+
+func row_for(id: String):
+	if id.is_empty(): return null
+	for row in menu.rows:
+		if is_instance_valid(row) and row.item.get("id", "") == id: return row
+	return null
+
+func restore_loading_row() -> void:
+	var row = row_for(loading_row)
+	if row != null and row.get("detail_label") != null: row.detail_label.text = loading_detail
+	loading_row = ""
+	loading_detail = ""
+
 func enter() -> void:
 	invalidate()
+	status_text = ""
 	menu.clear_input(); menu.error_label.hide()
 	menu.mode = "plugin"; menu.render()
 
@@ -87,8 +125,10 @@ func subtitle_text() -> String:
 	var top := current()
 	if top.is_empty(): return ""
 	if top.page == PICKER_PAGE_ID: return str(top.args.get("dir", "")) if not str(top.args.get("dir", "")).is_empty() else str(top.args.spec.get("hint", "Choose where the file is"))
+	if not loading_title.is_empty(): return "“%s” · %s" % [loading_title, loading_line()]
 	var plugin_title := str(plugins().registry.plugins[top.plugin].name)
 	var sub := str(page_data(top).get("subtitle", ""))
+	if not status_text.is_empty() and (status_page.is_empty() or status_page == str(top.page)): sub = status_text
 	return plugin_title + (" · " + sub if not sub.is_empty() else "")
 
 func page_data(top: Dictionary) -> Dictionary:
@@ -112,10 +152,6 @@ func items() -> Array:
 	var queue: Array = []
 	for row in data.get("rows", []):
 		if row is Dictionary and row.get("go", {}).has("play"): queue.append(row.go.play)
-	if not loading_title.is_empty():
-		var object: RefCounted = plugins().plugin(top.plugin)
-		var progress: String = object.progress() if object != null else ""
-		result.append(info_row("plugin.loading", "Loading “%s”%s… B cancels" % [loading_title, " · " + progress if not progress.is_empty() else ""], "NOW LOADING"))
 	if bool(data.get("loading", false)): result.append(info_row("plugin.page_loading", "Loading…", section))
 	var play_index := 0
 	for row in data.get("rows", []):
@@ -139,7 +175,13 @@ func items() -> Array:
 		elif go.has("play"):
 			var index := play_index
 			play_index += 1
-			callback = func(): host.plugin_host.play.call_deferred(top.plugin, go.play, queue, index)
+			var item_id := id
+			callback = func():
+				restore_loading_row()
+				loading_row = item_id
+				var target = row_for(item_id)
+				loading_detail = str(target.item.get("detail", "")) if target != null else ""
+				host.plugin_host.play.call_deferred(top.plugin, go.play, queue, index)
 		var arrow := "" if go.has("play") else "›"
 		var item: Dictionary = menu.entry(menu.catalog.action(id, label, callback, str(row.get("help", "")), false, arrow), row_section, str(row.get("icon", "")), str(row.get("emphasis", "")))
 		if not detail.is_empty() or row.has("thumbnail_url"):
@@ -199,7 +241,8 @@ func submit_text() -> void:
 
 func finished_loading(ok: bool, message: String) -> void:
 	loading_title = ""
-	invalidate()
+	restore_loading_row()
+	refresh_subtitle()
 	if ok:
 		host.video_was_paused_before_menu = false
 		if host.settings_panel.visible: host.close_settings()
@@ -212,7 +255,12 @@ func finished_loading(ok: bool, message: String) -> void:
 ## B: cancel loading first; then up one page; then out of the plugin.
 func back() -> void:
 	invalidate()
-	if plugins().is_loading(): plugins().cancel_pending(); loading_title = ""; menu.render(); return
+	if plugins().is_loading():
+		plugins().cancel_pending()
+		loading_title = ""
+		restore_loading_row()
+		refresh_subtitle()
+		return
 	if stack.size() > 1:
 		stack.pop_back(); menu.mode = "plugin"; menu.render(); return
 	stack.clear()

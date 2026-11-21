@@ -9,6 +9,8 @@ const PAGE_SIZE := 25
 const CHANNEL_PAGE := 50
 const FEED_MAX_AGE := 1800
 const FEED_LIMIT := 400
+## Bumped when the saved feed's contents change shape; older files are ignored.
+const FEED_VERSION := 2
 const CACHE_LIMIT_BYTES := 4 * 1024 * 1024 * 1024
 const VIDEO_ID := "^[A-Za-z0-9_-]{11}$"
 const FORMAT := "bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=480][vcodec^=avc1]+ba/bv*[height<=480]+ba/b[height<=480]/b"
@@ -42,7 +44,7 @@ func setup(plugin_api) -> void:
 	var saved = read_json(data_path("subscriptions.json"))
 	if saved is Dictionary: channels = saved.get("channels", [])
 	var feed = read_json(data_path("feed.json"))
-	if feed is Dictionary:
+	if feed is Dictionary and int(feed.get("version", 1)) == FEED_VERSION:
 		feed_items = feed.get("items", [])
 		feed_time = int(feed.get("time", 0))
 
@@ -118,6 +120,8 @@ func probe_ytdlp() -> void:
 	probed = true
 	api.redraw()
 
+## `index` keeps rows unique where a video can repeat (playlists); the feed passes -1 so a
+## video keeps its row id however the list is re-sorted, and the menu keeps it selected.
 func video_row(video: Dictionary, index: int, show_channel := true) -> Dictionary:
 	var parts: PackedStringArray = []
 	if show_channel and not str(video.get("channel", "")).is_empty(): parts.append(str(video.channel))
@@ -125,7 +129,7 @@ func video_row(video: Dictionary, index: int, show_channel := true) -> Dictionar
 	var age: String = Feed.age(int(video.get("published", 0)))
 	if not age.is_empty(): parts.append(age)
 	var id := str(video.id)
-	return {"id": "v%d:%s" % [index, id], "label": str(video.get("title", id)), "detail": " · ".join(parts),
+	return {"id": ("v:" + id) if index < 0 else ("v%d:%s" % [index, id]), "label": str(video.get("title", id)), "detail": " · ".join(parts),
 		"thumbnail_url": "https://i.ytimg.com/vi/%s/mqdefault.jpg" % id,
 		"go": {"play": {"id": "yt:" + id, "video_id": id, "title": str(video.get("title", id))}}}
 
@@ -149,7 +153,7 @@ func feed_page(current: int) -> Dictionary:
 	if stale and not feed_state.loading: refresh_feed()
 	var start := current * PAGE_SIZE
 	var rows: Array = []
-	for index in range(start, mini(start + PAGE_SIZE, feed_items.size())): rows.append(video_row(feed_items[index], index))
+	for index in range(start, mini(start + PAGE_SIZE, feed_items.size())): rows.append(video_row(feed_items[index], -1))
 	pager(rows, "feed", {}, current, start + PAGE_SIZE < feed_items.size())
 	var data := {"title": "Subscriptions feed", "section": "NEWEST", "rows": rows}
 	if feed_state.loading:
@@ -176,23 +180,23 @@ func feed_worker(mine: int, pending: Array, collected: Array) -> void:
 		if result.ok: collected.append_array(Feed.parse(str(result.text), str(channel.title)))
 		else: feed_state.failed += 1
 		feed_state.done += 1
-		if feed_state.done % 10 == 0:
-			feed_items = merge_feed(collected)
-			api.redraw()
+		# Only the line under the heading moves while channels arrive; the list stays put.
+		if feed_state.done % 4 == 0 or feed_state.done == feed_state.total: api.status("Updating %d of %d channels" % [feed_state.done, feed_state.total], "feed")
 	feed_workers -= 1
 	if feed_workers == 0 and mine == generation:
 		feed_state.loading = false
 		if not collected.is_empty() or feed_state.failed == 0:
 			feed_items = merge_feed(collected)
 			feed_time = int(Time.get_unix_time_from_system())
-			write_json(data_path("feed.json"), {"time": feed_time, "items": feed_items})
+			write_json(data_path("feed.json"), {"version": FEED_VERSION, "time": feed_time, "items": feed_items})
+		api.status("", "feed")
 		api.redraw()
 
 func merge_feed(collected: Array) -> Array:
 	var seen := {}
 	var merged: Array = []
 	for item in collected:
-		if seen.has(item.id): continue
+		if seen.has(item.id) or bool(item.get("short", false)): continue
 		seen[item.id] = true
 		merged.append(item)
 	merged.sort_custom(func(a, b): return int(a.published) > int(b.published))
@@ -381,8 +385,9 @@ func resolve(item: Dictionary) -> Dictionary:
 	job.line.connect(func(text: String):
 		if text.begins_with("download:"):
 			progress_text = text.trim_prefix("download:").strip_edges()
-			if Time.get_ticks_msec() - progress_redraw > 400:
-				progress_redraw = Time.get_ticks_msec(); api.redraw())
+			if Time.get_ticks_msec() - progress_redraw > 250:
+				progress_redraw = Time.get_ticks_msec()
+				api.progress_changed())
 	await job.finished
 	download = null
 	progress_text = ""

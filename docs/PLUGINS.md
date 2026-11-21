@@ -52,7 +52,8 @@ focus rule; a plugin describes pages as data:
   `{"ok": false, "message": why}`. The host plays the file, resumes it, and
   turns the playable rows on the page into a queue (Next/Previous in the pause
   menu, and the next item starts when one ends).
-- Call `api.redraw()` when data arrives late. Pages should key their data so a
+- Call `api.redraw()` when data really changes late; it rebuilds every row, so use it once per change, not for progress. For progress use `api.status(text, page)` (a line under the heading) and `api.progress_changed()` (the loading item's own row, from `progress()`); both write text in place. Name feed-style rows by a stable id so a re-sort keeps the same item selected.
+- The page you return is built once per redraw. Pages should key their data so a
   late answer for a page the user has left is dropped.
 
 `api.http()` gives limited-concurrency HTTP and a thumbnail cache,
@@ -67,7 +68,7 @@ Videos → **YouTube**.
    export. The picker lists Downloads, Documents, Home, SD cards and drives and
    works with a controller. Only a list kept inside CRT XR is changed; your
    account is never touched.
-2. **Subscriptions feed** merges every channel's public feed, newest first
+2. **Subscriptions feed** merges every channel's public feed, newest first, without Shorts
    (cached for 30 minutes; the cache shows instantly, then refreshes).
 3. **Channels** → a channel's **Uploads** (paged) and **Playlists** → playlist.
 4. **Search YouTube…** with the on-screen keyboard.

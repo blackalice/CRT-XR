@@ -1,7 +1,7 @@
 extends RefCounted
 ## Reads a channel's public Atom feed
 ## (youtube.com/feeds/videos.xml?channel_id=…) into [{id, title, channel,
-## published}] where published is a Unix time (0 when unreadable).
+## published, short}] where published is a Unix time (0 when unreadable).
 
 static func parse(xml: String, fallback_channel := "") -> Array:
 	var parser := XMLParser.new()
@@ -17,7 +17,10 @@ static func parse(xml: String, fallback_channel := "") -> Array:
 			XMLParser.NODE_ELEMENT:
 				current = parser.get_node_name()
 				text = ""
-				if current == "entry": entry = {"id": "", "title": "", "channel": "", "published": 0}
+				if current == "entry": entry = {"id": "", "title": "", "channel": "", "published": 0, "short": false}
+				elif current == "link" and not entry.is_empty() and parser.get_named_attribute_value_safe("rel") == "alternate":
+					# A Short is listed with a /shorts/ address instead of /watch.
+					entry["short"] = parser.get_named_attribute_value_safe("href").contains("/shorts/")
 				elif current == "author": in_author = true
 			XMLParser.NODE_TEXT:
 				text += parser.get_node_data()

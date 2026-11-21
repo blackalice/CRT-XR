@@ -10,6 +10,8 @@ extends RefCounted
 ##   {"info": true}                   a label with no action
 ## A play item carries {id, title, duration?, thumbnail_url?} and whatever else
 ## resolve() needs. Playable rows listed on one page become the queue.
+## api.redraw() rebuilds the page (data really changed); api.status(text, page) and
+## api.progress_changed() only update text in place. Use the latter for progress.
 var api
 var dir := ""
 var manifest: Dictionary = {}
