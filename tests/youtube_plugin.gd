@@ -121,7 +121,7 @@ func run() -> void:
 	plugin.ytdlp = fake
 	plugin.probed = true
 	var rows: Array = plugin.page("root", {}).rows.map(func(row): return row.id)
-	check(rows == ["import", "search", "tools"], "Without subscriptions the first row is Import: %s" % [rows])
+	check(rows == ["import", "saved", "search", "tools"], "Without subscriptions the first row is Import: %s" % [rows])
 	var imported: Dictionary = plugin.run("import", {"path": "user://yt_fixture.csv"})
 	check(not imported.ok, "Importing a missing file is refused")
 	var file := FileAccess.open("user://yt_fixture.csv", FileAccess.WRITE)
@@ -130,7 +130,7 @@ func run() -> void:
 	imported = plugin.run("import", {"path": "user://yt_fixture.csv"})
 	check(imported.ok and plugin.channels.size() == 2 and imported.has("root"), "Importing saves the channels")
 	rows = plugin.page("root", {}).rows.map(func(row): return row.id)
-	check(rows.slice(0, 3) == ["feed", "channels", "search"], "Subscriptions add the feed and channels")
+	check(rows.slice(0, 4) == ["feed", "channels", "saved", "search"], "Subscriptions add the feed and channels")
 	var channels_page: Dictionary = plugin.page("channels", {})
 	check(channels_page.rows.map(func(row): return row.label) == ["Computerphile", "Jawed, the \"zoo\" guy"], "Channels are listed alphabetically")
 	check(plugin.page("channel", {"id": "UC9-y-6csu5WGm29I7JiwpnA", "title": "Computerphile"}).rows.size() == 2, "A channel offers uploads and playlists")
@@ -160,6 +160,24 @@ func run() -> void:
 	var saved_feed = plugin.read_json(plugin.data_path("feed.json"))
 	check(saved_feed is Dictionary and int(saved_feed.version) == plugin.FEED_VERSION, "The saved feed is versioned so old copies with Shorts are not reused")
 	hub.http = real_http
+
+	# saved videos: kept across sessions, toggled with Y, listed newest first
+	for name in ["saved.json"]: DirAccess.remove_absolute(plugin.data_path(name))
+	plugin.saved = []
+	var first_video := {"id": "aaaaaaaaaaa", "title": "First", "channel": "C", "duration": 90.0}
+	var second_video := {"id": "bbbbbbbbbbb", "title": "Second", "channel": "C", "duration": 30.0}
+	var alt: Dictionary = plugin.alt_for({"video_id": "aaaaaaaaaaa", "title": "First"})
+	check(alt.label == "Save for later" and alt.call == "toggle_saved", "An unsaved video offers Save for later")
+	check(plugin.run("toggle_saved", {"video": first_video}).ok and plugin.run("toggle_saved", {"video": second_video}).ok and plugin.saved.size() == 2, "Saving adds videos")
+	check(plugin.saved[0].id == "bbbbbbbbbbb" and plugin.alt_for({"video_id": "aaaaaaaaaaa"}).label == "Remove from saved", "Newest first, and a saved video offers Remove")
+	var saved_rows: Array = plugin.page("saved", {}).rows
+	check(saved_rows.size() == 2 and saved_rows[0].id == "v:bbbbbbbbbbb" and saved_rows[0].detail.begins_with("★ Saved") and saved_rows[0].go.play.title == "Second", "The saved page lists them with stable ids and plays them")
+	check(plugin.page("root", {}).rows.any(func(row): return row.id == "saved" and row.detail == "2 to watch"), "The front page counts them")
+	var reread = plugin.read_json(plugin.data_path("saved.json"))
+	check(reread is Dictionary and reread.videos.size() == 2, "They are written to disk so they last across sessions")
+	check(plugin.run("toggle_saved", {"video": first_video}).message.begins_with("Removed") and plugin.saved.size() == 1 and plugin.page("saved", {}).rows.size() == 1, "Y on a saved video takes it off the list")
+	check(plugin.page("saved", {}).rows.size() == 1 and plugin.run("toggle_saved", {"video": second_video}).ok and plugin.page("saved", {}).rows.is_empty() and plugin.page("saved", {}).message.contains("Nothing saved"), "An empty list explains how to fill it")
+	DirAccess.remove_absolute(plugin.data_path("saved.json"))
 
 	# paging: 60 videos, 25 per page
 	var args := {"id": "PLAYLIST1", "title": "Mine", "page": 0}

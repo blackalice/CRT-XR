@@ -20,6 +20,8 @@ var Feed
 var YtDlp
 var ytdlp
 var channels: Array = []
+## Videos kept to watch across sessions, newest first: [{id, title, channel, duration}].
+var saved: Array = []
 var generation := 0
 ## key -> {state: "loading" | "ready" | "error", items, more, message}
 var lists: Dictionary = {}
@@ -43,6 +45,8 @@ func setup(plugin_api) -> void:
 	ytdlp = YtDlp.new(api.data_dir())
 	var saved = read_json(data_path("subscriptions.json"))
 	if saved is Dictionary: channels = saved.get("channels", [])
+	var kept = read_json(data_path("saved.json"))
+	if kept is Dictionary: saved = kept.get("videos", [])
 	var feed = read_json(data_path("feed.json"))
 	if feed is Dictionary and int(feed.get("version", 1)) == FEED_VERSION:
 		feed_items = feed.get("items", [])
@@ -94,6 +98,7 @@ func page(page_id: String, args: Dictionary) -> Dictionary:
 		"channel_playlists": return playlist_listing(args)
 		"playlist": return video_listing(args, "https://www.youtube.com/playlist?list=%s" % args.id, str(args.get("title", "Playlist")), "playlist")
 		"search": return video_listing(args, "ytsearch%d:%s" % [PAGE_SIZE * 4, args.query], "Search: " + str(args.query), "search")
+		"saved": return saved_page()
 		"tools": return tools_page()
 	return {"title": "YouTube", "rows": [], "message": "Unknown page"}
 
@@ -107,6 +112,7 @@ func root_page() -> Dictionary:
 	else:
 		rows.append({"id": "feed", "label": "Subscriptions feed", "detail": "Newest from your %d channels" % channels.size(), "emphasis": "primary", "go": {"page": "feed", "args": {}}})
 		rows.append({"id": "channels", "label": "Channels", "detail": "%d subscribed" % channels.size(), "go": {"page": "channels", "args": {}}})
+	rows.append({"id": "saved", "label": "Saved videos", "detail": ("%d to watch" % saved.size()) if not saved.is_empty() else "Press Y on any video to keep it here", "go": {"page": "saved"}})
 	rows.append({"id": "search", "label": "Search YouTube…", "go": {"text": {"title": "Search YouTube", "prompt": "Search", "page": "search", "arg": "query", "button": "Search", "placeholder": "What to watch", "hint": "On-screen keys or keyboard"}}})
 	if not channels.is_empty(): rows.append({"id": "import", "label": "Replace subscriptions…", "go": {"pick_file": IMPORT_PICKER}})
 	rows.append({"id": "tools", "label": "Tools and storage", "detail": "yt-dlp, cache", "go": {"page": "tools"}})
@@ -129,9 +135,41 @@ func video_row(video: Dictionary, index: int, show_channel := true) -> Dictionar
 	var age: String = Feed.age(int(video.get("published", 0)))
 	if not age.is_empty(): parts.append(age)
 	var id := str(video.id)
+	if is_saved(id): parts.insert(0, "★ Saved")
+	var item := {"id": "yt:" + id, "video_id": id, "title": str(video.get("title", id)), "channel": str(video.get("channel", "")), "duration": float(video.get("duration", 0))}
 	return {"id": ("v:" + id) if index < 0 else ("v%d:%s" % [index, id]), "label": str(video.get("title", id)), "detail": " · ".join(parts),
 		"thumbnail_url": "https://i.ytimg.com/vi/%s/mqdefault.jpg" % id,
-		"go": {"play": {"id": "yt:" + id, "video_id": id, "title": str(video.get("title", id))}}}
+		"alt": alt_for(item), "go": {"play": item}}
+
+# Saved videos ----------------------------------------------------------------
+
+func is_saved(id: String) -> bool:
+	for video in saved:
+		if str(video.id) == id: return true
+	return false
+
+## Y on a video (or the pause menu's tile): keep it for later, or take it off the list.
+func alt_for(item: Dictionary) -> Dictionary:
+	var id := str(item.get("video_id", ""))
+	if id.is_empty(): return {}
+	return {"label": "Remove from saved" if is_saved(id) else "Save for later", "call": "toggle_saved",
+		"args": {"video": {"id": id, "title": str(item.get("title", id)), "channel": str(item.get("channel", "")), "duration": float(item.get("duration", 0))}}}
+
+func toggle_saved(video: Dictionary) -> Dictionary:
+	var id := str(video.id)
+	if is_saved(id):
+		saved = saved.filter(func(entry): return str(entry.id) != id)
+		write_json(data_path("saved.json"), {"videos": saved})
+		return {"ok": true, "message": "Removed from saved videos"}
+	saved.insert(0, video)
+	write_json(data_path("saved.json"), {"videos": saved})
+	return {"ok": true, "message": "Saved · find it under Saved videos"}
+
+func saved_page() -> Dictionary:
+	var rows: Array = []
+	for video in saved: rows.append(video_row(video, -1))
+	return {"title": "Saved videos", "section": "TO WATCH", "subtitle": "%d saved · Y removes" % saved.size(), "rows": rows,
+		"message": "Nothing saved yet. Press Y on any video to keep it here for later."}
 
 static func clock(seconds: float) -> String:
 	var whole := maxi(0, int(seconds))
@@ -341,6 +379,8 @@ func run(name: String, args: Dictionary) -> Dictionary:
 			if not bool(result.ok): return {"ok": false, "message": result.message}
 			set_channels(result.channels)
 			return {"ok": true, "message": "Imported %d channels" % result.channels.size(), "root": true}
+		"toggle_saved":
+			return toggle_saved(args.video)
 		"retry":
 			lists.erase(str(args.key))
 			return {"ok": true}

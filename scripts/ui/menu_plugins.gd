@@ -102,6 +102,7 @@ func restore_loading_row() -> void:
 	loading_detail = ""
 
 func enter() -> void:
+	plugins().http.new_image_batch()
 	invalidate()
 	status_text = ""
 	menu.clear_input(); menu.error_label.hide()
@@ -183,7 +184,10 @@ func items() -> Array:
 				loading_detail = str(target.item.get("detail", "")) if target != null else ""
 				host.plugin_host.play.call_deferred(top.plugin, go.play, queue, index)
 		var arrow := "" if go.has("play") else "›"
-		var item: Dictionary = menu.entry(menu.catalog.action(id, label, callback, str(row.get("help", "")), false, arrow), row_section, str(row.get("icon", "")), str(row.get("emphasis", "")))
+		var item: Dictionary = menu.entry(menu.catalog.action(id, label, callback, row_help(row, go), false, arrow), row_section, str(row.get("icon", "")), str(row.get("emphasis", "")))
+		if row.has("alt"):
+			item["alt_label"] = str(row.alt.get("label", ""))
+			item["alt_call"] = row.alt
 		if not detail.is_empty() or row.has("thumbnail_url"):
 			item["layout"] = "game"; item["detail"] = detail
 		# A rebuild during a download must not wipe the progress off the loading row.
@@ -198,6 +202,24 @@ func items() -> Array:
 	if result.is_empty(): result.append(info_row("plugin.empty", str(data.get("message", "Nothing here.")), section))
 	elif data.has("message") and data.rows.is_empty(): result.append(info_row("plugin.note", str(data.message), section))
 	return result
+
+## What the help strip says for a row: the plugin's own words, else what A does there.
+func row_help(row: Dictionary, go: Dictionary) -> String:
+	var help := str(row.get("help", ""))
+	if not help.is_empty(): return help
+	var alt := " {Y} %s." % str(row.alt.get("label", "")) if row.has("alt") else ""
+	if go.has("play"): return "Plays on the TV." + alt
+	if go.has("page"): return "Opens this." + alt
+	if go.has("text"): return "Type it with the on-screen keys, or a keyboard."
+	if go.has("pick_file"): return "Browse for the file."
+	if go.has("call"): return "Do this now." + alt
+	return ""
+
+## Y on a row with an alternate action (Save, Remove…).
+func run_alt(item: Dictionary) -> void:
+	var alt: Dictionary = item.get("alt_call", {})
+	if alt.is_empty(): return
+	call_plugin(str(alt.get("call", "")), alt.get("args", {}))
 
 func push(page: String, args: Dictionary) -> void:
 	menu.remember()
@@ -220,8 +242,11 @@ func fetch_thumbnail(url: String) -> void:
 	if thumbnails.has(url) or thumbnail_requested.has(url): return
 	thumbnail_requested[url] = true
 	var texture: Texture2D = await plugins().http.fetch_image(url)
+	if texture == null:
+		thumbnail_requested.erase(url)
+		return
 	thumbnails[url] = texture
-	if texture != null: menu.thumbnail_arrived(url, texture)
+	menu.thumbnail_arrived(url, texture)
 
 ## Text entry with the on-screen keys (controller) or the keyboard.
 func open_text(prompt: Dictionary) -> void:
@@ -275,6 +300,13 @@ func queue_tiles() -> Array:
 	if hub == null or not hub.has_queue(): return []
 	var result: Array = []
 	var position: String = hub.queue_position()
+	var playing: Dictionary = hub.queue.items[int(hub.queue.index)]
+	var object: RefCounted = hub.plugin(hub.queue.plugin)
+	var alt: Dictionary = object.alt_for(playing) if object != null else {}
+	if not alt.is_empty():
+		result.append(menu.play.top_tile(menu.catalog.action("plugin.alt", str(alt.label), func():
+			var outcome: Dictionary = object.run(str(alt.call), alt.get("args", {}))
+			menu.notify(str(outcome.get("message", ""))); menu.refresh(), "Keep this to watch across sessions, or take it off the list."), "check"))
 	if hub.can_step(-1): result.append(menu.play.top_tile(menu.catalog.action("plugin.previous", "Previous", func(): hub.step.call_deferred(-1); host.close_settings(), "Previous in the list · " + position), "refresh"))
 	if hub.can_step(1): result.append(menu.play.top_tile(menu.catalog.action("plugin.next", "Next", func(): hub.step.call_deferred(1); host.close_settings(), "Next in the list · " + position), "play"))
 	return result

@@ -20,6 +20,10 @@ collected in `plugin_host.registry.diagnostics`; a broken plugin is skipped and
 never stops the rest loading. Reading a manifest runs no plugin code; the entry
 script loads only when the plugin is opened.
 
+## Managing plugins
+
+Settings → Menu & access → **Plugins** lists every plugin found, with an on/off switch for each (off hides it from Videos and leaves the folder alone), any plugin that was skipped and why, and the folders to put new ones in. Restart CRT XR after adding or deleting a folder. Delete a plugin's folder to remove it.
+
 ## Manifest
 
 ```json
@@ -48,6 +52,7 @@ focus rule; a plugin describes pages as data:
 - A row is `{id, label, detail, thumbnail_url, icon, emphasis, go}`. `go` is
   `{"page": id, "args": {}}`, `{"text": {...}}` (asks with the on-screen keys),
   `{"call": name, "args": {}, "confirm": {...}}`, `{"play": item}` or `{"info": true}`.
+- A row may carry `"alt": {label, call, args}`: Y runs it (Save, Remove…), and a plugin's `alt_for(item)` puts the same action on the pause menu while that item plays. Every row has help text (a default is supplied) so the strip under the list is never blank.
 - `resolve(item)` may `await` and returns `{"ok": true, "path": file}` or
   `{"ok": false, "message": why}`. The host plays the file, resumes it, and
   turns the playable rows on the page into a queue (Next/Previous in the pause
@@ -70,6 +75,7 @@ Videos → **YouTube**.
    account is never touched.
 2. **Subscriptions feed** merges every channel's public feed, newest first, without Shorts
    (cached for 30 minutes; the cache shows instantly, then refreshes).
+3. **Saved videos**: press Y on any video to keep it for later (or take it off), also from the pause menu while it plays. Kept on this device across sessions.
 3. **Channels** → a channel's **Uploads** (paged) and **Playlists** → playlist.
 4. **Search YouTube…** with the on-screen keyboard.
 5. Pick a video: it plays on the CRT with the normal VCR controls — pause, seek,

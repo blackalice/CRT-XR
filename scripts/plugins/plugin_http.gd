@@ -30,18 +30,57 @@ func fetch(url: String, timeout := 20.0) -> Dictionary:
 	active -= 1
 	return result
 
-## A picture from the cache or the network, or null.
+## Pictures are fetched in the order they were asked for (a list asks top to bottom, so
+## the newest comes first), with their own pool so text fetches never hold them up.
+const MAX_IMAGES := 6
+var image_active := 0
+var image_queue: Array = []
+var image_batch := 0
+
+## A new page is on screen: pictures still waiting for an older page are dropped.
+func new_image_batch() -> void:
+	image_batch += 1
+	for request in image_queue.duplicate():
+		if request.batch != image_batch:
+			image_queue.erase(request)
+			request.signal_done.emit(null)
+
+func image_cached(url: String) -> bool:
+	return FileAccess.file_exists(IMAGE_CACHE.path_join(url.md5_text() + ".img"))
+
+## A picture from the cache or the network, or null (also when its page was left first).
 func fetch_image(url: String) -> Texture2D:
 	var cached := IMAGE_CACHE.path_join(url.md5_text() + ".img")
-	var bytes := PackedByteArray()
-	if FileAccess.file_exists(cached): bytes = FileAccess.get_file_as_bytes(cached)
-	else:
+	if not FileAccess.file_exists(cached):
+		var request := ImageRequest.new()
+		request.batch = image_batch
+		image_queue.append(request)
+		pump_images()
+		var turn = await request.go_or_drop
+		if turn == null: return null
 		var result := await fetch(url)
+		image_active -= 1
+		pump_images()
 		if not result.ok: return null
-		bytes = result.body
 		DirAccess.make_dir_recursive_absolute(IMAGE_CACHE)
 		var file := FileAccess.open(cached, FileAccess.WRITE)
-		if file != null: file.store_buffer(bytes); file.close()
+		if file != null:
+			file.store_buffer(result.body)
+			file.close()
+	var bytes := FileAccess.get_file_as_bytes(cached)
 	var image := Image.new()
 	if image.load_jpg_from_buffer(bytes) != OK and image.load_png_from_buffer(bytes) != OK and image.load_webp_from_buffer(bytes) != OK: return null
 	return ImageTexture.create_from_image(image)
+
+class ImageRequest extends RefCounted:
+	signal go_or_drop(turn)
+	signal signal_done(turn)
+	var batch := 0
+	func _init() -> void:
+		signal_done.connect(func(turn): go_or_drop.emit(turn))
+
+func pump_images() -> void:
+	while image_active < MAX_IMAGES and not image_queue.is_empty():
+		var request: ImageRequest = image_queue.pop_front()
+		image_active += 1
+		request.go_or_drop.emit.call_deferred(true)

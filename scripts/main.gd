@@ -900,7 +900,7 @@ func _process(delta: float) -> void:
 	world.vcr_counter = int(video.clock) if video.loaded else -1
 	world.vcr_transport = video.transport()
 	for bar in video_bars:
-		bar.track(video.path.get_file().get_basename(), video.clock, float(video.info.get("duration", 0.0)), video.paused, delta, bar_allowed)
+		bar.track(video.title(), video.clock, float(video.info.get("duration", 0.0)), video.paused, delta, bar_allowed)
 	for notice in notices: notice.visible = notice_time > 0.0
 	var menu_open := settings_panel.visible
 	# A core that never shows a frame must not keep the card up for ever.
@@ -1510,6 +1510,7 @@ func play_video(path: String, from_seconds := 0.0) -> bool:
 	if not video.open(path):
 		startup_message = video.status
 		return false
+	if plugin_host != null and plugin_host.titles.has(path): video.display_title = plugin_host.title_for(path)
 	if from_seconds > 0.0: video.seek_to(from_seconds)
 	# A choice made for this video before wins; otherwise the default applies.
 	var remembered = video_library.subtitle(path)

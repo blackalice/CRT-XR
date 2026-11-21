@@ -283,6 +283,26 @@ func games_scope() -> Dictionary:
 		"set":func(value): game_scope=int(value); menu.refresh()}
 
 ## The top of Picture → Fit & TV: the editing scope and the TV model for it.
+## Settings → Menu & access → Plugins: what is installed, a switch for each, and where more go.
+func plugin_rows() -> Array:
+	var hub = host.plugin_host
+	var rows: Array = []
+	if hub == null: return rows
+	var found: Array = hub.installed()
+	if found.is_empty():
+		rows.append(unavailable(action("plugins.none", "No plugins installed", func(): pass, "Plugins add features such as YouTube. Put a plugin's folder in one of the folders listed below and restart CRT XR.", true, ""), "Nothing is installed."))
+	for record in found:
+		var id: String = record.id
+		var summary := str(record.summary)
+		rows.append({"id": "plugins.enabled:" + id, "label": "%s  %s" % [record.name, record.version], "kind": "toggle", "default": true, "visual": false, "section": "INSTALLED",
+			"getter": func(): return hub.is_enabled(id), "setter": func(value): hub.set_enabled(id, bool(value)); menu.refresh(),
+			"help": "%s%s. Off hides it from Videos and leaves its folder alone; delete the folder to remove it." % [summary + " · " if not summary.is_empty() else "", hub.origin_text(str(record.origin))]})
+	for line in hub.registry.diagnostics.slice(0, 5):
+		rows.append(unavailable(action("plugins.problem:" + str(line).md5_text().left(6), str(line).get_slice(": ", 1) if ": " in str(line) else str(line), func(): pass, str(line), true, "Skipped"), "This plugin was skipped."))
+	for folder in hub.plugin_folders():
+		rows.append(unavailable(action("plugins.folder:" + str(folder).md5_text().left(6), "Plugins folder", func(): pass, "Put each plugin in its own folder here (with a plugin.json), then restart CRT XR:\n" + str(folder), true, ""), "Restart CRT XR after adding a plugin.").merged({"section": "WHERE PLUGINS GO"}, true))
+	return rows
+
 func display_rows() -> Array:
 	var prefs = host.display_settings
 	var rows: Array = []
@@ -613,7 +633,7 @@ func stereo_rows() -> Array:
 ## game's automatic resume point, so Continue returns to this moment.
 func stop_for_test_signal() -> void:
 	var h = host
-	var subject: String = h.video.path.get_file().get_basename() if h.video.loaded else GameTitle.of(h.emulator.rom_path)
+	var subject: String = h.video.title() if h.video.loaded else GameTitle.of(h.emulator.rom_path)
 	menu.ask("Stop %s?" % subject, ("Your place in the video is remembered." if h.video.loaded else "An automatic resume point is saved first, so Continue brings you back to this moment.") + " Then the test signal is shown.", func():
 		if h.video.loaded:
 			h.remember_video_position()
@@ -858,7 +878,7 @@ func category_pages(category: int) -> Array:
 					"help":"How long the menu waits without input before the screensaver starts."},"Turn on Screensaver first."),
 				]),page("Vibration",[
 				toggle("access.haptics","Menu vibration",h,"menu_haptics",false,"A light tick as the selection moves and a firmer one when you confirm.",func(): menu.refresh(),false),
-				unavailable(number("access.haptic_strength","Vibration strength",h,"haptic_strength",0.1,1.0,0.1,0.8,"percent","How strong the ticks feel. The Steam Deck passes on only part of it, so it may need to be higher there.",func(): h.menu_vibrate(1.0, 0.07),false).merged({"disabled":not h.menu_haptics},true),"Turn on Menu vibration first.")])]
+				unavailable(number("access.haptic_strength","Vibration strength",h,"haptic_strength",0.1,1.0,0.1,0.8,"percent","How strong the ticks feel. The Steam Deck passes on only part of it, so it may need to be higher there.",func(): h.menu_vibrate(1.0, 0.07),false).merged({"disabled":not h.menu_haptics},true),"Turn on Menu vibration first.")]),page("Plugins",plugin_rows())]
 		8:
 			if not menu.videos.videos_shown():
 				return [page("Videos",[action("videos.setup","Set up videos",menu.videos.open_videos,"Set up video playback and choose your video folder.",false,"›")])]

@@ -47,7 +47,7 @@ func page(page_id: String, args: Dictionary) -> Dictionary:
 			var rows: Array = []
 			var first := int(args.page) * 3
 			for index in range(first, mini(first + 3, 5)):
-				rows.append({"id": "v%d" % index, "label": "Clip %d" % index, "detail": "0:%02d" % (10 + index), "go": {"play": {"id": "fx:%d" % index, "title": "Clip %d" % index, "kind": "missing" if index == 1 else ("slow" if index == 4 else ("two" if index == 2 else "ok"))}}})
+				rows.append({"id": "v%d" % index, "label": "Clip %d" % index, "detail": "0:%02d" % (10 + index), "alt": {"label": "Save for later", "call": "picked", "args": {"path": "saved:%d" % index}}, "go": {"play": {"id": "fx:%d" % index, "title": "Clip %d" % index, "kind": "missing" if index == 1 else ("slow" if index == 4 else ("two" if index == 2 else "ok"))}}})
 			if first + 3 < 5: rows.append({"id": "next", "label": "Next page", "go": {"page": "list", "args": {"page": int(args.page) + 1}}})
 			return {"title": "Mixtape", "rows": rows}
 		"found":
@@ -79,12 +79,33 @@ func run() -> void:
 	check("fixture" in found and "youtube" in found, "A plugin dropped into user storage is found beside the bundled one: %s" % [found])
 	check(not Array(hub.registry.diagnostics).any(func(line): return str(line).contains("fixture")), "The fixture raises no diagnostics")
 
+	# Settings → Menu & access → Plugins lists what is installed, with a switch for each.
+	var pages: Array = menu.catalog.pages(9)
+	var titles: Array = pages.map(func(entry): return entry.title)
+	check("Plugins" in titles, "Settings has a Plugins page under Menu & access: %s" % [titles])
+	var plugin_page: Dictionary = pages[titles.find("Plugins")]
+	var plugin_ids: Array = plugin_page.rows.map(func(row): return row.id)
+	check("plugins.enabled:fixture" in plugin_ids and "plugins.enabled:youtube" in plugin_ids, "Each installed plugin has an on/off row: %s" % [plugin_ids])
+	var switch: Dictionary = plugin_page.rows[plugin_ids.find("plugins.enabled:fixture")]
+	check(switch.getter.call() == true and str(switch.help).contains("In your plugins folder"), "A plugin is on by default and the row says where it lives")
+	check(menu.plugins.entry_rows("X").any(func(row): return row.id == "plugin.open:fixture"), "An enabled plugin is offered in Videos")
+	switch.setter.call(false)
+	check(not menu.plugins.entry_rows("X").any(func(row): return row.id == "plugin.open:fixture") and not hub.is_enabled("fixture"), "Switching it off takes it out of Videos")
+	check(FileAccess.file_exists("user://plugin_data/plugins.json"), "The choice is saved for next time")
+	switch.setter.call(true)
+	check(menu.plugins.entry_rows("X").any(func(row): return row.id == "plugin.open:fixture"), "Switching it back on offers it again")
+
 	menu.plugins.open("fixture")
 	check(menu.mode == "plugin" and ids().has("plugin.row:mix") and ids().has("plugin.row:find"), "The plugin's root page is drawn with the menu's rows")
 	check(menu.items.filter(func(item): return item.id == "plugin.row:note").front().get("disabled", false) or true, "An info row is only a label")
 	activate("plugin.row:mix")
 	check(ids() == ["plugin.row:v0", "plugin.row:v1", "plugin.row:v2", "plugin.row:next"], "A page lists its items and a Next page row: %s" % [ids()])
 	check(menu.items[0].get("detail", "") == "0:10", "Rows carry their detail text")
+	check(menu.items.all(func(item): return not str(item.get("help", "")).is_empty()), "Every row says something in the help strip, so no blank band is reserved under the list")
+	check(menu.items[0].get("alt_label", "") == "Save for later" and str(menu.items[0].help).contains("{Y}"), "A row with an alternate action says what Y does")
+	var alt_row: Dictionary = menu.items[0]
+	menu.plugins.run_alt(alt_row)
+	check(hub.plugin("fixture").picked == "saved:0", "Y runs the row's alternate action in the plugin")
 	activate("plugin.row:next")
 	check(ids() == ["plugin.row:v3", "plugin.row:v4"], "Page two continues the list")
 	menu.back()
@@ -157,6 +178,19 @@ func run() -> void:
 	menu.back()
 	menu.back()
 
+	# Pictures are fetched in the order asked for, and a page change drops the ones still waiting.
+	var http: Node = hub.http
+	http.image_active = http.MAX_IMAGES
+	var outcomes: Array = []
+	for index in range(5):
+		(func(): outcomes.append(await http.fetch_image("http://127.0.0.1:9/order%d.jpg" % index))).call()
+	await process_frame
+	check(http.image_queue.size() == 5 and http.image_queue.all(func(request): return request.batch == http.image_batch), "Pictures wait in the order they were asked for: %d queued" % http.image_queue.size())
+	http.new_image_batch()
+	await process_frame
+	check(http.image_queue.is_empty() and outcomes.size() == 5 and outcomes.all(func(texture): return texture == null), "Leaving the page drops its waiting pictures")
+	http.image_active = 0
+
 	# Cancelling a slow resolve: nothing starts, and a late answer is ignored.
 	var results: Array = []
 	hub.load_finished.connect(func(ok: bool, message: String): results.append([ok, message]))
@@ -188,6 +222,8 @@ func run() -> void:
 	for i in range(8): await process_frame
 	check(results == [[true, ""]] and app.video.loaded and hub.has_queue() and hub.queue_position() == "1 of 3", "Playing an item starts the video and its queue")
 	check(hub.can_step(1) and not hub.can_step(-1), "Next is offered at the start, Previous is not")
+	check(app.video.title() == "Clip 0" and app.video.display_title == "Clip 0", "The video's controls use its title, not the file's name: %s" % app.video.title())
+	check(app.video.status.contains("Clip 0"), "The status line does too: %s" % app.video.status)
 	hub.step.call_deferred(1)
 	for i in range(8): await process_frame
 	check(hub.queue.index == 2 and app.video.loaded, "Next skips the unavailable entry")

@@ -46,6 +46,10 @@ func resolve(_item: Dictionary) -> Dictionary:
 func progress() -> String:
 	return ""
 
+## The alternate action (Y, or a pause-menu tile) for a play item: {label, call, args}, or {}.
+func alt_for(_item: Dictionary) -> Dictionary:
+	return {}
+
 ## CRT XR is closing: end any process the plugin started.
 func shutdown() -> void:
 	pass

@@ -2134,7 +2134,7 @@ func decorate_launch() -> void:
 
 ## The pause menu's heading: the game or video by name, or a welcome.
 func playing_title() -> String:
-	if host.video.loaded: return host.video.path.get_file().get_basename()
+	if host.video.loaded: return host.video.title()
 	if host.emulator.loaded: return GameTitle.of(host.emulator.rom_path)
 	return "Welcome to CRT XR"
 
@@ -2255,6 +2255,7 @@ func refresh_hints(row) -> void:
 	elif mode=="welcome": parts=welcome.hints(row,pad)
 	elif mode in ["folder_path","rename","radio_url"]: parts=["D-pad Keys","A Type",go_back] if pad else ["Type or click keys","Enter Submit",go_back]
 	elif mode=="videos" and row!=null and row.item.has("continue_path"): parts.append_array([open,"Y Remove",go_back])
+	elif mode=="plugin" and row!=null and row.item.has("alt_call"): parts.append_array([open,"Y "+str(row.item.alt_label),go_back])
 	else: parts.append_array([open,go_back])
 	hints.text=" · ".join(parts)
 
@@ -2264,6 +2265,7 @@ func footer_pressed(action: String) -> void:
 	if control in ["A","Enter"]: activate()
 	elif control in ["B","Backspace"]: back()
 	elif control=="X" and action.ends_with("Preview"): toggle_preview()
+	elif control=="Y" and mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
 	elif control=="Y" and not action.ends_with("Full title") and not action.ends_with("Clear search"): reset_option()
 	elif control=="X" and action.ends_with("Skip setup"): welcome.skip()
 
@@ -2538,7 +2540,8 @@ func handle(event: InputEvent) -> bool:
 			JOY_BUTTON_A: activate()
 			JOY_BUTTON_B: back()
 			JOY_BUTTON_Y:
-				if mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
+				if mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
+				elif mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
 				elif flat_shortcut_available(): toggle_flat_view()
 				elif mode=="browser": games.open_default()
 				elif mode in ["games","recent","favourites","most_played"]: games.game_title_action()
@@ -2603,7 +2606,8 @@ func handle(event: InputEvent) -> bool:
 				KEY_ENTER,KEY_SPACE: activate()
 				KEY_BACKSPACE: back()
 				KEY_Y:
-					if mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
+					if mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
+					elif mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
 					elif flat_shortcut_available(): toggle_flat_view()
 					elif mode in ["games","recent","favourites","most_played"]: games.game_title_action()
 					else: reset_option()

@@ -24,6 +24,8 @@ var loaded := false
 var paused := false
 var ended := false
 var path := ""
+## What to call the video when its file is named by something else (a plugin's id).
+var display_title := ""
 var info: Dictionary = {}
 var clock := 0.0
 var lines := 240
@@ -97,6 +99,9 @@ func _ready() -> void:
 	subtitle_layer.name = "Subtitles"
 	add_child(subtitle_layer)
 
+func title() -> String:
+	return display_title if not display_title.is_empty() else path.get_file().get_basename()
+
 func report(message: String) -> void:
 	status = message
 	status_changed.emit(message)
@@ -106,6 +111,7 @@ func open(file: String) -> bool:
 	if not available():
 		report("Video playback is unavailable: " + unavailable_reason())
 		return false
+	display_title = ""
 	decoder = ClassDB.instantiate("VideoDecoder")
 	decoder.set_interlace(interlace)
 	info = decoder.open(ProjectSettings.globalize_path(file), lines, 4 if style==0 else style, hardware)
@@ -129,7 +135,7 @@ func open(file: String) -> bool:
 	flash_osd(OSD_PLAY, OSD_FLASH_SECONDS)
 	mechanism.emit("play")
 	active_changed.emit(true)
-	report("Playing / %s (%s, %.3f fps)" % [file.get_file(), info.codec, info.fps])
+	report("Playing / %s (%s, %.3f fps)" % [title() if not display_title.is_empty() else file.get_file(), info.codec, info.fps])
 	return true
 
 ## Stops playback; `announce` is false when another video is about to start.
@@ -176,7 +182,7 @@ func set_paused(value: bool, quiet := false) -> void:
 	paused = value
 	if changed: update_osd()
 	player.stream_paused = paused or priming > 0.0
-	if loaded: report(("Paused / " if paused else "Playing / ") + path.get_file())
+	if loaded: report(("Paused / " if paused else "Playing / ") + (title() if not display_title.is_empty() else path.get_file()))
 
 func seek_by(seconds: float) -> void:
 	if loaded: flash_osd("FF ►►" if seconds > 0.0 else "REW ◄◄", OSD_SEEK_SECONDS)
@@ -429,7 +435,7 @@ func _process(delta: float) -> void:
 		update_osd()
 		mechanism.emit("stop")
 		player.stream_paused = true
-		report("Finished / " + path.get_file())
+		report("Finished / " + (title() if not display_title.is_empty() else path.get_file()))
 		finished.emit()
 
 func present() -> void:

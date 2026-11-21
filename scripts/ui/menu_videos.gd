@@ -271,6 +271,6 @@ func set_video_folder(path: String) -> void:
 func launch_items() -> Array:
 	var path := video_launch_path
 	var seconds: float = host.video_library.position(path)
-	return [menu.catalog.action("video_launch.continue","Continue",func(): play_video(path,host.video_library.position(path)),path.get_file().get_basename()+" • from "+VideoLibrary.clock(seconds)),
+	return [menu.catalog.action("video_launch.continue","Continue",func(): play_video(path,host.video_library.position(path)),host.plugin_host.title_for(path)+" • from "+VideoLibrary.clock(seconds)),
 		menu.catalog.action("video_launch.fresh","Start from the beginning",func(): play_video(path,0.0),"Your saved place is replaced as you watch."),
 		menu.catalog.action("video_launch.cancel","Back",menu.back,"Return to your videos.")]

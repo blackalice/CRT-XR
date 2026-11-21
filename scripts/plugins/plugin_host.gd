@@ -26,6 +26,9 @@ var queue: Dictionary = {}
 ## Display names for files a plugin made (a cached video is named by its id).
 var titles: Dictionary = {}
 const TITLES_PATH := "user://plugin_data/titles.json"
+const STATE_PATH := "user://plugin_data/plugins.json"
+## Plugin ids the player has switched off. A plugin stays installed; it just is not offered.
+var disabled: Dictionary = {}
 
 func _init(search_roots: Array = []) -> void:
 	registry = Registry.new(search_roots)
@@ -42,7 +45,42 @@ func remember_title(path: String, title: String) -> void:
 		file.store_string(JSON.stringify(titles))
 		file.close()
 
+func is_enabled(id: String) -> bool:
+	return not disabled.has(id)
+
+func set_enabled(id: String, enabled: bool) -> void:
+	if enabled: disabled.erase(id)
+	else:
+		disabled[id] = true
+		if resolving_plugin == id: cancel_pending()
+	DirAccess.make_dir_recursive_absolute(DATA_ROOT)
+	var file := FileAccess.open(STATE_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify({"disabled": disabled.keys()}))
+		file.close()
+	changed.emit()
+
+## Every plugin found, switched on or off, for the settings page.
+func installed() -> Array:
+	var result: Array = registry.plugins.values()
+	result.sort_custom(func(a, b): return str(a.name).naturalnocasecmp_to(str(b.name)) < 0)
+	return result
+
+func origin_text(origin: String) -> String:
+	return {"bundled": "Bundled with CRT XR", "installed": "Installed beside the program", "user": "In your plugins folder"}.get(origin, origin)
+
+func plugin_folders() -> Array:
+	var result: Array = []
+	for root in registry.roots:
+		if str(root.origin) == "bundled": continue
+		result.append(ProjectSettings.globalize_path(str(root.path)) if str(root.path).begins_with("user://") else str(root.path))
+	return result
+
 func _ready() -> void:
+	if FileAccess.file_exists(STATE_PATH):
+		var state = JSON.parse_string(FileAccess.get_file_as_string(STATE_PATH))
+		if state is Dictionary:
+			for id in state.get("disabled", []): disabled[str(id)] = true
 	if FileAccess.file_exists(TITLES_PATH):
 		var saved = JSON.parse_string(FileAccess.get_file_as_string(TITLES_PATH))
 		if saved is Dictionary: titles = saved
@@ -77,7 +115,7 @@ func _exit_tree() -> void:
 	for object in instances.values(): object.shutdown()
 
 func providers() -> Array:
-	return registry.with_capability("video_source")
+	return registry.with_capability("video_source").filter(func(record): return is_enabled(record.id))
 
 func plugin(id: String) -> RefCounted:
 	if instances.has(id): return instances[id]
