@@ -60,6 +60,7 @@ func run() -> void:
 	check(report.contains("entry script main.gd is missing") or report.contains("entry script"), "A missing entry script is reported")
 	check(report.contains("inside the plugin folder"), "An entry outside the folder is refused")
 	check(not report.contains("elsewhere"), "A plugin for another platform is skipped quietly")
+	check(Registry.platform_key() in ["windows", "linuxbsd", "macos"], "The platform key is Godot's feature name, so a manifest saying linuxbsd matches Linux and the Deck: %s" % Registry.platform_key())
 	check(report.contains("replaced version 1.0.0"), "Replacing a plugin notes the versions")
 	check(registry.with_capability("video_source").size() == 2 and registry.with_capability("emulator").is_empty(), "Plugins are found by capability")
 

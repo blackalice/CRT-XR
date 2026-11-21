@@ -25,8 +25,10 @@ static func default_roots() -> Array:
 	if not extra.is_empty(): result.append({"path": extra, "origin": "user"})
 	return result
 
+## "windows", "macos", "android", or "linuxbsd" for Linux and the BSDs (Godot's feature name).
 static func platform_key() -> String:
-	return OS.get_name().to_lower()
+	var name := OS.get_name().to_lower()
+	return "linuxbsd" if name in ["linux", "freebsd", "netbsd", "openbsd", "bsd"] else name
 
 func scan() -> void:
 	plugins = {}; diagnostics = []; loaded = {}
