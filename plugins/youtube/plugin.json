@@ -1,0 +1,10 @@
+{
+	"id": "youtube",
+	"name": "YouTube",
+	"version": "0.1.0",
+	"api": 1,
+	"summary": "Your subscriptions, channels and playlists on the TV",
+	"capabilities": ["video_source"],
+	"platforms": ["windows", "linuxbsd"],
+	"entry": "youtube.gd"
+}

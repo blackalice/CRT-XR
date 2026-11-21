@@ -15,6 +15,7 @@ const VideoSession = preload("res://scripts/video/video_session.gd")
 const VideoLibrary = preload("res://scripts/video/video_library.gd")
 const VideoBar = preload("res://scripts/ui/video_bar.gd")
 const FfmpegInstaller = preload("res://scripts/video/ffmpeg_installer.gd")
+const PluginHost = preload("res://scripts/plugins/plugin_host.gd")
 const Menu = preload("res://scripts/ui/menu_controller.gd")
 var vmu_display := preload("res://scripts/rendering/vmu_display.gd").new()
 var menu: PanelContainer
@@ -153,6 +154,8 @@ var menu_depth_view: Node
 var settings_on_open := ""
 var emulator: Node
 var video: Node
+## Optional plugins (video sources today), found at start-up; see docs/PLUGINS.md.
+var plugin_host: Node
 var visualizer: Node
 var music: Node
 var power_on: Node
@@ -597,6 +600,9 @@ func start_application() -> void:
 	add_child(video)
 	ffmpeg_installer = FfmpegInstaller.new()
 	add_child(ffmpeg_installer)
+	plugin_host = PluginHost.new()
+	plugin_host.host = self
+	add_child(plugin_host)
 	video.audio_source = emulator.player
 	vcr_sounds = preload("res://scripts/video/vcr_sounds.gd").new()
 	vcr_sounds.enabled = video_vcr_sounds
@@ -619,6 +625,7 @@ func start_application() -> void:
 		# Watched to the end: the next play starts from the beginning.
 		video_library.remember(video.path, float(video.info.duration), float(video.info.duration), video.style)
 		if channel.active: channel.programme_ended.call_deferred(); return
+		if plugin_host != null and plugin_host.video_finished(): return
 		flash_video_bar("Finished · A plays it again · B opens the menu"))
 	emulator.status_changed.connect(func(_message): refresh_startup_status())
 	emulator.speed_mode_changed.connect(func(mode: String):

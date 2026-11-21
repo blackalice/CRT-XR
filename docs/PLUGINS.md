@@ -1,0 +1,109 @@
+# Plugins
+
+CRT XR finds optional plugins when it starts. A plugin is a folder holding
+`plugin.json` and an entry script. Adding or removing the folder adds or removes
+the feature; nothing is rebuilt.
+
+## Where plugins live
+
+Searched in this order; a later location replaces an earlier plugin with the
+same id (so an update can sit in your own folder):
+
+1. `res://plugins` — bundled with the build (the YouTube plugin today).
+2. `plugins/` beside the executable.
+3. `user://plugins` — on Windows `%APPDATA%\Godot\app_userdata\CRT XR\plugins`,
+   on Linux/Deck `~/.local/share/godot/app_userdata/CRT XR/plugins`.
+4. Any folder named by the `CRT_XR_PLUGINS_DIR` environment variable.
+
+Problems (bad JSON, duplicate id, unsupported API, missing entry script) are
+collected in `plugin_host.registry.diagnostics`; a broken plugin is skipped and
+never stops the rest loading. Reading a manifest runs no plugin code; the entry
+script loads only when the plugin is opened.
+
+## Manifest
+
+```json
+{
+	"id": "youtube",
+	"name": "YouTube",
+	"version": "0.1.0",
+	"api": 1,
+	"summary": "Your subscriptions, channels and playlists on the TV",
+	"capabilities": ["video_source"],
+	"platforms": ["windows", "linuxbsd"],
+	"entry": "youtube.gd"
+}
+```
+
+`api` must equal the host's API version (1). `platforms` is optional. The only
+capability so far is `video_source`; emulators are not plugins yet, and the
+capability list is where they will be added.
+
+## Writing a video source
+
+Extend `res://scripts/plugins/plugin_base.gd`. The host owns every pixel and
+focus rule; a plugin describes pages as data:
+
+- `page(page_id, args)` returns `{title, subtitle, section, loading, message, rows}`.
+- A row is `{id, label, detail, thumbnail_url, icon, emphasis, go}`. `go` is
+  `{"page": id, "args": {}}`, `{"text": {...}}` (asks with the on-screen keys),
+  `{"call": name, "args": {}, "confirm": {...}}`, `{"play": item}` or `{"info": true}`.
+- `resolve(item)` may `await` and returns `{"ok": true, "path": file}` or
+  `{"ok": false, "message": why}`. The host plays the file, resumes it, and
+  turns the playable rows on the page into a queue (Next/Previous in the pause
+  menu, and the next item starts when one ends).
+- Call `api.redraw()` when data arrives late. Pages should key their data so a
+  late answer for a page the user has left is dropped.
+
+`api.http()` gives limited-concurrency HTTP and a thumbnail cache,
+`api.data_dir()` a private folder under `user://plugin_data/<id>`.
+
+## YouTube plugin
+
+Videos → **YouTube**.
+
+1. **Import subscriptions…** and pick `subscriptions.csv` (Google Takeout →
+   YouTube and YouTube Music → subscriptions) or a NewPipe/PipePipe subscriptions
+   export. The picker lists Downloads, Documents, Home, SD cards and drives and
+   works with a controller. Only a list kept inside CRT XR is changed; your
+   account is never touched.
+2. **Subscriptions feed** merges every channel's public feed, newest first
+   (cached for 30 minutes; the cache shows instantly, then refreshes).
+3. **Channels** → a channel's **Uploads** (paged) and **Playlists** → playlist.
+4. **Search YouTube…** with the on-screen keyboard.
+5. Pick a video: it plays on the CRT with the normal VCR controls — pause, seek,
+   subtitles (English, when the video has them), Start over, Stop, broadcast
+   framing and tape look. Your place is remembered. In a list, **Next** and
+   **Previous** appear in the pause menu and a finished video starts the next
+   one; unavailable entries are skipped (at most three in a row).
+6. **Tools and storage** downloads/updates yt-dlp (Windows and Linux builds,
+   verified against the project's published SHA-256), shows the cache size and
+   clears it.
+
+### How it works, and its limits
+
+- Catalogue data: channel feeds over HTTPS, and `yt-dlp --flat-playlist` for
+  uploads, playlists and search.
+- Playback: YouTube no longer offers a single file with picture and sound, so
+  `yt-dlp` fetches a 480p H.264 + AAC copy into the plugin's cache and the
+  existing native decoder plays that file. A video starts when its download
+  finishes (progress shows while loading; B cancels). Long videos therefore wait
+  longer. The cache is capped at 4 GB, oldest first.
+- Measured on Windows against live YouTube: feed (2 channels, 16 videos),
+  channel playlists, search and a download-and-merge in about 2 s.
+- yt-dlp breaks when YouTube changes; use **Update yt-dlp** first. YouTube's
+  terms restrict downloading outside its own players: this is a personal-use
+  feature, off unless the user imports and plays something, and is not part of
+  any public-distribution decision yet.
+- Not done: playing while still downloading, signing in (private playlists,
+  "Watch later"), live streams, and a NewPipeExtractor backend. The plugin's
+  `resolve()` is the only place that would change.
+- Not exercised here: the Steam Deck, and playback of the downloaded file
+  through the FFmpeg decoder (this machine has FFmpeg 9, which the decoder
+  does not load). The file is H.264/AAC, which the decoder handles.
+
+## Tests
+
+`scripts/test-beta.py plugin_registry youtube_plugin plugin_menu` — offline.
+`plugin_menu` skips its playback part without FFmpeg 7.1/8 and the clips from
+`tests/make_video_fixtures.py`.

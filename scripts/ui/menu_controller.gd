@@ -147,6 +147,7 @@ const CATEGORY_ICONS := ["fit","tv","audio","lamp","gamepad","save","help","slid
 var pictures := preload("res://scripts/ui/menu_pictures.gd").new()
 var looks := preload("res://scripts/ui/menu_looks.gd").new()
 var videos := preload("res://scripts/ui/menu_videos.gd").new()
+var plugins := preload("res://scripts/ui/menu_plugins.gd").new()
 var music := preload("res://scripts/ui/menu_music.gd").new()
 var games := preload("res://scripts/ui/menu_games.gd").new()
 var play := preload("res://scripts/ui/menu_play.gd").new()
@@ -354,7 +355,7 @@ func _ready() -> void:
 	state_previews.ready_for.connect(func(path):
 		if not visible: return
 		if items.any(func(item): return item.get("thumbnail_path", "") == path) or (mode == "launch" and host.emulator.auto_path_for(games.launch_path) == path) or (mode == "confirm" and confirmation.get("preview", "") == path): refresh())
-	for helper in [pictures,looks,videos,music,games,play,keys,controls,welcome]: helper.host=host; helper.menu=self
+	for helper in [pictures,looks,videos,plugins,music,games,play,keys,controls,welcome]: helper.host=host; helper.menu=self
 	# The menu stops processing once hidden, so the screensaver is put away here.
 	visibility_changed.connect(func(): if not visible: end_screensaver(); end_drawer())
 	theme = MenuSkin.create()
@@ -855,6 +856,7 @@ func state_key() -> String:
 		"music_browser": return "music:%s:%d" % [music.music_dir,music.music_page]
 		"videos": return "videos:%s:%d" % [videos.video_view_dir,videos.video_page]
 		"video_folder": return "video_folder:"+videos.video_folder_dir
+		"plugin", "plugin_text": return plugins.state_key()
 		"browser": return "browser:"+library.current_dir
 		"games": return "games:%s:%s:%d" % [host.default_rom_dir,games.library_system,games.game_page]
 		"slot": return "slot:%d" % host.selected_profile
@@ -1094,6 +1096,8 @@ func back() -> void:
 		"video_launch": mode="videos"; render()
 		"video_search": mode="videos"; render()
 		"video_folder": restore(videos.folder_origin if not videos.folder_origin.is_empty() else {"mode":"videos","category":category,"subsection":subsection})
+		"plugin": plugins.back()
+		"plugin_text": mode="plugin"; render()
 		"radio_url": restore(music.radio_origin if not music.radio_origin.is_empty() else {"mode":"music_browser","category":category,"subsection":subsection})
 		"help": restore(help_origin)
 		"changed": restore(changed_origin if not changed_origin.is_empty() else {"mode":"settings","category":category,"subsection":subsection})
@@ -1390,6 +1394,8 @@ func get_items() -> Array:
 		"videos": return videos.video_items()
 		"video_search": return keys.text_keys()+[catalog.action("video_search.go","Search",videos.run_video_search,"Show videos whose names contain this."),catalog.action("video_search.cancel","Cancel",back,"Back to your videos.")]
 		"video_folder": return videos.video_folder_items()
+		"plugin": return plugins.items()
+		"plugin_text": return plugins.text_items()
 		"video_launch": return videos.launch_items()
 		"pause":
 			if h.video.loaded: return videos.video_pause_items()
@@ -1716,14 +1722,14 @@ func _render(incremental: bool) -> void:
 		heading.text = CATEGORIES[category]
 		tab_position.text = "%d / %d" % [subsection + 1, pages.size()]
 		tab_position.visible = pages.size() > 1
-	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Library locations","videos":"Video Library","video_search":"Search videos","video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":library.Registry.SYSTEMS[games.library_system].name,"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings"}.get(mode,"CRT XR")
+	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Library locations","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":library.Registry.SYSTEMS[games.library_system].name,"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings"}.get(mode,"CRT XR")
 	confirm_panel.visible = mode=="confirm"
 	if mode=="confirm":
 		state_previews.request(confirmation.get("preview", ""))
 		confirm_panel.describe("",confirmation.detail,confirmation.get("preview",""))
-	rename_field.visible = mode in ["rename","radio_url","folder_path","video_search"]
-	rename_field.max_length=2048 if mode in ["radio_url","folder_path"] else (64 if mode=="video_search" else 32)
-	rename_field.placeholder_text="D:/roms or //server/share/roms" if mode=="folder_path" else "Direct MP3 stream URL" if mode=="radio_url" else ("Part of a video's name" if mode=="video_search" else "Name · Use on-screen keys or type")
+	rename_field.visible = mode in ["rename","radio_url","folder_path","video_search","plugin_text"]
+	rename_field.max_length=2048 if mode in ["radio_url","folder_path","plugin_text"] else (64 if mode=="video_search" else 32)
+	rename_field.placeholder_text="D:/roms or //server/share/roms" if mode=="folder_path" else "Direct MP3 stream URL" if mode=="radio_url" else (str(plugins.text_prompt.get("placeholder","Type here")) if mode=="plugin_text" else "Part of a video's name" if mode=="video_search" else "Name · Use on-screen keys or type")
 	if mode=="rename" and not entry_initialized:
 		rename_field.text = host.display_settings.look_name(rename_look) if not rename_look.is_empty() else (host.rooms.name(rename_room) if rename_room>=0 else (pictures.my_preset_name(rename_preset) if rename_preset>=0 else str(draft_names.get(host.selected_profile,setup_name())))); entry_initialized=true
 	if mode=="rename" and rename_preset>=0: heading.text="Name your preset"
@@ -1949,6 +1955,8 @@ func refresh_labels() -> void:
 	elif mode=="music_browser": subtitle.text=music.music_dir+" · Page %d" % [music.music_page+1]
 	elif mode=="videos": subtitle.text=videos.video_view_dir+(" · Page %d" % [videos.video_page+1] if videos.video_page>0 else "")
 	elif mode=="video_folder": subtitle.text=videos.video_folder_dir
+	elif mode=="plugin": subtitle.text=plugins.subtitle_text()
+	elif mode=="plugin_text": subtitle.text=str(plugins.text_prompt.get("hint","On-screen keys or keyboard"))
 	elif mode=="radio_url": subtitle.text="Direct MP3 streams · On-screen keys or keyboard"
 	elif mode=="browser": subtitle.text = library.current_dir
 	elif mode=="library":
@@ -2295,7 +2303,7 @@ func navigate(next: Vector2i) -> void:
 		return
 	if mode=="help": scroll.scroll_vertical+=next.y*80; return
 	if mode in ["library","alphabet"]: navigate_library(next); return
-	if mode in ["rename","folder_path","radio_url","video_search"] and input_kind=="controller":
+	if mode in ["rename","folder_path","radio_url","video_search","plugin_text"] and input_kind=="controller":
 		keys.navigate_keys(next); return
 	var index := -1
 	for i in range(rows.size()):
@@ -2579,10 +2587,11 @@ func handle(event: InputEvent) -> bool:
 				if event.pressed and event.physical_keycode in [KEY_DOWN,KEY_UP,KEY_ENTER,KEY_KP_ENTER]:
 					search_field.release_focus(); select(selected_id,false); return true
 				return false
-		if mode in ["rename","radio_url","folder_path","video_search"] and get_viewport().gui_get_focus_owner()==rename_field:
+		if mode in ["rename","radio_url","folder_path","video_search","plugin_text"] and get_viewport().gui_get_focus_owner()==rename_field:
 			if event.pressed and event.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and mode=="video_search": videos.run_video_search(); return true
+			if event.pressed and event.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and mode=="plugin_text": plugins.submit_text(); return true
 			if event.pressed and event.physical_keycode==KEY_DOWN:
-				select({"folder_path":"folder_path.open","radio_url":"radio.save","video_search":"video_search.go"}.get(mode,"rename.save")); return true
+				select({"folder_path":"folder_path.open","radio_url":"radio.save","video_search":"video_search.go","plugin_text":"plugin_text.go"}.get(mode,"rename.save")); return true
 			return false
 		var moves := {KEY_UP:Vector2i.UP,KEY_DOWN:Vector2i.DOWN,KEY_LEFT:Vector2i.LEFT,KEY_RIGHT:Vector2i.RIGHT}
 		if moves.has(event.physical_keycode):

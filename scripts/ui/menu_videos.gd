@@ -73,7 +73,7 @@ func video_place(path: String) -> String:
 func video_items() -> Array:
 	if not VideoSession.available(): return video_setup_items("VIDEO SETUP")
 	if host.video_dir.is_empty():
-		return [menu.entry(menu.catalog.action("library.video_folder","Choose a video folder",open_video_folder_picker,"Choose a folder containing your videos.",false,"›"),"VIDEO SETUP","video","primary")]
+		return menu.plugins.entry_rows("ONLINE")+[menu.entry(menu.catalog.action("library.video_folder","Choose a video folder",open_video_folder_picker,"Choose a folder containing your videos.",false,"›"),"VIDEO SETUP","video","primary")]
 	if not host.video_library.thumbnail_ready.is_connected(menu.thumbnail_arrived): host.video_library.thumbnail_ready.connect(menu.thumbnail_arrived)
 	var result: Array=[]
 	if not menu.search_query.is_empty():
@@ -86,6 +86,7 @@ func video_items() -> Array:
 	if video_view_dir==host.video_dir:
 		result.append(menu.entry(menu.catalog.action("videos.channel","Saturday Morning TV",watch_channel,
 			"Your videos as a channel that's always on: today's running order started at 6 am, so you tune in mid-programme. Up and Down change programme; the next starts by itself.",false,"›"),"ON AIR NOW","video","primary","Tune in to your own channel"))
+		result.append_array(menu.plugins.entry_rows("ONLINE"))
 		for resume in host.video_library.continue_watching(5):
 			var path: String=resume.path
 			var seconds: float=resume.position
@@ -126,7 +127,7 @@ func run_video_search() -> void:
 
 ## Videos are opt-in: shown only once a folder is chosen and FFmpeg is present.
 func videos_shown() -> bool:
-	return not host.video_dir.is_empty() and VideoSession.available()
+	return (not host.video_dir.is_empty() or menu.plugins.available()) and VideoSession.available()
 
 func open_videos(path := "") -> void:
 	if menu.mode not in ["videos", "video_search", "video_launch", "video_folder"]: video_origin=menu.snapshot()
@@ -199,6 +200,7 @@ func video_pause_items() -> Array:
 	menu.play.preview_fields(card,"",menu.play.preview_size(video.display_aspect()),menu.play.pause_frame,"video")
 	timeline["skin"]="music"
 	var items: Array=[card,restart,stop]
+	items.append_array(menu.plugins.queue_tiles())
 	for item in items: item["columns"]=items.size()
 	items.append(timeline)
 	var music: Array=menu.music.music_actions()
