@@ -212,7 +212,9 @@ func run() -> void:
 	tap(m, JOY_BUTTON_RIGHT_SHOULDER); await settle()
 	check(m.drawer_open, "The drawer is open before B")
 	tap(m, JOY_BUTTON_B); await settle()
-	check(m.mode == "pause" and not m.drawer_open and m.drawer_time == 0.0, "B with the drawer open leaves Settings, not into the categories")
+	check(m.mode == "settings" and not m.drawer_open and m.drawer_time == 0.0, "B with the drawer open only closes the drawer, as A does")
+	tap(m, JOY_BUTTON_B); await settle()
+	check(m.mode == "pause" and not m.drawer_open, "A second B leaves Settings")
 	# A direct link (Music settings) goes back to the music page.
 	m.music.open_music_browser(ProjectSettings.globalize_path("res://build")); await settle()
 	check(m.mode == "music_browser", "The music page is open")
@@ -223,7 +225,9 @@ func run() -> void:
 	m.open_settings_section(2, "Music"); await settle()
 	tap(m, JOY_BUTTON_RIGHT_SHOULDER); await settle()
 	tap(m, JOY_BUTTON_B); await settle()
-	check(m.mode == "music_browser" and not m.drawer_open, "B with the drawer open returns a direct link to its origin")
+	check(m.mode == "settings" and not m.drawer_open, "B with the drawer open only closes the drawer")
+	tap(m, JOY_BUTTON_B); await settle()
+	check(m.mode == "music_browser" and not m.drawer_open, "Then B returns a direct link to its origin")
 	# The pause menu of a game is another origin: mode pause either way.
 	m.open_pause(); m.open_settings(); await settle()
 	tap(m, JOY_BUTTON_LEFT_SHOULDER); await settle()

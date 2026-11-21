@@ -1056,6 +1056,8 @@ func back() -> void:
 	if not editing_id.is_empty(): finish_editing(); return
 	if preview:
 		remember(); keep_position_tile(); preview = false; clear_input(); render(); return
+	# B with the category drawer open only puts the drawer away, as A does.
+	if settings_view() and drawer_open: close_drawer(); return
 	remember(); clear_input()
 	match mode:
 		"pause": host.close_settings()
@@ -1749,7 +1751,7 @@ func _render(incremental: bool) -> void:
 	if location_bar.visible: location_bar.show_path(place,library.home_folder(),library.cards())
 	subtitle.visible = not preview and not location_bar.visible
 	fit_panel()
-	help_label.visible = not preview and not mode in ["help","library","games","launch","game_info"] and not (mode=="welcome" and welcome.step=="welcome") # These pages use the room for content.
+	help_label.visible = not preview and not mode in ["help","library","games","launch","game_info","plugin"] and not (mode=="welcome" and welcome.step=="welcome") # These pages use the room for content.
 	# The Welcome page is the boot logo's landing place: no title bar above it.
 	heading.get_parent().visible = not (mode=="welcome" and welcome.step=="welcome")
 	help_frame.visible = help_label.visible and not settings_view()
@@ -2011,8 +2013,8 @@ func refresh_labels() -> void:
 	if mode=="library":
 		help_frame.visible = not preview and not help_label.text.is_empty()
 		help_label.visible = help_frame.visible
-	elif mode=="games":
-		# Keep the list expanded, but show temporary action confirmations.
+	elif mode=="games" or mode=="plugin":
+		# Keep the list expanded (the footer already names the buttons), but show temporary action confirmations.
 		help_frame.visible = not preview and notification_time>0 and notification_context==state_key()
 		help_label.visible = help_frame.visible
 	help_frame.modulate.a = 0.0 if help_label.text.is_empty() else 1.0

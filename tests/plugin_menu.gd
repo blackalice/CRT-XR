@@ -101,11 +101,13 @@ func run() -> void:
 	activate("plugin.row:mix")
 	check(ids() == ["plugin.row:v0", "plugin.row:v1", "plugin.row:v2", "plugin.row:next"], "A page lists its items and a Next page row: %s" % [ids()])
 	check(menu.items[0].get("detail", "") == "0:10", "Rows carry their detail text")
-	check(menu.items.all(func(item): return not str(item.get("help", "")).is_empty()), "Every row says something in the help strip, so no blank band is reserved under the list")
+	check(not menu.help_frame.visible, "No info box is drawn under a plugin list: the list uses the space")
 	check(menu.items[0].get("alt_label", "") == "Save for later" and str(menu.items[0].help).contains("{Y}"), "A row with an alternate action says what Y does")
 	var alt_row: Dictionary = menu.items[0]
 	menu.plugins.run_alt(alt_row)
 	check(hub.plugin("fixture").picked == "saved:0", "Y runs the row's alternate action in the plugin")
+	for i in range(3): await process_frame
+	check(menu.help_frame.visible, "A confirmation such as Saved still appears briefly")
 	activate("plugin.row:next")
 	check(ids() == ["plugin.row:v3", "plugin.row:v4"], "Page two continues the list")
 	menu.back()
