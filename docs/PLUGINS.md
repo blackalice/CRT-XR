@@ -9,8 +9,8 @@ the feature; nothing is rebuilt.
 Searched in this order; a later location replaces an earlier plugin with the
 same id (so an update can sit in your own folder):
 
-1. `res://plugins` — bundled with the build (the YouTube plugin today).
-2. `plugins/` beside the executable.
+1. `res://plugins` — the repository's `plugins/` folder, used when running from a source checkout. Exports leave it out of the PCK (scripts are compiled there and could not be removed).
+2. `plugins/` beside the executable — where `export-windows.ps1`, `export-linux.ps1` and the packager put the YouTube plugin. Delete the folder to remove the plugin.
 3. `user://plugins` — on Windows `%APPDATA%\Godot\app_userdata\CRT XR\plugins`,
    on Linux/Deck `~/.local/share/godot/app_userdata/CRT XR/plugins`.
 4. Any folder named by the `CRT_XR_PLUGINS_DIR` environment variable.
@@ -95,6 +95,7 @@ Videos → **YouTube**.
   terms restrict downloading outside its own players: this is a personal-use
   feature, off unless the user imports and plays something, and is not part of
   any public-distribution decision yet.
+- A queue is the playable rows of the page you started from (25 items); it stops at the page boundary.
 - Not done: playing while still downloading, signing in (private playlists,
   "Watch later"), live streams, and a NewPipeExtractor backend. The plugin's
   `resolve()` is the only place that would change.

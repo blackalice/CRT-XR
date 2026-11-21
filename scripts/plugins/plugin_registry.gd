@@ -49,6 +49,7 @@ func scan() -> void:
 			if plugins.has(id) and str(plugins[id].version) != str(found[id].version):
 				diagnostics.append("Plugin “%s” %s (%s) replaced version %s (%s)." % [id, found[id].version, found[id].origin, plugins[id].version, plugins[id].origin])
 			plugins[id] = found[id]
+	for line in diagnostics: push_warning("Plugin: " + line)
 
 ## Reads one folder's manifest. Returns {error} for a bad package, {skip} for
 ## one built for another platform, or the plugin's record.
@@ -65,7 +66,7 @@ static func read_package(dir: String, origin: String) -> Dictionary:
 		return {"skip": true}
 	var entry := str(parsed.entry)
 	if entry.is_absolute_path() or ".." in entry: return {"error": "entry must be a file inside the plugin folder"}
-	if not FileAccess.file_exists(dir.path_join(entry)): return {"error": "entry script %s is missing" % entry}
+	if not FileAccess.file_exists(dir.path_join(entry)) and not ResourceLoader.exists(dir.path_join(entry)): return {"error": "entry script %s is missing" % entry}
 	return {"id": str(parsed.id), "name": str(parsed.name), "version": str(parsed.version), "summary": str(parsed.get("summary", "")),
 		"capabilities": Array(parsed.capabilities), "dir": dir, "origin": origin, "entry": entry, "manifest": parsed}
 

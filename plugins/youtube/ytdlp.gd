@@ -20,7 +20,7 @@ class Job extends RefCounted:
 		thread.start(work.bind(binary, args))
 
 	func work(binary: String, args: PackedStringArray) -> void:
-		var process := OS.execute_with_pipe(binary, args, false)
+		var process := OS.execute_with_pipe(binary, args, true)
 		if process.is_empty():
 			call_deferred("complete", -2)
 			return

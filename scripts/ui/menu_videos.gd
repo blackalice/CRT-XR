@@ -90,9 +90,9 @@ func video_items() -> Array:
 		for resume in host.video_library.continue_watching(5):
 			var path: String=resume.path
 			var seconds: float=resume.position
-			var row: Dictionary=video_row(path,path.get_file().get_basename(),"CONTINUE WATCHING",video_place(path))
+			var row: Dictionary=video_row(path,host.plugin_host.title_for(path),"CONTINUE WATCHING",video_place(path))
 			row["id"]="video.continue:"+path
-			row["action"]=func(): play_video(path,seconds)
+			row["action"]=func(): play_continue(path,seconds)
 			row["help"]="Carry on from "+VideoLibrary.clock(seconds)+". {Y} removes it from Continue watching."
 			row["continue_path"]=path
 			result.append(row)
@@ -127,7 +127,7 @@ func run_video_search() -> void:
 
 ## Videos are opt-in: shown only once a folder is chosen and FFmpeg is present.
 func videos_shown() -> bool:
-	return (not host.video_dir.is_empty() or menu.plugins.available()) and VideoSession.available()
+	return not host.video_dir.is_empty() and VideoSession.available()
 
 func open_videos(path := "") -> void:
 	if menu.mode not in ["videos", "video_search", "video_launch", "video_folder"]: video_origin=menu.snapshot()
@@ -161,6 +161,12 @@ func watch_channel() -> void:
 	host.video_was_paused_before_menu=false
 	host.close_settings()
 
+## A Continue row. A plugin's video whose cached file was cleared cannot start from here.
+func play_continue(path: String, seconds: float) -> void:
+	if not FileAccess.file_exists(path) and host.plugin_host.titles.has(path):
+		menu.show_error("This video is no longer saved on this device. Open it again from its plugin."); return
+	play_video(path,seconds)
+
 func play_video(path: String, from_seconds: float) -> void:
 	if not host.play_video(path,from_seconds): menu.show_error(host.startup_message); return
 	host.video_was_paused_before_menu=false
@@ -173,7 +179,7 @@ func deck_state() -> Dictionary:
 ## The deck's two lines: the video, then its format and length.
 func deck_text() -> PackedStringArray:
 	var video=host.video
-	return PackedStringArray([video.path.get_file().get_basename(),
+	return PackedStringArray([host.plugin_host.title_for(video.path),
 		"%s · %s" % [str(video.info.get("codec","")).to_upper(),VideoLibrary.clock(float(video.info.get("duration",0.0)))]])
 
 func video_pause_items() -> Array:
@@ -195,7 +201,7 @@ func video_pause_items() -> Array:
 	# it; the Position row sits right under them, and Media, Quick settings and Actions follow.
 	var restart: Dictionary = menu.play.top_tile(menu.catalog.action("video.restart","Start over",func(): video.seek_to(0.0); h.video_was_paused_before_menu=false; h.close_settings(),"Plays the video again from the start."),"refresh")
 	var stop: Dictionary = menu.play.top_tile(menu.catalog.action("video.stop","Stop",func(): h.stop_video(); menu.open_pause(),"Saves your place and returns the TV to its test signal."),"stop")
-	var card: Dictionary = menu.play.top_card(menu.catalog.action("resume",video.path.get_file().get_basename(),h.close_settings,"Return to the video with your settings saved.",false,""),
+	var card: Dictionary = menu.play.top_card(menu.catalog.action("resume",h.plugin_host.title_for(video.path),h.close_settings,"Return to the video with your settings saved.",false,""),
 		"%s / %s" % [VideoLibrary.clock(video.clock),VideoLibrary.clock(length)],"›")
 	menu.play.preview_fields(card,"",menu.play.preview_size(video.display_aspect()),menu.play.pause_frame,"video")
 	timeline["skin"]="music"

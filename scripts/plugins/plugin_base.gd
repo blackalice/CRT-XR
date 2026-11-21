@@ -44,6 +44,10 @@ func resolve(_item: Dictionary) -> Dictionary:
 func progress() -> String:
 	return ""
 
+## CRT XR is closing: end any process the plugin started.
+func shutdown() -> void:
+	pass
+
 ## The host stopped waiting for resolve(); end any work behind it.
 func cancel() -> void:
 	pass

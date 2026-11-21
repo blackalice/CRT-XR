@@ -20,11 +20,29 @@ var token := 0
 var resolving_plugin := ""
 ## The play queue: {plugin, items, index, path}. Active only while its video plays.
 var queue: Dictionary = {}
+## Display names for files a plugin made (a cached video is named by its id).
+var titles: Dictionary = {}
+const TITLES_PATH := "user://plugin_data/titles.json"
 
 func _init(search_roots: Array = []) -> void:
 	registry = Registry.new(search_roots)
 
+func title_for(path: String) -> String:
+	return str(titles.get(path, path.get_file().get_basename()))
+
+func remember_title(path: String, title: String) -> void:
+	if title.is_empty() or titles.get(path, "") == title: return
+	titles[path] = title
+	DirAccess.make_dir_recursive_absolute(DATA_ROOT)
+	var file := FileAccess.open(TITLES_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(titles))
+		file.close()
+
 func _ready() -> void:
+	if FileAccess.file_exists(TITLES_PATH):
+		var saved = JSON.parse_string(FileAccess.get_file_as_string(TITLES_PATH))
+		if saved is Dictionary: titles = saved
 	http = PluginHttp.new()
 	http.name = "PluginHttp"
 	add_child(http)
@@ -47,6 +65,9 @@ class Api extends RefCounted:
 func playback_problem() -> String:
 	return "" if VideoSession.available() else "Video playback is unavailable: " + VideoSession.unavailable_reason()
 
+func _exit_tree() -> void:
+	for object in instances.values(): object.shutdown()
+
 func providers() -> Array:
 	return registry.with_capability("video_source")
 
@@ -59,6 +80,12 @@ func plugin(id: String) -> RefCounted:
 	if object != null: instances[id] = object
 	return object
 
+func announce_loading(item: Dictionary) -> void:
+	var title := str(item.get("title", "video"))
+	loading.emit(title)
+	# With the menu closed (autoplay, Next from the pause menu) the TV says what is coming.
+	if host != null and is_instance_valid(host.settings_panel) and not host.settings_panel.visible: host.flash_video_bar("Loading \u201c%s\u201d\u2026" % title)
+
 ## Resolves `item` and plays it; `items` and `index` set up the queue.
 func play(plugin_id: String, item: Dictionary, items: Array = [], index := 0) -> void:
 	cancel_pending(false)
@@ -67,7 +94,7 @@ func play(plugin_id: String, item: Dictionary, items: Array = [], index := 0) ->
 	var object := plugin(plugin_id)
 	if object == null: load_finished.emit(false, "The plugin could not be loaded."); return
 	resolving_plugin = plugin_id
-	loading.emit(str(item.get("title", "video")))
+	announce_loading(item)
 	var result: Dictionary = await object.resolve(item)
 	if mine != token: return
 	resolving_plugin = ""
@@ -78,6 +105,7 @@ func play(plugin_id: String, item: Dictionary, items: Array = [], index := 0) ->
 func start(result: Dictionary, plugin_id: String, items: Array, index: int) -> String:
 	if not bool(result.get("ok", false)): return str(result.get("message", "Could not play this item."))
 	var path := str(result.path)
+	if index >= 0 and index < items.size(): remember_title(path, str(items[index].get("title", "")))
 	if host != null:
 		var from: float = host.video_library.position(path)
 		if from < host.video_library.RESUME_MIN_SECONDS: from = 0.0
@@ -121,7 +149,7 @@ func step(direction: int) -> void:
 	while index >= 0 and index < items.size() and skipped <= MAX_SKIPS:
 		var item: Dictionary = items[index]
 		resolving_plugin = plugin_id
-		loading.emit(str(item.get("title", "video")))
+		announce_loading(item)
 		var result: Dictionary = await object.resolve(item)
 		if mine != token: return
 		resolving_plugin = ""

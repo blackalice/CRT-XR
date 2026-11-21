@@ -17,6 +17,10 @@ foreach ($helper in @('crt-xr-tracking-bridge','crt-xr-ipc-inventory')) {
     if (-not $candidate) { throw "Missing $helper; build Linux tracking helpers first." }
     if ([IO.Path]::GetFullPath($candidate) -ne [IO.Path]::GetFullPath((Join-Path $out $helper))) { Copy-Item -LiteralPath $candidate -Destination $out -Force }
 }
+# Plugins stay outside the PCK so a folder can be added or removed without a new build.
+$pluginsOut = Join-Path $out 'plugins'
+if (Test-Path -LiteralPath $pluginsOut) { Remove-Item -LiteralPath $pluginsOut -Recurse -Force }
+Copy-Item -LiteralPath (Join-Path $root 'plugins') -Destination $pluginsOut -Recurse
 Copy-Item -LiteralPath (Join-Path $root 'scripts/launch-deck.sh') -Destination $out
 Copy-Item -LiteralPath (Join-Path $root 'scripts/launch-linux.sh') -Destination $out
 Copy-Item -LiteralPath (Join-Path $root 'scripts/linux-session.py') -Destination $out

@@ -35,6 +35,7 @@ class FakeYtDlp extends RefCounted:
 	var tree: SceneTree
 	func local_path() -> String: return "user://none"
 	func locate(_force := false) -> bool: return true
+	func cancel_all() -> void: pass
 	func run(args: Array) -> FakeJob:
 		calls.append(args)
 		var job := FakeJob.new()

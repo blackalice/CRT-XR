@@ -435,6 +435,9 @@ func resolve(item: Dictionary) -> Dictionary:
 func progress() -> String:
 	return progress_text
 
+func shutdown() -> void:
+	if ytdlp != null: ytdlp.cancel_all()
+
 func cancel() -> void:
 	if download != null: download.cancel()
 

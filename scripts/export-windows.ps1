@@ -100,6 +100,10 @@ $trackingHelper = Join-Path $root 'build/windows-tracking/crt-xr-windows-trackin
 if (Test-Path -LiteralPath $trackingHelper) {
     Copy-Item -LiteralPath $trackingHelper -Destination $out
 }
+# Plugins stay outside the PCK so a folder can be added or removed without a new build.
+$pluginsOut = Join-Path $out 'plugins'
+if (Test-Path -LiteralPath $pluginsOut) { Remove-Item -LiteralPath $pluginsOut -Recurse -Force }
+Copy-Item -LiteralPath (Join-Path $root 'plugins') -Destination $pluginsOut -Recurse
 Write-Host "Windows build: $out/CRT-XR.exe"
 
 Copy-Item -LiteralPath (Join-Path $root "docs/WINDOWS-SETUP.md") -Destination $out
