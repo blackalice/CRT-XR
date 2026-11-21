@@ -1375,8 +1375,14 @@ func show_programme(active: bool, rate: float, aspect: float) -> void:
 	# A game behind the loading card is the same channel.
 	if active and not loading and power_on.progress >= 1.0: tv_effects.play("channel")
 	if active:
-		world.picture.source_rate = rate
-		world.picture.source_aspect = aspect
+		# Started from the menu on the TV: the menu keeps its own shape while it is up, and
+		# the programme's rate and shape are what it puts back, or the video would be fitted as 4:3.
+		if tv_menu != null and tv_menu.active:
+			tv_menu.saved.rate = rate
+			tv_menu.saved.aspect = aspect
+		else:
+			world.picture.source_rate = rate
+			world.picture.source_aspect = aspect
 		world.picture.refresh()
 	else:
 		world.picture.source_rate = 60.0

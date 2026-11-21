@@ -31,13 +31,17 @@ func write(path: String, text: String) -> void:
 
 const ENTRY := """extends "res://scripts/plugins/plugin_base.gd"
 var searches: Array = []
+var pages := 0
+var picked := ""
 var late := 0
 func page(page_id: String, args: Dictionary) -> Dictionary:
+	pages += 1
 	match page_id:
 		"root":
 			return {"title": "Fixture", "rows": [
 				{"id": "mix", "label": "Mixtape", "go": {"page": "list", "args": {"page": 0}}},
 				{"id": "find", "label": "Find…", "go": {"text": {"title": "Find", "page": "found", "arg": "query"}}},
+				{"id": "pick", "label": "Pick a file", "go": {"pick_file": {"title": "Pick a file", "extensions": ["csv"], "call": "picked", "arg": "path"}}},
 				{"id": "note", "label": "Offline fixture", "go": {"info": true}}]}
 		"list":
 			var rows: Array = []
@@ -50,6 +54,9 @@ func page(page_id: String, args: Dictionary) -> Dictionary:
 			searches.append(str(args.query))
 			return {"title": "Results", "rows": [], "message": "Nothing for " + str(args.query)}
 	return {"title": "?", "rows": []}
+func run(name: String, args: Dictionary) -> Dictionary:
+	picked = str(args.path)
+	return {"ok": true, "message": "Picked"}
 func resolve(item: Dictionary) -> Dictionary:
 	if item.kind == "missing": return {"ok": false, "message": "Video unavailable"}
 	if item.kind == "slow":
@@ -84,6 +91,39 @@ func run() -> void:
 	check(menu.mode == "plugin" and menu.selected_id == "plugin.row:next", "Back returns to the row that opened page two")
 	menu.back()
 	check(menu.selected_id == "plugin.row:mix", "Back again returns to the row that opened the list")
+
+	# Redrawing a page asks the plugin for it once, not once per heading, subtitle and rows.
+	var fixture = hub.plugin("fixture")
+	var before: int = fixture.pages
+	activate("plugin.row:mix")
+	check(fixture.pages - before <= 1, "A page is built once per redraw (%d calls)" % (fixture.pages - before))
+	menu.back()
+
+	# The file picker is drawn by the host from the menu's shared rows, and stays quick in a crowded folder.
+	var crowded := ProjectSettings.globalize_path("user://picker_test")
+	DirAccess.make_dir_recursive_absolute(crowded)
+	for index in range(2500): FileAccess.open(crowded + "/file%04d.txt" % index, FileAccess.WRITE).close()
+	for index in range(300): DirAccess.make_dir_recursive_absolute(crowded + "/folder%03d" % index)
+	for name in ["subs.csv", "Other.CSV"]: FileAccess.open(crowded + "/" + name, FileAccess.WRITE).close()
+	activate("plugin.row:pick")
+	check(menu.mode == "plugin" and ids().any(func(id): return str(id).begins_with("plugin_pick.place:")), "The picker opens on the shared Go to places")
+	var started := Time.get_ticks_usec()
+	menu.plugins.open_dir(crowded)
+	var elapsed := (Time.get_ticks_usec() - started) / 1000.0
+	var picker_rows: Array = ids().filter(func(id): return str(id).begins_with("plugin_pick.folder:") or str(id).begins_with("plugin_pick.file:"))
+	check(picker_rows.size() == 50 and ids().has("plugin_pick.next") and not ids().has("plugin_pick.previous"), "A crowded folder shows 50 rows and a Next page row, not 2800: %d" % picker_rows.size())
+	check(elapsed < 400.0, "Opening a folder of 2800 entries draws quickly (%.0f ms)" % elapsed)
+	started = Time.get_ticks_usec()
+	for index in range(3): menu.plugins.picker_items(menu.plugins.current())
+	check((Time.get_ticks_usec() - started) / 3000.0 < 30.0, "Listing is kept, so redrawing the picker is cheap (%.1f ms)" % ((Time.get_ticks_usec() - started) / 3000.0))
+	while ids().has("plugin_pick.next"): activate("plugin_pick.next")
+	check(ids().any(func(id): return str(id).begins_with("plugin_pick.file:") and str(id).ends_with("Other.CSV")) and ids().any(func(id): return str(id).ends_with("subs.csv")) and not ids().any(func(id): return str(id).ends_with(".txt")), "Only files with the wanted extensions are offered, in any case: %s" % [ids().filter(func(id): return str(id).begins_with("plugin_pick.file:")).size()])
+	activate("plugin_pick.file:" + crowded + "/subs.csv")
+	check(fixture.picked == crowded + "/subs.csv", "Choosing a file runs the plugin's call with its path")
+	DirAccess.remove_absolute(crowded)
+	OS.move_to_trash(crowded)
+	menu.back()
+	check(menu.mode == "plugin" and menu.selected_id == "plugin.row:pick", "Back from the picker returns to the row that opened it")
 
 	activate("plugin.row:find")
 	check(menu.mode == "plugin_text" and menu.rename_field.visible, "A text row opens the on-screen keys")

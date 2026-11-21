@@ -12,6 +12,7 @@ const FEED_LIMIT := 400
 const CACHE_LIMIT_BYTES := 4 * 1024 * 1024 * 1024
 const VIDEO_ID := "^[A-Za-z0-9_-]{11}$"
 const FORMAT := "bv*[height<=480][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=480][vcodec^=avc1]+ba/bv*[height<=480]+ba/b[height<=480]/b"
+const IMPORT_PICKER := {"title": "Import subscriptions", "hint": "subscriptions.csv (Google Takeout) or a NewPipe/PipePipe export", "extensions": ["csv", "json"], "call": "import", "arg": "path", "confirm": {"title": "Use this subscription list?", "detail": "It replaces the channels you have saved here. Your YouTube account is not touched."}}
 var Csv
 var Feed
 var YtDlp
@@ -91,7 +92,6 @@ func page(page_id: String, args: Dictionary) -> Dictionary:
 		"channel_playlists": return playlist_listing(args)
 		"playlist": return video_listing(args, "https://www.youtube.com/playlist?list=%s" % args.id, str(args.get("title", "Playlist")), "playlist")
 		"search": return video_listing(args, "ytsearch%d:%s" % [PAGE_SIZE * 4, args.query], "Search: " + str(args.query), "search")
-		"import": return import_page(str(args.get("dir", "")))
 		"tools": return tools_page()
 	return {"title": "YouTube", "rows": [], "message": "Unknown page"}
 
@@ -101,12 +101,12 @@ func root_page() -> Dictionary:
 	if probed and ytdlp.binary.is_empty():
 		rows.append({"id": "need-ytdlp", "label": "yt-dlp is needed to play videos", "detail": "Open Tools to download it", "emphasis": "primary", "go": {"page": "tools"}})
 	if channels.is_empty():
-		rows.append({"id": "import", "label": "Import subscriptions…", "detail": "subscriptions.csv from Google Takeout, or a NewPipe/PipePipe export", "emphasis": "primary", "go": {"page": "import", "args": {}}})
+		rows.append({"id": "import", "label": "Import subscriptions…", "detail": "subscriptions.csv from Google Takeout, or a NewPipe/PipePipe export", "emphasis": "primary", "go": {"pick_file": IMPORT_PICKER}})
 	else:
 		rows.append({"id": "feed", "label": "Subscriptions feed", "detail": "Newest from your %d channels" % channels.size(), "emphasis": "primary", "go": {"page": "feed", "args": {}}})
 		rows.append({"id": "channels", "label": "Channels", "detail": "%d subscribed" % channels.size(), "go": {"page": "channels", "args": {}}})
 	rows.append({"id": "search", "label": "Search YouTube…", "go": {"text": {"title": "Search YouTube", "prompt": "Search", "page": "search", "arg": "query", "button": "Search", "placeholder": "What to watch", "hint": "On-screen keys or keyboard"}}})
-	if not channels.is_empty(): rows.append({"id": "import", "label": "Replace subscriptions…", "go": {"page": "import", "args": {}}})
+	if not channels.is_empty(): rows.append({"id": "import", "label": "Replace subscriptions…", "go": {"pick_file": IMPORT_PICKER}})
 	rows.append({"id": "tools", "label": "Tools and storage", "detail": "yt-dlp, cache", "go": {"page": "tools"}})
 	return {"title": "YouTube", "section": "YOUTUBE", "rows": rows}
 
@@ -300,46 +300,6 @@ func short_error(job: RefCounted, fallback: String) -> String:
 		if lines[index].begins_with("ERROR"):
 			return lines[index].trim_prefix("ERROR:").strip_edges().left(160)
 	return fallback
-
-# Importing -------------------------------------------------------------------
-
-func import_page(directory: String) -> Dictionary:
-	var rows: Array = []
-	if directory.is_empty():
-		for place in places():
-			rows.append({"id": "place:" + place[1], "label": place[0], "go": {"page": "import", "args": {"dir": place[1]}}})
-		return {"title": "Import subscriptions", "section": "WHERE IS THE FILE?", "subtitle": "subscriptions.csv (Google Takeout → YouTube) or a NewPipe/PipePipe export", "rows": rows}
-	var parent := directory.get_base_dir()
-	if parent != directory and not parent.is_empty(): rows.append({"id": "up", "label": "Up to " + (parent.get_file() if not parent.get_file().is_empty() else parent), "go": {"page": "import", "args": {"dir": parent}}})
-	else: rows.append({"id": "up", "label": "Other places", "go": {"page": "import", "args": {}}})
-	var folder := DirAccess.open(directory)
-	if folder == null: return {"title": "Import subscriptions", "subtitle": directory, "rows": rows, "message": "This folder cannot be opened."}
-	var folders := Array(folder.get_directories()).filter(func(name): return not str(name).begins_with(".") and not str(name).begins_with("$"))
-	folders.sort_custom(func(a, b): return str(a).naturalnocasecmp_to(str(b)) < 0)
-	var files := Array(folder.get_files()).filter(func(name): return str(name).get_extension().to_lower() in ["csv", "json"])
-	files.sort_custom(func(a, b): return str(a).naturalnocasecmp_to(str(b)) < 0)
-	for name in files:
-		rows.append({"id": "f:" + str(name), "label": str(name), "emphasis": "primary", "icon": "check", "section": "FILES", "go": {"call": "import", "args": {"path": directory.path_join(name)}, "confirm": {"title": "Use this subscription list?", "detail": "%s replaces the channels you have saved here. Your YouTube account is not touched." % name}}})
-	for name in folders: rows.append({"id": "d:" + str(name), "label": str(name), "icon": "folder", "section": "FOLDERS", "go": {"page": "import", "args": {"dir": directory.path_join(name)}}})
-	return {"title": "Import subscriptions", "subtitle": directory, "rows": rows, "message": "No .csv or .json files here."}
-
-func places() -> Array:
-	var result: Array = []
-	for pair in [["Downloads", OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)], ["Documents", OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)], ["Desktop", OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP)]]:
-		if not str(pair[1]).is_empty() and DirAccess.dir_exists_absolute(pair[1]): result.append(pair)
-	var home := OS.get_environment("USERPROFILE" if OS.get_name() == "Windows" else "HOME")
-	if not home.is_empty(): result.append(["Home folder", home])
-	if OS.get_name() == "Windows":
-		for index in DirAccess.get_drive_count(): result.append([DirAccess.get_drive_name(index), DirAccess.get_drive_name(index) + "/"])
-	else:
-		for root in ["/run/media", "/media"]:
-			var media := DirAccess.open(root)
-			if media == null: continue
-			for owner in media.get_directories():
-				var inner := DirAccess.open(root.path_join(owner))
-				if inner == null: continue
-				for volume in inner.get_directories(): result.append(["Card / drive: " + volume, root.path_join(owner).path_join(volume)])
-	return result
 
 # Tools -----------------------------------------------------------------------
 

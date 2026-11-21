@@ -13,6 +13,13 @@ var loading_title := ""
 var thumbnails: Dictionary = {}
 var thumbnail_requested: Dictionary = {}
 var connected := false
+## The current page, built once per redraw (the heading, subtitle and rows all read it).
+var page_key := ""
+var page_cache: Dictionary = {}
+## Folder listings for the file picker, kept while one picker is open.
+var listings: Dictionary = {}
+const PICKER_PAGE := 50
+const PICKER_PAGE_ID := "__pick"
 
 func plugins() -> Node:
 	return host.plugin_host
@@ -34,8 +41,13 @@ func connect_host() -> void:
 	if connected: return
 	connected = true
 	var hub := plugins()
-	hub.changed.connect(func(): if menu.mode == "plugin" and menu.visible: menu.refresh())
-	hub.loading.connect(func(title: String): loading_title = title; if menu.mode == "plugin" and menu.visible: menu.refresh())
+	hub.changed.connect(func():
+		invalidate()
+		if menu.mode == "plugin" and menu.visible: menu.refresh())
+	hub.loading.connect(func(title: String):
+		loading_title = title
+		invalidate()
+		if menu.mode == "plugin" and menu.visible: menu.refresh())
 	hub.load_finished.connect(finished_loading)
 
 func open(plugin_id: String) -> void:
@@ -49,7 +61,11 @@ func open(plugin_id: String) -> void:
 	stack = [{"plugin": plugin_id, "page": "root", "args": {}}]
 	enter()
 
+func invalidate() -> void:
+	page_key = ""
+
 func enter() -> void:
+	invalidate()
 	menu.clear_input(); menu.error_label.hide()
 	menu.mode = "plugin"; menu.render()
 
@@ -64,18 +80,24 @@ func current() -> Dictionary:
 func title_text() -> String:
 	var top := current()
 	if top.is_empty(): return "Plugin"
+	if top.page == PICKER_PAGE_ID: return str(top.args.spec.get("title", "Choose a file"))
 	return str(page_data(top).get("title", "Plugin"))
 
 func subtitle_text() -> String:
 	var top := current()
 	if top.is_empty(): return ""
+	if top.page == PICKER_PAGE_ID: return str(top.args.get("dir", "")) if not str(top.args.get("dir", "")).is_empty() else str(top.args.spec.get("hint", "Choose where the file is"))
 	var plugin_title := str(plugins().registry.plugins[top.plugin].name)
 	var sub := str(page_data(top).get("subtitle", ""))
 	return plugin_title + (" · " + sub if not sub.is_empty() else "")
 
 func page_data(top: Dictionary) -> Dictionary:
+	var key := state_key()
+	if page_key == key: return page_cache
 	var object: RefCounted = plugins().plugin(top.plugin)
-	return object.page(top.page, top.args) if object != null else {"rows": [], "message": "Plugin unavailable"}
+	page_cache = object.page(top.page, top.args) if object != null else {"rows": [], "message": "Plugin unavailable"}
+	page_key = key
+	return page_cache
 
 func info_row(id: String, text: String, section: String) -> Dictionary:
 	return menu.entry(menu.catalog.unavailable(menu.catalog.action(id, text, func(): pass, "", true), ""), section)
@@ -84,6 +106,7 @@ func items() -> Array:
 	var top := current()
 	var result: Array = []
 	if top.is_empty(): return result
+	if top.page == PICKER_PAGE_ID: return picker_items(top)
 	var data := page_data(top)
 	var section := str(data.get("section", "CONTENTS"))
 	var queue: Array = []
@@ -106,6 +129,7 @@ func items() -> Array:
 		var callback: Callable
 		if go.has("page"): callback = func(): push(str(go.page), go.get("args", {}))
 		elif go.has("text"): callback = func(): open_text(go.text)
+		elif go.has("pick_file"): callback = func(): push(PICKER_PAGE_ID, {"spec": go.pick_file, "dir": "", "page": 0})
 		elif go.has("call"):
 			callback = func(): call_plugin(str(go.call), go.get("args", {}))
 			if go.has("confirm"):
@@ -136,6 +160,7 @@ func push(page: String, args: Dictionary) -> void:
 	enter()
 
 func call_plugin(name: String, args: Dictionary) -> void:
+	invalidate()
 	var object: RefCounted = plugins().plugin(current().plugin)
 	var result: Dictionary = object.run(name, args)
 	if result.has("message") and not str(result.message).is_empty():
@@ -164,6 +189,7 @@ func text_items() -> Array:
 		menu.catalog.action("plugin_text.cancel", "Cancel", menu.back, "Back.")]
 
 func submit_text() -> void:
+	invalidate()
 	var text: String = menu.rename_field.text.strip_edges()
 	if text.is_empty(): menu.mode = "plugin"; menu.render(); return
 	var args: Dictionary = (text_prompt.get("args", {}) as Dictionary).duplicate()
@@ -173,6 +199,7 @@ func submit_text() -> void:
 
 func finished_loading(ok: bool, message: String) -> void:
 	loading_title = ""
+	invalidate()
 	if ok:
 		host.video_was_paused_before_menu = false
 		if host.settings_panel.visible: host.close_settings()
@@ -184,6 +211,7 @@ func finished_loading(ok: bool, message: String) -> void:
 
 ## B: cancel loading first; then up one page; then out of the plugin.
 func back() -> void:
+	invalidate()
 	if plugins().is_loading(): plugins().cancel_pending(); loading_title = ""; menu.render(); return
 	if stack.size() > 1:
 		stack.pop_back(); menu.mode = "plugin"; menu.render(); return
@@ -199,3 +227,73 @@ func queue_tiles() -> Array:
 	if hub.can_step(-1): result.append(menu.play.top_tile(menu.catalog.action("plugin.previous", "Previous", func(): hub.step.call_deferred(-1); host.close_settings(), "Previous in the list · " + position), "refresh"))
 	if hub.can_step(1): result.append(menu.play.top_tile(menu.catalog.action("plugin.next", "Next", func(): hub.step.call_deferred(1); host.close_settings(), "Next in the list · " + position), "play"))
 	return result
+
+## A file picker for plugins, drawn with the same pieces as the game, music and
+## video-folder browsers (Up row, folders, Go to places, SD cards, drives) and
+## paged like them. The plugin names the extensions and the call to run.
+func open_dir(path: String) -> void:
+	menu.remember()
+	var top: Dictionary = stack.back()
+	top.args = {"spec": top.args.spec, "dir": path, "page": 0}
+	invalidate()
+	menu.clear_input(); menu.render()
+
+func turn_page(step: int) -> void:
+	menu.remember()
+	var top: Dictionary = stack.back()
+	top.args = {"spec": top.args.spec, "dir": top.args.dir, "page": int(top.args.page) + step}
+	invalidate()
+	menu.clear_input(); menu.render()
+
+## Folders and matching files of one folder, sorted once and kept for the picker.
+func picker_listing(dir: String, spec: Dictionary) -> Dictionary:
+	if listings.has(dir): return listings[dir]
+	var wanted: Array = Array(spec.get("extensions", [])).map(func(extension): return str(extension).to_lower())
+	var folders: Array = Array(DirAccess.get_directories_at(dir)).filter(func(name): return not str(name).begins_with(".") and not str(name).begins_with("$"))
+	var files: Array = Array(DirAccess.get_files_at(dir)).filter(func(name): return wanted.is_empty() or str(name).get_extension().to_lower() in wanted)
+	var natural := func(a, b): return str(a).naturalnocasecmp_to(str(b)) < 0
+	folders.sort_custom(natural)
+	files.sort_custom(natural)
+	listings[dir] = {"folders": folders, "files": files}
+	return listings[dir]
+
+func picker_items(top: Dictionary) -> Array:
+	var spec: Dictionary = top.args.spec
+	var dir := str(top.args.get("dir", ""))
+	if dir.is_empty():
+		listings.clear()
+		var extra: Array = []
+		for pair in [[OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS), "Downloads", "folder"], [OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS), "Documents", "folder"], [OS.get_system_dir(OS.SYSTEM_DIR_DESKTOP), "Desktop", "folder"]]:
+			if not str(pair[0]).is_empty() and DirAccess.dir_exists_absolute(pair[0]): extra.append(pair)
+		return menu.place_entries("plugin_pick", open_dir, func(): pass, extra, false)
+	var result: Array = menu.up_entry("plugin_pick.up", dir, open_dir)
+	var listing := picker_listing(dir, spec)
+	var page := clampi(int(top.args.get("page", 0)), 0, maxi(0, (listing.folders.size() + listing.files.size() - 1) / PICKER_PAGE))
+	var start := page * PICKER_PAGE
+	var end := start + PICKER_PAGE
+	var index := 0
+	var rows: Array = []
+	for name in listing.folders:
+		if index >= start and index < end:
+			var path: String = dir.path_join(name)
+			rows.append(menu.entry(menu.catalog.action("plugin_pick.folder:" + path, str(name), func(): open_dir(path), path), menu.SECTION_INSIDE, "folder"))
+		index += 1
+	for name in listing.files:
+		if index >= start and index < end:
+			var path: String = dir.path_join(name)
+			rows.append(menu.entry(menu.catalog.action("plugin_pick.file:" + path, str(name), func(): choose_file(spec, path), path, false, ""), menu.SECTION_INSIDE, str(spec.get("icon", "check")), "primary"))
+		index += 1
+	if page > 0: result.append(menu.entry(menu.catalog.action("plugin_pick.previous", "Previous page", func(): turn_page(-1), "", false, ""), menu.SECTION_INSIDE, "up"))
+	result.append_array(rows)
+	if end < index: result.append(menu.entry(menu.catalog.action("plugin_pick.next", "Next page", func(): turn_page(1), "", false, ""), menu.SECTION_INSIDE, "page"))
+	if index == 0:
+		var kinds := ", ".join(Array(spec.get("extensions", [])).map(func(extension): return "." + str(extension)))
+		result.append(info_row("plugin_pick.empty", "No folders or %s files here" % kinds if not kinds.is_empty() else "Nothing here", menu.SECTION_INSIDE))
+	return result + menu.place_entries("plugin_pick", open_dir, func(): pass, [], false)
+
+func choose_file(spec: Dictionary, path: String) -> void:
+	var run := func(): call_plugin(str(spec.get("call", "picked")), {str(spec.get("arg", "path")): path})
+	if spec.has("confirm"):
+		var question: Dictionary = spec.confirm
+		menu.ask(str(question.get("title", "Use this file?")), str(question.get("detail", path.get_file())), run)
+	else: run.call()
