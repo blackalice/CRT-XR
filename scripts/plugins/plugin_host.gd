@@ -26,7 +26,7 @@ var queue: Dictionary = {}
 ## Display names for files a plugin made (a cached video is named by its id).
 var titles: Dictionary = {}
 const TITLES_PATH := "user://plugin_data/titles.json"
-const STATE_PATH := "user://plugin_data/plugins.json"
+const STATE_PATH := Registry.STATE_PATH
 ## Plugin ids the player has switched off. A plugin stays installed; it just is not offered.
 var disabled: Dictionary = {}
 
@@ -77,10 +77,7 @@ func plugin_folders() -> Array:
 	return result
 
 func _ready() -> void:
-	if FileAccess.file_exists(STATE_PATH):
-		var state = JSON.parse_string(FileAccess.get_file_as_string(STATE_PATH))
-		if state is Dictionary:
-			for id in state.get("disabled", []): disabled[str(id)] = true
+	disabled = Registry.disabled_ids()
 	if FileAccess.file_exists(TITLES_PATH):
 		var saved = JSON.parse_string(FileAccess.get_file_as_string(TITLES_PATH))
 		if saved is Dictionary: titles = saved

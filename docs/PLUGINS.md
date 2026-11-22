@@ -39,9 +39,14 @@ Settings → Menu & access → **Plugins** lists every plugin found, with an on/
 }
 ```
 
-`api` must equal the host's API version (1). `platforms` is optional. The only
-capability so far is `video_source`; emulators are not plugins yet, and the
-capability list is where they will be added.
+`api` must equal the host's API version (1). `platforms` is optional.
+Capabilities are `video_source` (needs `entry`) and `emulator` (data only, no
+`entry`: consoles described in `systems`, optional per-platform `cores`). The
+emulator contract and the migration of built-in consoles are in
+[EMULATOR-PLUGINS-PLAN.md](EMULATOR-PLUGINS-PLAN.md). Emulator plugins never
+replace a built-in console, extension or folder name; clashes show in
+Settings → Plugins. Plugins with code or native cores run with the app's full
+access: install only plugins you trust.
 
 ## Writing a video source
 
@@ -112,6 +117,6 @@ Videos → **YouTube**.
 
 ## Tests
 
-`scripts/test-beta.py plugin_registry youtube_plugin plugin_menu` — offline.
+`scripts/test-beta.py plugin_registry youtube_plugin plugin_menu emulator_plugins` — offline.
 `plugin_menu` skips its playback part without FFmpeg 7.1/8 and the clips from
 `tests/make_video_fixtures.py`.

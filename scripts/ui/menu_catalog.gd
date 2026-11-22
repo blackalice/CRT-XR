@@ -296,12 +296,20 @@ func plugin_rows() -> Array:
 		var summary := str(record.summary)
 		rows.append({"id": "plugins.enabled:" + id, "label": "%s  %s" % [record.name, record.version], "kind": "toggle", "default": true, "visual": false, "section": "INSTALLED",
 			"getter": func(): return hub.is_enabled(id), "setter": func(value): hub.set_enabled(id, bool(value)); menu.refresh(),
-			"help": "%s%s. Off hides it from Videos and leaves its folder alone; delete the folder to remove it." % [summary + " · " if not summary.is_empty() else "", hub.origin_text(str(record.origin))]})
-	for line in hub.registry.diagnostics.slice(0, 5):
+			"help": "%s%s. %s and leaves its folder alone; delete the folder to remove it." % [summary + " · " if not summary.is_empty() else "", hub.origin_text(str(record.origin)), plugin_off_text(record)]})
+	var problems: Array = Array(hub.registry.diagnostics) + Array(host.emulator.Registry.plugin_diagnostics)
+	for line in problems.slice(0, 5):
 		rows.append(unavailable(action("plugins.problem:" + str(line).md5_text().left(6), str(line).get_slice(": ", 1) if ": " in str(line) else str(line), func(): pass, str(line), true, "Skipped"), "This plugin was skipped."))
 	for folder in hub.plugin_folders():
 		rows.append(unavailable(action("plugins.folder:" + str(folder).md5_text().left(6), "Plugins folder", func(): pass, "Put each plugin in its own folder here (with a plugin.json), then restart CRT XR:\n" + str(folder), true, ""), "Restart CRT XR after adding a plugin.").merged({"section": "WHERE PLUGINS GO"}, true))
 	return rows
+
+## What switching a plugin off does, by what it adds.
+func plugin_off_text(record: Dictionary) -> String:
+	var parts: Array[String] = []
+	if "video_source" in record.capabilities: parts.append("Off hides it from Videos")
+	if "emulator" in record.capabilities: parts.append("Off hides its consoles from Games after a restart")
+	return "; ".join(parts) if not parts.is_empty() else "Off turns it off"
 
 func display_rows() -> Array:
 	var prefs = host.display_settings

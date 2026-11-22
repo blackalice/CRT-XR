@@ -301,7 +301,7 @@ func _load_rom(path: String, background: bool) -> bool:
 		report("The disc in " + path.get_file() + " has to be unpacked first. Choose the game again from the library.", true)
 		return false
 	# Preserve existing SNES paths; new systems have independent save namespaces.
-	var new_save_directory: String = "user://saves" if detected == "snes" else "user://saves/" + detected + "/" + Registry.SYSTEMS[detected].core
+	var new_save_directory: String = Registry.save_directory(detected)
 	var saves := ProjectSettings.globalize_path(new_save_directory)
 	# Everything that can fail without touching the playing game happens first,
 	# so a missing folder or system file leaves the current game running.

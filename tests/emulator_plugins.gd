@@ -1,0 +1,98 @@
+extends SceneTree
+## Emulator plugins (docs/EMULATOR-PLUGINS-PLAN.md, step 1): a data-only plugin
+## adds a console to the core registry, its folder names and its own core; it
+## never replaces a built-in console, extension or folder; a switched-off or
+## malformed plugin adds nothing; removing the folder removes the console.
+const Registry = preload("res://scripts/emulation/core_registry.gd")
+const PluginRegistry = preload("res://scripts/plugins/plugin_registry.gd")
+const Folders = preload("res://scripts/content/console_folders.gd")
+var failures := 0
+
+func _initialize(): call_deferred("run")
+
+func check(ok: bool, label: String) -> void:
+	print("PASS: " if ok else "FAIL: ", label)
+	if not ok: failures += 1
+
+func write(path: String, text: String) -> void:
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(text)
+	file.close()
+
+func plugin(root: String, id: String, systems: Dictionary, extra := {}) -> void:
+	var data := {"id": id, "name": id.capitalize(), "version": "1.0.0", "api": 1, "capabilities": ["emulator"], "systems": systems}
+	data.merge(extra, true)
+	write(root.path_join(id).path_join("plugin.json"), JSON.stringify(data))
+
+func run() -> void:
+	var base := "user://emulator_plugins_test"
+	if DirAccess.dir_exists_absolute(base): OS.move_to_trash(ProjectSettings.globalize_path(base))
+	var root := base + "/plugins"
+	var library := ProjectSettings.globalize_path(base + "/library")
+	var built_in_snes: Dictionary = Registry.SYSTEMS.snes.duplicate(true)
+
+	plugin(root, "toaster", {"toaster": {"name": "Toaster", "short": "TST", "core": "toastcore", "extensions": ["tst", "tsx"],
+		"aspect": 1.25, "controller": 517, "folders": ["Bread Box", "3DO"]}},
+		{"cores": {"toastcore": {"windows": "toastcore_libretro.dll", "linuxbsd": "toastcore_libretro.so"}}})
+	write(root + "/toaster/toastcore_libretro.dll", "not a real core")
+	write(root + "/toaster/toastcore_libretro.so", "not a real core")
+	plugin(root, "borrowed", {"borrowed": {"name": "Borrowed", "core": "snes9x", "extensions": ["brw"], "aspect": 4.0 / 3.0}})
+	plugin(root, "clash", {"snes": {"name": "Not SNES", "core": "other", "extensions": ["xxx"], "aspect": 1},
+		"clashy": {"name": "Clashy", "core": "clashcore", "extensions": ["sfc", "cly"], "aspect": 1, "folders": ["nes", "gamecube"]}})
+	plugin(root, "switchedoff", {"offsys": {"name": "Off", "core": "offcore", "extensions": ["off"], "aspect": 1}})
+	plugin(root, "nocore", {"nocoresys": {"name": "No core", "extensions": ["ncs"], "aspect": 1}})
+	plugin(root, "badcore", {"badsys": {"name": "Bad", "core": "../evil", "extensions": ["bad"], "aspect": 1}})
+	plugin(root, "badfile", {"badfilesys": {"name": "Bad file", "core": "fine", "extensions": ["bdf"], "aspect": 1}},
+		{"cores": {"fine": {"windows": "../../evil.dll"}}})
+	plugin(root, "typo", {"typosys": {"name": "Typo", "core": "typo", "extensions": ["typ"], "aspect": 1, "extentions": ["x"]}})
+	plugin(root, "dotted", {"dottedsys": {"name": "Dotted", "core": "dotted", "extensions": [".dot"], "aspect": 1}})
+	write(PluginRegistry.STATE_PATH, JSON.stringify({"disabled": ["switchedoff"]}))
+
+	var scan := PluginRegistry.new([{"path": root, "origin": "user"}])
+	scan.scan(true)
+	var manifest_report := "\n".join(scan.diagnostics)
+	check(scan.plugins.has("toaster") and scan.plugins.toaster.entry == "", "An emulator plugin needs no entry script: it runs no code")
+	check(scan.instance("toaster", RefCounted.new()) == null, "A data-only plugin has nothing to instance")
+	check(manifest_report.contains("badcore") and manifest_report.contains("needs a “core”"), "A core name that is not a plain name is refused")
+	check(manifest_report.contains("badfile") and manifest_report.contains("inside the plugin folder"), "A core file outside the plugin folder is refused")
+	check(manifest_report.contains("typo") and manifest_report.contains("unknown key “extentions”"), "A misspelt console key is reported")
+	check(manifest_report.contains("nocore") and manifest_report.contains("needs a “core”"), "A console without a core is refused")
+	check(manifest_report.contains("dotted") and manifest_report.contains("extensions"), "Extensions with dots are refused")
+	check(PluginRegistry.disabled_ids().has("switchedoff"), "Switched-off plugins are readable without the plugin host")
+
+	Registry.reload_systems([{"path": root, "origin": "user"}])
+	var report := "\n".join(Registry.plugin_diagnostics)
+	check(Registry.SYSTEMS.has("toaster") and Registry.SYSTEMS.toaster.name == "Toaster" and Registry.SYSTEMS.toaster.short == "TST", "A plugin console joins the registry")
+	check(Registry.SYSTEMS.toaster.aspect == 1.25 and Registry.SYSTEMS.toaster.controller is int and Registry.SYSTEMS.toaster.controller == 517, "Numbers from JSON keep the types the session expects")
+	check(Registry.identify(library + "/anything/game.tst") == "toaster" and Registry.identify(library + "/game.TSX") == "toaster", "Its extensions identify its games")
+	check(Folders.system("Bread Box") == "toaster" and Folders.system("toaster") == "toaster", "Its folder names, and its id, mean the console")
+	check(Folders.system("3do") == "toaster" and not Folders.unsupported("3DO"), "A folder name listed as unsupported becomes supported when a plugin claims it")
+	var core := Registry.core_path("toaster")
+	check(core.is_absolute_path() and core.get_base_dir().ends_with("emulator_plugins_test/plugins/toaster") and core.get_file().begins_with("toastcore_libretro."), "The core loads from the plugin folder, as an absolute path: %s" % core)
+	check(Registry.core_path("borrowed").replace("\\", "/").contains("cores/snes9x_libretro."), "A plugin without its own binary uses the application's core")
+	check(Registry.save_directory("toaster") == "user://saves/toaster/toastcore", "A plugin console saves under its id and core, like built-in consoles")
+	check(Registry.save_directory("snes") == "user://saves" and Registry.save_directory("nes") == "user://saves/nes/nestopia", "Built-in save folders are unchanged")
+	check(Registry.SYSTEMS.snes.name == built_in_snes.name and Registry.SYSTEMS.snes.core == "snes9x", "A plugin cannot replace a built-in console")
+	check(report.contains("“snes” is already provided by CRT XR"), "Replacing a built-in console is reported")
+	check(Registry.SYSTEMS.has("clashy") and Registry.SYSTEMS.clashy.extensions == ["cly"] and Registry.extension_system("sfc") == "snes", "A claimed extension stays with its console; the rest are kept")
+	check(report.contains(".sfc files already mean SNES"), "A claimed extension is reported")
+	check(Folders.system("nes") == "nes" and report.contains("“nes” folder already means NES"), "A built-in folder name stays with its console, and says so")
+	check(report.contains("“gamecube” folder"), "An experimental console's folder names are not claimable either")
+	check(not Registry.SYSTEMS.has("offsys") and not Registry.BASE.has("offsys"), "A switched-off plugin adds no console")
+	for missing in ["badsys", "badfilesys", "typosys", "nocoresys", "dottedsys"]:
+		check(not Registry.SYSTEMS.has(missing), "A malformed plugin adds no console: " + missing)
+
+	Registry.apply_region("ntsc")
+	check(Registry.SYSTEMS.toaster.name == "Toaster" and Registry.SYSTEMS.toaster.icon == "toaster" and Registry.SYSTEMS.megadrive.name == "Genesis", "Switching region keeps plugin consoles and still renames built-in ones")
+	Registry.apply_region("pal")
+
+	OS.move_to_trash(ProjectSettings.globalize_path(root))
+	DirAccess.make_dir_recursive_absolute(root)
+	Registry.reload_systems([{"path": root, "origin": "user"}])
+	check(not Registry.SYSTEMS.has("toaster") and Folders.system("Bread Box").is_empty() and Registry.identify(library + "/game.tst").is_empty(), "Removing the plugin folder removes the console")
+	check(Registry.SYSTEMS.keys().size() == Registry.available_systems().size() and Registry.SYSTEMS.has("snes"), "Built-in consoles are all still there")
+
+	OS.move_to_trash(ProjectSettings.globalize_path(base))
+	DirAccess.remove_absolute(PluginRegistry.STATE_PATH)
+	quit(1 if failures > 0 else 0)

@@ -12,6 +12,7 @@ extends RefCounted
 ## context; "options" are core option values that replace the core's defaults.
 const Archive = preload("res://scripts/content/rom_archive.gd")
 const Folders = preload("res://scripts/content/console_folders.gd")
+const PluginRegistry = preload("res://scripts/plugins/plugin_registry.gd")
 const DEFINITIONS := {
 	"gamecube": {"name":"GameCube", "short":"GC", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
@@ -105,6 +106,14 @@ const REGIONAL := {
 }
 static var region := "pal"
 
+## DEFINITIONS plus the consoles emulator plugins add (docs/EMULATOR-PLUGINS-PLAN.md).
+## Declared before SYSTEMS: available_systems() fills them while SYSTEMS is made.
+static var BASE: Dictionary = {}
+## Where plugins are read from; empty means the plugin registry's default folders.
+static var plugin_roots: Array = []
+## Consoles, extensions and folder names a plugin could not have, and why.
+static var plugin_diagnostics := PackedStringArray()
+
 static var SYSTEMS: Dictionary = available_systems()
 
 ## Names and icons for a region; run again to switch. Mutates SYSTEMS in place so
@@ -113,7 +122,7 @@ static func apply_region(id: String) -> void:
 	region = id if id in REGIONS else "pal"
 	for system in SYSTEMS:
 		var spec: Dictionary = SYSTEMS[system]
-		var base: Dictionary = DEFINITIONS[system]
+		var base: Dictionary = BASE[system]
 		spec["name"] = base.name
 		if base.has("short"): spec["short"] = base.short
 		else: spec.erase("short")
@@ -121,10 +130,75 @@ static func apply_region(id: String) -> void:
 		for key in REGIONAL.get(system, {}).get(region, {}): spec[key] = REGIONAL[system][region][key]
 
 static func available_systems() -> Dictionary:
-	var systems := DEFINITIONS.duplicate(true)
+	BASE = merged_definitions()
+	var systems := BASE.duplicate(true)
 	for console in Folders.EXPERIMENTAL:
 		if not Folders.experimental_enabled(console): systems.erase(console)
 	return systems
+
+## Reads emulator plugins again (from `roots`, or the default folders) and
+## updates SYSTEMS in place, so everything holding it sees the change.
+static func reload_systems(roots: Array = []) -> void:
+	plugin_roots = roots
+	var fresh := available_systems()
+	SYSTEMS.clear()
+	SYSTEMS.merge(fresh)
+	apply_region(region)
+
+## DEFINITIONS with every enabled emulator plugin's consoles added. Reading the
+## manifests runs no plugin code. A plugin never replaces a built-in console,
+## extension or folder name; each clash is kept in plugin_diagnostics.
+static func merged_definitions() -> Dictionary:
+	var merged := DEFINITIONS.duplicate(true)
+	plugin_diagnostics = PackedStringArray()
+	var aliases := {}
+	var extensions := {}
+	for system in merged:
+		for extension in merged[system].extensions: extensions[extension] = system
+	var registry := PluginRegistry.new(plugin_roots)
+	registry.scan(true)
+	var disabled := PluginRegistry.disabled_ids()
+	for record in registry.with_capability("emulator"):
+		if disabled.has(record.id): continue
+		var manifest: Dictionary = record.manifest
+		var cores: Dictionary = manifest.get("cores", {})
+		var ids: Array = manifest.systems.keys()
+		ids.sort()
+		for system in ids:
+			if merged.has(system):
+				plugin_diagnostics.append("%s: console “%s” is already provided by %s; kept that one." % [record.name, system, merged[system].get("plugin", "CRT XR")])
+				continue
+			var spec: Dictionary = manifest.systems[system].duplicate(true)
+			spec.aspect = float(spec.aspect)
+			if spec.has("controller"): spec.controller = int(spec.controller)
+			var kept: Array = []
+			for extension in spec.extensions:
+				if extensions.has(extension): plugin_diagnostics.append("%s: .%s files already mean %s; kept that." % [record.name, extension, merged[extensions[extension]].name])
+				else:
+					extensions[extension] = system
+					kept.append(extension)
+			spec.extensions = kept
+			for folder in [system] + Array(spec.get("folders", [])):
+				var key := Folders.key(str(folder))
+				var taken := str(Folders.ALIASES.get(key, aliases.get(key, "")))
+				for console in Folders.EXPERIMENTAL:
+					if key in Folders.EXPERIMENTAL[console]: taken = console
+				if taken.is_empty() or taken == system: aliases[key] = system
+				else: plugin_diagnostics.append("%s: a “%s” folder already means %s; kept that." % [record.name, folder, merged.get(taken, {}).get("name", taken)])
+			spec.erase("folders")
+			spec["plugin"] = record.name
+			var file := str(cores.get(spec.core, {}).get(PluginRegistry.platform_key(), ""))
+			if not file.is_empty(): spec["core_file"] = ProjectSettings.globalize_path(str(record.dir).path_join(file))
+			merged[system] = spec
+	Folders.plugin_aliases = aliases
+	for line in plugin_diagnostics: push_warning("Emulator plugin: " + line)
+	return merged
+
+## Where a console's battery saves, states and core files live. SNES keeps the
+## first release's folder; a console that moves into a plugin keeps its id and
+## core, and so its saves.
+static func save_directory(system: String) -> String:
+	return "user://saves" if system == "snes" else "user://saves/" + system + "/" + str(SYSTEMS[system].core)
 
 static func identify(path: String) -> String:
 	var extension := path.get_extension().to_lower()
@@ -482,6 +556,8 @@ static func core_path(system: String) -> String:
 	var override := OS.get_environment("CRT_XR_CORE")
 	if override.is_empty(): override=OS.get_environment("RETROCRT_CORE")
 	if not override.is_empty(): return override
+	# An emulator plugin's own core, else the one the application ships.
+	if FileAccess.file_exists(str(SYSTEMS[system].get("core_file", ""))): return SYSTEMS[system].core_file
 	var base := ProjectSettings.globalize_path("res://") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir()
 	return base.path_join("cores/" + SYSTEMS[system].core + "_libretro." + ("dll" if OS.get_name()=="Windows" else "so"))
 

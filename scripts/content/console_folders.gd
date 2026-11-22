@@ -19,6 +19,10 @@ const ALIASES := {
 	"n64":"n64","nintendo64":"n64"}
 const UNSUPPORTED := ["32x","3do","amiga","amiga600","amiga1200","amigacd32","amstradcpc","arcade","atari5200","atari7800","atarijaguar","atarist","atomiswave","c64","cdi","colecovision","fbneo","fds","gamecube","gc","intellivision","mame","mame2003","mame2010","mame2015","mame2016","mamecurrent","model2","model3","msx","msx2","n3ds","nintendo3ds","nintendods","naomi","nds","neogeo","neogeocd","odyssey2","pc","pcenginecd","pcfx","pico8","ports","ps2","ps3","ps4","psp","psvita","playstation2","playstation3","saturn","scummvm","sega32x","supergrafx","switch","tgcd","wii","wiiu","wonderswan","wonderswancolor","xbox","xbox360","zx81","zxspectrum"]
 
+## Folder names declared by emulator plugins (key -> console), set by
+## core_registry.gd when it reads them. Built-in names win over these.
+static var plugin_aliases := {}
+
 static func key(name: String) -> String:
 	return name.to_lower().replace(" ","").replace("-","").replace("_","")
 
@@ -35,12 +39,12 @@ const OPT_IN := {"gamecube": "CRT_XR_EXPERIMENTAL_GAMECUBE", "wii": "CRT_XR_EXPE
 static func system(name: String) -> String:
 	for console in EXPERIMENTAL:
 		if experimental_enabled(console) and key(name) in EXPERIMENTAL[console]: return console
-	return ALIASES.get(key(name),"")
+	return ALIASES.get(key(name), plugin_aliases.get(key(name), ""))
 
 static func unsupported(name: String) -> bool:
 	for console in EXPERIMENTAL:
 		if experimental_enabled(console) and key(name) in EXPERIMENTAL[console]: return false
-	return key(name) in UNSUPPORTED
+	return key(name) in UNSUPPORTED and not plugin_aliases.has(key(name))
 
 ## Development opt-in until the Dolphin build, system data and Deck runtime are validated.
 static func gamecube_enabled() -> bool:

@@ -5,7 +5,18 @@ extends RefCounted
 ## user://plugins, in that order: a later location replaces an earlier one with
 ## the same id, so a plugin can be added, updated or removed without a new build.
 const API_VERSION := 1
-const KNOWN_CAPABILITIES := ["video_source"]
+const KNOWN_CAPABILITIES := ["video_source", "emulator"]
+## Capabilities whose plugins run GDScript and so need an entry script. An
+## "emulator" plugin is data only: consoles described for core_registry.gd.
+const CODE_CAPABILITIES := ["video_source"]
+## Keys an emulator plugin's console may use: the ones core_registry.gd's
+## DEFINITIONS already understand, plus the folder names that mean it.
+const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "controller", "analog", "triggers",
+	"preview", "hardware", "context_first", "options", "bios_any", "bios_optional", "bios_option", "core_data", "folders"]
+const SYSTEM_PATTERN := "^[a-z0-9_]{2,32}$"
+## Switched-off plugins, written by plugin_host.gd and read here so code without
+## the host (the core registry, tests) honours them too.
+const STATE_PATH := "user://plugin_data/plugins.json"
 const ID_PATTERN := "^[a-z0-9][a-z0-9._-]{1,47}$"
 ## id -> {id, name, version, summary, capabilities, dir, origin, entry, manifest}
 var plugins: Dictionary = {}
@@ -30,7 +41,17 @@ static func platform_key() -> String:
 	var name := OS.get_name().to_lower()
 	return "linuxbsd" if name in ["linux", "freebsd", "netbsd", "openbsd", "bsd"] else name
 
-func scan() -> void:
+## Plugin ids the player has switched off (Settings → Plugins).
+static func disabled_ids() -> Dictionary:
+	var result := {}
+	if not FileAccess.file_exists(STATE_PATH): return result
+	var state = JSON.parse_string(FileAccess.get_file_as_string(STATE_PATH))
+	if state is Dictionary and state.get("disabled") is Array:
+		for id in state.disabled: result[str(id)] = true
+	return result
+
+## `quiet` leaves the warnings to the plugin host, for a second scan of the same folders.
+func scan(quiet := false) -> void:
 	plugins = {}; diagnostics = []; loaded = {}
 	for root in roots:
 		var found: Dictionary = {}
@@ -51,7 +72,8 @@ func scan() -> void:
 			if plugins.has(id) and str(plugins[id].version) != str(found[id].version):
 				diagnostics.append("Plugin “%s” %s (%s) replaced version %s (%s)." % [id, found[id].version, found[id].origin, plugins[id].version, plugins[id].origin])
 			plugins[id] = found[id]
-	for line in diagnostics: push_warning("Plugin: " + line)
+	if not quiet:
+		for line in diagnostics: push_warning("Plugin: " + line)
 
 ## Reads one folder's manifest. Returns {error} for a bad package, {skip} for
 ## one built for another platform, or the plugin's record.
@@ -66,16 +88,18 @@ static func read_package(dir: String, origin: String) -> Dictionary:
 	var platforms = parsed.get("platforms", [])
 	if platforms is Array and not platforms.is_empty() and platform_key() not in platforms.map(func(p): return str(p).to_lower()):
 		return {"skip": true}
-	var entry := str(parsed.entry)
-	if entry.is_absolute_path() or ".." in entry: return {"error": "entry must be a file inside the plugin folder"}
-	if not FileAccess.file_exists(dir.path_join(entry)) and not ResourceLoader.exists(dir.path_join(entry)): return {"error": "entry script %s is missing" % entry}
+	var entry := str(parsed.get("entry", ""))
+	if not entry.is_empty():
+		if entry.is_absolute_path() or ".." in entry: return {"error": "entry must be a file inside the plugin folder"}
+		if not FileAccess.file_exists(dir.path_join(entry)) and not ResourceLoader.exists(dir.path_join(entry)): return {"error": "entry script %s is missing" % entry}
 	return {"id": str(parsed.id), "name": str(parsed.name), "version": str(parsed.version), "summary": str(parsed.get("summary", "")),
 		"capabilities": Array(parsed.capabilities), "dir": dir, "origin": origin, "entry": entry, "manifest": parsed}
 
 ## "" when the manifest is acceptable, else what is wrong with it.
 static func validate(manifest: Dictionary) -> String:
-	for key in ["id", "name", "version", "entry"]:
+	for key in ["id", "name", "version"]:
 		if not manifest.get(key) is String or str(manifest[key]).strip_edges().is_empty(): return "“%s” is missing" % key
+	if manifest.has("entry") and not manifest.entry is String: return "“entry” must be a file name"
 	var expression := RegEx.new()
 	expression.compile(ID_PATTERN)
 	if expression.search(str(manifest.id)) == null: return "id “%s” must be lower-case letters, digits, . _ - (2–48 characters)" % manifest.id
@@ -84,6 +108,42 @@ static func validate(manifest: Dictionary) -> String:
 	if not manifest.get("capabilities") is Array or manifest.capabilities.is_empty(): return "“capabilities” must list at least one capability"
 	for capability in manifest.capabilities:
 		if str(capability) not in KNOWN_CAPABILITIES: return "unknown capability “%s”" % str(capability)
+	var needs_code: bool = manifest.capabilities.any(func(c): return str(c) in CODE_CAPABILITIES)
+	if needs_code and str(manifest.get("entry", "")).strip_edges().is_empty(): return "“entry” is missing"
+	if "emulator" in manifest.capabilities: return validate_emulator(manifest)
+	return ""
+
+## "" when an emulator plugin's consoles and cores are acceptable. Core names
+## become file names, so they are checked as strictly as ids.
+static func validate_emulator(manifest: Dictionary) -> String:
+	if not manifest.get("systems") is Dictionary or manifest.systems.is_empty(): return "“systems” must describe at least one console"
+	var pattern := RegEx.new()
+	pattern.compile(SYSTEM_PATTERN)
+	var extension := RegEx.new()
+	extension.compile("^[a-z0-9]{1,8}$")
+	for id in manifest.systems:
+		var spec = manifest.systems[id]
+		if pattern.search(str(id)) == null: return "console id “%s” must be lower-case letters, digits or _ (2–32 characters)" % id
+		if not spec is Dictionary: return "console “%s” must be an object" % id
+		for key in spec:
+			if str(key) not in SYSTEM_KEYS: return "console “%s” has an unknown key “%s”" % [id, key]
+		if not spec.get("name") is String or str(spec.name).strip_edges().is_empty(): return "console “%s” needs a “name”" % id
+		if not spec.get("core") is String or pattern.search(str(spec.core)) == null: return "console “%s” needs a “core” (lower-case letters, digits or _)" % id
+		# Plugins cannot run detection code yet, so a console is found by its extensions.
+		if not spec.get("extensions") is Array or spec.extensions.is_empty() or not spec.extensions.all(func(e): return e is String and extension.search(str(e)) != null):
+			return "console “%s” needs “extensions”, a list of lower-case file extensions without dots" % id
+		if not (spec.get("aspect") is float or spec.get("aspect") is int) or float(spec.aspect) <= 0.0: return "console “%s” needs a positive “aspect”" % id
+		for list_key in ["folders", "bios_any", "bios_optional"]:
+			if spec.has(list_key) and not (spec[list_key] is Array and spec[list_key].all(func(v): return v is String and not str(v).is_empty())):
+				return "console “%s”: “%s” must be a list of names" % [id, list_key]
+		if spec.has("options") and not spec.options is Dictionary: return "console “%s”: “options” must be an object" % id
+	var cores = manifest.get("cores", {})
+	if not cores is Dictionary: return "“cores” must be an object"
+	for core in cores:
+		if pattern.search(str(core)) == null or not cores[core] is Dictionary: return "core “%s” must map platforms to file names" % core
+		for platform in cores[core]:
+			var file := str(cores[core][platform])
+			if file.is_empty() or "/" in file or "\\" in file or ".." in file or not file.is_valid_filename(): return "core “%s” for %s must be a file inside the plugin folder" % [core, platform]
 	return ""
 
 func with_capability(capability: String) -> Array:
@@ -116,6 +176,7 @@ func instance(id: String, api: RefCounted) -> RefCounted:
 	if loaded.has(id): return loaded[id]
 	if not plugins.has(id): return null
 	var record: Dictionary = plugins[id]
+	if str(record.entry).is_empty(): return null
 	var script := load_script(str(record.dir).path_join(str(record.entry)))
 	if script == null:
 		diagnostics.append("%s: entry script could not be loaded" % record.dir)
