@@ -29,7 +29,7 @@ func write(path: String, text: String) -> void:
 	file.store_string(text)
 	file.close()
 
-const ENTRY := """extends "res://scripts/plugins/plugin_base.gd"
+const ENTRY := """extends "res://scripts/plugins/video_source_base.gd"
 var searches: Array = []
 var pages := 0
 var picked := ""
@@ -75,7 +75,7 @@ func run() -> void:
 	menu = app.menu
 	if not app.settings_panel.visible: app.toggle_settings()
 	var hub = app.plugin_host
-	var found: Array = hub.providers().map(func(record): return record.id)
+	var found: Array = hub.videos.providers().map(func(record): return record.id)
 	check("fixture" in found and "youtube" in found, "A plugin dropped into user storage is found beside the bundled one: %s" % [found])
 	check(not Array(hub.registry.diagnostics).any(func(line): return str(line).contains("fixture")), "The fixture raises no diagnostics")
 
@@ -172,10 +172,10 @@ func run() -> void:
 	check(loading_node.detail_label.text.begins_with("Loading") and loading_node.detail_label.text != original_detail, "The row being loaded shows Loading on itself: %s" % loading_node.detail_label.text)
 	check(ids() == ids_before and menu.rows == nodes_before, "Nothing was inserted or rebuilt: the same rows, in the same places")
 	check(menu.subtitle.text.contains("Clip 4") and menu.subtitle.text.contains("Loading"), "The heading names the loading item too: %s" % menu.subtitle.text)
-	hub.progress_changed.emit()
+	hub.videos.progress_changed.emit()
 	check(menu.rows == nodes_before, "Progress updates text without rebuilding rows")
 	menu.back()
-	check(loading_node.detail_label.text == original_detail and menu.rows == nodes_before and not hub.is_loading(), "B cancels and the row's own text comes back")
+	check(loading_node.detail_label.text == original_detail and menu.rows == nodes_before and not hub.videos.is_loading(), "B cancels and the row's own text comes back")
 	await create_timer(0.6).timeout
 	menu.back()
 	menu.back()
@@ -195,20 +195,20 @@ func run() -> void:
 
 	# Cancelling a slow resolve: nothing starts, and a late answer is ignored.
 	var results: Array = []
-	hub.load_finished.connect(func(ok: bool, message: String): results.append([ok, message]))
+	hub.videos.load_finished.connect(func(ok: bool, message: String): results.append([ok, message]))
 	menu.plugins.open("fixture")
 	var slow := {"id": "fx:4", "title": "Clip 4", "kind": "slow"}
-	hub.play.call_deferred("fixture", slow, [slow], 0)
+	hub.videos.play.call_deferred("fixture", slow, [slow], 0)
 	for i in range(3): await process_frame
-	check(hub.is_loading() and menu.plugins.loading_title == "Clip 4", "A resolving item shows as loading")
-	hub.cancel_pending()
+	check(hub.videos.is_loading() and menu.plugins.loading_title == "Clip 4", "A resolving item shows as loading")
+	hub.videos.cancel_pending()
 	await create_timer(0.7).timeout
 	check(results == [[false, "Cancelled"]] and not app.video.loaded and hub.plugin("fixture").late == 2, "Cancelling stops the wait; the late answer starts nothing: %s" % [results])
-	check(not hub.is_loading(), "The host is idle again")
+	check(not hub.videos.is_loading(), "The host is idle again")
 
 	# A missing item reports why.
 	results.clear()
-	hub.play.call_deferred("fixture", {"id": "fx:1", "title": "Clip 1", "kind": "missing"}, [], 0)
+	hub.videos.play.call_deferred("fixture", {"id": "fx:1", "title": "Clip 1", "kind": "missing"}, [], 0)
 	for i in range(4): await process_frame
 	check(results == [[false, "Video unavailable"]] and not app.video.loaded, "An item that cannot be resolved reports the reason")
 
@@ -220,18 +220,18 @@ func run() -> void:
 	# Playback and the queue: item 0 plays, 1 is unavailable and skipped, 2 plays.
 	var items: Array = [{"id": "fx:0", "title": "Clip 0", "kind": "ok"}, {"id": "fx:1", "title": "Clip 1", "kind": "missing"}, {"id": "fx:2", "title": "Clip 2", "kind": "ok"}]
 	results.clear()
-	hub.play.call_deferred("fixture", items[0], items, 0)
+	hub.videos.play.call_deferred("fixture", items[0], items, 0)
 	for i in range(8): await process_frame
-	check(results == [[true, ""]] and app.video.loaded and hub.has_queue() and hub.queue_position() == "1 of 3", "Playing an item starts the video and its queue")
-	check(hub.can_step(1) and not hub.can_step(-1), "Next is offered at the start, Previous is not")
+	check(results == [[true, ""]] and app.video.loaded and hub.videos.has_queue() and hub.videos.queue_position() == "1 of 3", "Playing an item starts the video and its queue")
+	check(hub.videos.can_step(1) and not hub.videos.can_step(-1), "Next is offered at the start, Previous is not")
 	check(app.video.title() == "Clip 0" and app.video.display_title == "Clip 0", "The video's controls use its title, not the file's name: %s" % app.video.title())
 	check(app.video.status.contains("Clip 0"), "The status line does too: %s" % app.video.status)
-	hub.step.call_deferred(1)
+	hub.videos.step.call_deferred(1)
 	for i in range(8): await process_frame
-	check(hub.queue.index == 2 and app.video.loaded, "Next skips the unavailable entry")
-	check(not hub.can_step(1) and hub.can_step(-1), "At the end only Previous remains")
+	check(hub.videos.queue.index == 2 and app.video.loaded, "Next skips the unavailable entry")
+	check(not hub.videos.can_step(1) and hub.videos.can_step(-1), "At the end only Previous remains")
 	app.stop_video()
-	check(not hub.has_queue(), "Only the video the queue started can advance it")
+	check(not hub.videos.has_queue(), "Only the video the queue started can advance it")
 	finish()
 
 func finish() -> void:

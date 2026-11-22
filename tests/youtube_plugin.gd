@@ -110,7 +110,7 @@ func run() -> void:
 	var hub := Host.new([{"path": "res://plugins", "origin": "bundled"}])
 	root.add_child(hub)
 	await wait_frames(2)
-	check(hub.providers().size() == 1 and hub.providers()[0].id == "youtube" and hub.registry.diagnostics.is_empty(), "The bundled YouTube plugin is discovered cleanly")
+	check(hub.videos.providers().size() == 1 and hub.videos.providers()[0].id == "youtube" and hub.registry.diagnostics.is_empty(), "The bundled YouTube plugin is discovered cleanly")
 	var plugin = hub.plugin("youtube")
 	check(plugin != null, "It loads when asked")
 	for old in ["subscriptions.json", "feed.json"]: DirAccess.remove_absolute(plugin.data_path(old))
@@ -146,7 +146,7 @@ func run() -> void:
 	var redraws := [0]
 	var statuses: Array = []
 	hub.changed.connect(func(): redraws[0] += 1)
-	hub.status_changed.connect(func(text: String, page: String): statuses.append(text))
+	hub.videos.status_changed.connect(func(text: String, page: String): statuses.append(text))
 	plugin.page("feed", {})
 	for step in range(200):
 		await process_frame

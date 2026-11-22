@@ -625,7 +625,7 @@ func start_application() -> void:
 		# Watched to the end: the next play starts from the beginning.
 		video_library.remember(video.path, float(video.info.duration), float(video.info.duration), video.style)
 		if channel.active: channel.programme_ended.call_deferred(); return
-		if plugin_host != null and plugin_host.video_finished(): return
+		if plugin_host != null and plugin_host.videos.video_finished(): return
 		flash_video_bar("Finished · A plays it again · B opens the menu"))
 	emulator.status_changed.connect(func(_message): refresh_startup_status())
 	emulator.speed_mode_changed.connect(func(mode: String):
@@ -1510,7 +1510,7 @@ func play_video(path: String, from_seconds := 0.0) -> bool:
 	if not video.open(path):
 		startup_message = video.status
 		return false
-	if plugin_host != null and plugin_host.titles.has(path): video.display_title = plugin_host.title_for(path)
+	if plugin_host != null and plugin_host.videos.titles.has(path): video.display_title = plugin_host.videos.title_for(path)
 	if from_seconds > 0.0: video.seek_to(from_seconds)
 	# A choice made for this video before wins; otherwise the default applies.
 	var remembered = video_library.subtitle(path)

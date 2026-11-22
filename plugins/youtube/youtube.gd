@@ -1,4 +1,4 @@
-extends "res://scripts/plugins/plugin_base.gd"
+extends "res://scripts/plugins/video_source_base.gd"
 ## YouTube for the virtual TV: import a subscriptions file, read the feed of
 ## your channels, browse a channel's uploads and playlists, search, and watch.
 ## Catalogue data comes from public channel feeds (no helper) and yt-dlp (deep

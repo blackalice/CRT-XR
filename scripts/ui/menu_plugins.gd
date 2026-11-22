@@ -1,6 +1,6 @@
 extends RefCounted
 ## Plugin pages in the menu. Plugins describe a page as data (see
-## plugin_base.gd); this draws it with the usual rows, keeps a back stack so B
+## video_source_base.gd); this draws it with the usual rows, keeps a back stack so B
 ## returns to the same row, asks for text with the on-screen keys, and starts
 ## playback through the plugin host.
 var host: Node
@@ -29,18 +29,22 @@ const PICKER_PAGE_ID := "__pick"
 func plugins() -> Node:
 	return host.plugin_host
 
+## Playing items and the queue (video_sources.gd).
+func videos() -> Node:
+	return host.plugin_host.videos if host.plugin_host != null else null
+
 ## One Videos row per installed video source.
 func entry_rows(section: String) -> Array:
 	var result: Array = []
 	if plugins() == null: return result
-	for record in plugins().providers():
+	for record in videos().providers():
 		var id: String = record.id
 		var detail := str(record.summary)
 		result.append(menu.entry(menu.catalog.action("plugin.open:" + id, str(record.name), func(): open(id), detail if not detail.is_empty() else "Opens this plugin.", false, "›"), section, "video", "primary", detail))
 	return result
 
 func available() -> bool:
-	return plugins() != null and not plugins().providers().is_empty()
+	return plugins() != null and not videos().providers().is_empty()
 
 func connect_host() -> void:
 	if connected: return
@@ -49,15 +53,15 @@ func connect_host() -> void:
 	hub.changed.connect(func():
 		invalidate()
 		if menu.mode == "plugin" and menu.visible: menu.refresh())
-	hub.loading.connect(func(title: String):
+	videos().loading.connect(func(title: String):
 		loading_title = title
 		show_loading())
-	hub.progress_changed.connect(show_loading)
-	hub.status_changed.connect(func(text: String, page: String):
+	videos().progress_changed.connect(show_loading)
+	videos().status_changed.connect(func(text: String, page: String):
 		status_text = text
 		status_page = page
 		refresh_subtitle())
-	hub.load_finished.connect(finished_loading)
+	videos().load_finished.connect(finished_loading)
 
 func open(plugin_id: String) -> void:
 	connect_host()
@@ -182,7 +186,7 @@ func items() -> Array:
 				loading_row = item_id
 				var target = row_for(item_id)
 				loading_detail = str(target.item.get("detail", "")) if target != null else ""
-				host.plugin_host.play.call_deferred(top.plugin, go.play, queue, index)
+				videos().play.call_deferred(top.plugin, go.play, queue, index)
 		var arrow := "" if go.has("play") else "›"
 		var item: Dictionary = menu.entry(menu.catalog.action(id, label, callback, row_help(row, go), false, arrow), row_section, str(row.get("icon", "")), str(row.get("emphasis", "")))
 		if row.has("alt"):
@@ -191,7 +195,7 @@ func items() -> Array:
 		if not detail.is_empty() or row.has("thumbnail_url"):
 			item["layout"] = "game"; item["detail"] = detail
 		# A rebuild during a download must not wipe the progress off the loading row.
-		if id == loading_row and plugins().is_loading():
+		if id == loading_row and videos().is_loading():
 			item["layout"] = "game"; item["detail"] = loading_line()
 		if row.has("thumbnail_url"):
 			var url := str(row.thumbnail_url)
@@ -283,8 +287,8 @@ func finished_loading(ok: bool, message: String) -> void:
 ## B: cancel loading first; then up one page; then out of the plugin.
 func back() -> void:
 	invalidate()
-	if plugins().is_loading():
-		plugins().cancel_pending()
+	if videos().is_loading():
+		videos().cancel_pending()
 		loading_title = ""
 		restore_loading_row()
 		refresh_subtitle()
@@ -296,12 +300,12 @@ func back() -> void:
 
 ## Pause-menu tiles while a queue plays.
 func queue_tiles() -> Array:
-	var hub := plugins()
+	var hub := videos()
 	if hub == null or not hub.has_queue(): return []
 	var result: Array = []
 	var position: String = hub.queue_position()
 	var playing: Dictionary = hub.queue.items[int(hub.queue.index)]
-	var object: RefCounted = hub.plugin(hub.queue.plugin)
+	var object: RefCounted = plugins().plugin(hub.queue.plugin)
 	var alt: Dictionary = object.alt_for(playing) if object != null else {}
 	if not alt.is_empty():
 		result.append(menu.play.top_tile(menu.catalog.action("plugin.alt", str(alt.label), func():

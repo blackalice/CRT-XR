@@ -50,7 +50,8 @@ access: install only plugins you trust.
 
 ## Writing a video source
 
-Extend `res://scripts/plugins/plugin_base.gd`. The host owns every pixel and
+Extend `res://scripts/plugins/video_source_base.gd` (which extends the generic
+`plugin_base.gd`). `plugin_host.videos` plays the items. The host owns every pixel and
 focus rule; a plugin describes pages as data:
 
 - `page(page_id, args)` returns `{title, subtitle, section, loading, message, rows}`.
