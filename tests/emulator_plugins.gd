@@ -91,6 +91,19 @@ func run() -> void:
 	for missing in ["badsys", "badfilesys", "typosys", "nocoresys", "dottedsys"]:
 		check(not Registry.SYSTEMS.has(missing), "A malformed plugin adds no console: " + missing)
 
+	# Switched off while its game plays: the console stays for that game only.
+	write(PluginRegistry.STATE_PATH, JSON.stringify({"disabled": ["switchedoff", "toaster"]}))
+	Registry.reload_systems(null, "toaster")
+	check(Registry.is_switched_off("toaster") and Registry.has_switched_off() and Registry.SYSTEMS.toaster.core == "toastcore", "The playing game's console stays, marked switched off, so that game runs on")
+	check(Registry.identify(library + "/other.tst").is_empty() and Folders.system("Bread Box").is_empty(), "Nothing new is identified for it, so it leaves the library and folders")
+	check(Registry.switched_off_console(library + "/other.tst") == {"name": "Toaster", "plugin": "Toaster"} and Registry.switched_off_console(library + "/x.off").get("name") == "Off", "Its games are known to belong to a switched-off plugin")
+	check(Registry.save_directory("toaster") == "user://saves/toaster/toastcore", "The playing game still saves in its own folder")
+	Registry.reload_systems(null, "")
+	check(not Registry.SYSTEMS.has("toaster") and not Registry.has_switched_off(), "When the game closes, the console goes")
+	write(PluginRegistry.STATE_PATH, JSON.stringify({"disabled": ["switchedoff"]}))
+	Registry.reload_systems(null, "")
+	check(Registry.SYSTEMS.has("toaster") and Registry.switched_off_console(library + "/x.tst").is_empty(), "Switching it on again brings it straight back")
+
 	Registry.apply_region("ntsc")
 	check(Registry.SYSTEMS.toaster.name == "Toaster" and Registry.SYSTEMS.toaster.icon == "toaster" and Registry.SYSTEMS.megadrive.name == "Genesis", "Switching region keeps plugin consoles and still renames built-in ones")
 	Registry.apply_region("pal")

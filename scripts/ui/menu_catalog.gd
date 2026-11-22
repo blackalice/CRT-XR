@@ -295,8 +295,12 @@ func plugin_rows() -> Array:
 		var id: String = record.id
 		var summary := str(record.summary)
 		rows.append({"id": "plugins.enabled:" + id, "label": "%s  %s" % [record.name, record.version], "kind": "toggle", "default": true, "visual": false, "section": "INSTALLED",
-			"getter": func(): return hub.is_enabled(id), "setter": func(value): hub.set_enabled(id, bool(value)); menu.refresh(),
-			"help": "%s%s. %s and leaves its folder alone; delete the folder to remove it." % [summary + " · " if not summary.is_empty() else "", hub.origin_text(str(record.origin)), plugin_off_text(record)]})
+			"getter": func(): return hub.is_enabled(id), "setter": func(value):
+				hub.set_enabled(id, bool(value))
+				var note := plugin_switch_note(record, bool(value))
+				if not note.is_empty(): menu.notify(note)
+				menu.refresh(),
+			"help": "%s%s. %s Delete its folder to remove it." % [summary + " · " if not summary.is_empty() else "", hub.origin_text(str(record.origin)), plugin_off_text(record)]})
 	var problems: Array = Array(hub.registry.diagnostics) + Array(host.emulator.Registry.plugin_diagnostics)
 	for line in problems.slice(0, 5):
 		rows.append(unavailable(action("plugins.problem:" + str(line).md5_text().left(6), str(line).get_slice(": ", 1) if ": " in str(line) else str(line), func(): pass, str(line), true, "Skipped"), "This plugin was skipped."))
@@ -307,9 +311,26 @@ func plugin_rows() -> Array:
 ## What switching a plugin off does, by what it adds.
 func plugin_off_text(record: Dictionary) -> String:
 	var parts: Array[String] = []
-	if "video_source" in record.capabilities: parts.append("Off hides it from Videos")
-	if "emulator" in record.capabilities: parts.append("Off hides its consoles from Games after a restart")
-	return "; ".join(parts) if not parts.is_empty() else "Off turns it off"
+	if "video_source" in record.capabilities: parts.append("Off hides it from Videos.")
+	if "emulator" in record.capabilities:
+		parts.append("Off hides %s from Games straight away. A game from it that is playing keeps going until you quit it. Your games, saves and folders are left alone, and On brings it back." % plugin_console_names(record))
+	return " ".join(parts) if not parts.is_empty() else "Off turns it off."
+
+## "Vectrex", or "A and B": the consoles an emulator plugin adds.
+func plugin_console_names(record: Dictionary) -> String:
+	var names: Array = record.manifest.get("systems", {}).values().map(func(spec): return str(spec.get("name", "")))
+	if names.size() <= 1: return names[0] if not names.is_empty() else "its consoles"
+	return ", ".join(names.slice(0, -1)) + " and " + names[-1]
+
+## Said when an emulator plugin is switched: what changed, and that a game playing runs on.
+func plugin_switch_note(record: Dictionary, enabled: bool) -> String:
+	if not "emulator" in record.capabilities: return ""
+	var consoles := plugin_console_names(record)
+	if enabled: return "%s is back in Games." % consoles
+	var em = host.emulator
+	if em.loaded and em.Registry.is_switched_off(em.system_id) and record.manifest.get("systems", {}).has(em.system_id):
+		return "%s is off. The game that's playing keeps going until you quit it, then %s leaves Games." % [consoles, consoles]
+	return "%s is off and hidden from Games. Your games and saves are left alone." % consoles
 
 func display_rows() -> Array:
 	var prefs = host.display_settings

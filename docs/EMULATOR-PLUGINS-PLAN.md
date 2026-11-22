@@ -64,8 +64,10 @@ core library to load.
 - **Invariants:** saves stay at `user://saves/<system>/<core>`, so a console
   that moves from built-in to a plugin with the same id and core keeps its
   saves, states, layouts and per-game options.
-- **Disabled** plugins add no consoles (takes effect on restart, like adding a
-  folder).
+- **Switched off** plugins add no consoles, at once: the library rescans, and
+  starting one of their games says the plugin is off. The console of a game that
+  is playing stays (marked `switched_off`, no longer identified) until that game
+  closes, because the session and menus read the playing console's settings.
 
 ## Steps
 

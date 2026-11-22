@@ -113,6 +113,9 @@ static var BASE: Dictionary = {}
 static var plugin_roots: Array = []
 ## Consoles, extensions and folder names a plugin could not have, and why.
 static var plugin_diagnostics := PackedStringArray()
+## Consoles of switched-off plugins, by extension: {name, plugin}. Used to say why
+## a game will not start instead of calling it unsupported.
+static var switched_off_consoles := {}
 
 static var SYSTEMS: Dictionary = available_systems()
 
@@ -136,14 +139,33 @@ static func available_systems() -> Dictionary:
 		if not Folders.experimental_enabled(console): systems.erase(console)
 	return systems
 
-## Reads emulator plugins again (from `roots`, or the default folders) and
-## updates SYSTEMS in place, so everything holding it sees the change.
-static func reload_systems(roots: Array = []) -> void:
-	plugin_roots = roots
+## Reads emulator plugins again and updates SYSTEMS in place, so everything
+## holding it sees the change; `roots` replaces the folders read (null keeps them).
+## Switching a plugin off takes effect at once, except for `keep`: the console of
+## the game that is playing stays, marked "switched_off", so that game runs on
+## until it closes. It is no longer identified, so nothing new starts or is listed.
+static func reload_systems(roots = null, keep := "") -> void:
+	if roots != null: plugin_roots = roots
+	var held: Dictionary = SYSTEMS.get(keep, {}).duplicate(true)
 	var fresh := available_systems()
 	SYSTEMS.clear()
 	SYSTEMS.merge(fresh)
+	if not held.is_empty() and not SYSTEMS.has(keep):
+		held["switched_off"] = true
+		SYSTEMS[keep] = held
+		BASE[keep] = held.duplicate(true)
 	apply_region(region)
+
+## A console that is still loaded only for the game playing (its plugin is off).
+static func is_switched_off(system: String) -> bool:
+	return SYSTEMS.has(system) and bool(SYSTEMS[system].get("switched_off", false))
+
+static func has_switched_off() -> bool:
+	return SYSTEMS.values().any(func(spec): return bool(spec.get("switched_off", false)))
+
+## {name, plugin} when `path` would be a switched-off plugin's game, else {}.
+static func switched_off_console(path: String) -> Dictionary:
+	return switched_off_consoles.get(path.get_extension().to_lower(), {})
 
 ## DEFINITIONS with every enabled emulator plugin's consoles added. Reading the
 ## manifests runs no plugin code. A plugin never replaces a built-in console,
@@ -151,6 +173,7 @@ static func reload_systems(roots: Array = []) -> void:
 static func merged_definitions() -> Dictionary:
 	var merged := DEFINITIONS.duplicate(true)
 	plugin_diagnostics = PackedStringArray()
+	switched_off_consoles = {}
 	var aliases := {}
 	var extensions := {}
 	for system in merged:
@@ -159,8 +182,12 @@ static func merged_definitions() -> Dictionary:
 	registry.scan(true)
 	var disabled := PluginRegistry.disabled_ids()
 	for record in registry.with_capability("emulator"):
-		if disabled.has(record.id): continue
 		var manifest: Dictionary = record.manifest
+		if disabled.has(record.id):
+			for system in manifest.systems:
+				for extension in manifest.systems[system].extensions:
+					if not extensions.has(extension): switched_off_consoles[extension] = {"name": str(manifest.systems[system].name), "plugin": record.name}
+			continue
 		var cores: Dictionary = manifest.get("cores", {})
 		var ids: Array = manifest.systems.keys()
 		ids.sort()
@@ -237,7 +264,7 @@ static func sony_disc(file: FileAccess) -> String:
 
 static func extension_system(extension: String) -> String:
 	for system in SYSTEMS:
-		if extension != "md" and extension in SYSTEMS[system].extensions: return system
+		if extension != "md" and extension in SYSTEMS[system].extensions and not SYSTEMS[system].get("switched_off", false): return system
 	return ""
 
 ## Mega Drive or Sega CD from the header at 0x100, for .bin and .md files.

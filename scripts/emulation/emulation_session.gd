@@ -277,6 +277,10 @@ func _load_rom(path: String, background: bool) -> bool:
 		report("ROM file not found: " + path, true)
 		return false
 	var detected := Registry.identify(path)
+	if detected.is_empty() and not Registry.switched_off_console(path).is_empty():
+		var off: Dictionary = Registry.switched_off_console(path)
+		report("%s games need the %s plugin, which is switched off. Turn it on in Settings → Menu & access → Plugins." % [off.name, off.plugin], true)
+		return false
 	if detected.is_empty():
 		report("Unsupported game file. Use a cartridge for a supported system, alone or in a ZIP; .bin needs a SEGA or SEGADISCSYSTEM header or a PlayStation disc; CHD discs and zipped PlayStation discs go in their console's folder.", true)
 		return false

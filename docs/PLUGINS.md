@@ -22,7 +22,12 @@ script loads only when the plugin is opened.
 
 ## Managing plugins
 
-Settings → Menu & access → **Plugins** lists every plugin found, with an on/off switch for each (off hides it from Videos and leaves the folder alone), any plugin that was skipped and why, and the folders to put new ones in. Restart CRT XR after adding or deleting a folder. Delete a plugin's folder to remove it.
+Settings → Menu & access → **Plugins** lists every plugin found, with an on/off switch for each, any plugin that was skipped and why, and the folders to put new ones in. Restart CRT XR after adding or deleting a folder. Delete a plugin's folder to remove it.
+
+The switch never touches the plugin's folder or your files:
+
+- A video source switched off leaves Videos.
+- An emulator plugin switched off takes its consoles out of Games straight away (no restart). A game from it that is playing keeps going until you quit it, so nothing is lost mid-game; then the console leaves. Trying to start one of its games says the plugin is off and where to turn it on. Your ROM folders, saves and settings stay, and switching it on brings the console back at once.
 
 ## Manifest
 

@@ -577,6 +577,8 @@ func start_application() -> void:
 		world.picture.frame_presented(image))
 	emulator.game_changed.connect(func(active):
 		vmu_display.clear()
+		# A switched-off plugin's console was kept only for the game that just closed.
+		if CoreRegistry.has_switched_off() and not (active and CoreRegistry.is_switched_off(emulator.system_id)): emulator_plugins_changed()
 		if active: stop_boot_sound()
 		# A game stopped from the menu takes its loading card with it.
 		if not active and not loading_game: end_loading()
@@ -1315,6 +1317,13 @@ func toggle_settings() -> void:
 	if emulator.profile_frames: print("PROFILE_BOOT menu_open at=", profile_start, " us=", Time.get_ticks_usec() - profile_start)
 
 ## Returns true when the menu is closed afterwards (false: saving failed and it stays open).
+## An emulator plugin was switched on or off: its consoles come or go now. The
+## game playing keeps its console until it closes; the library is found again.
+func emulator_plugins_changed() -> void:
+	CoreRegistry.reload_systems(null, emulator.system_id if emulator.loaded else "")
+	if is_instance_valid(settings_panel) and settings_panel.get("rom_index") != null and not default_rom_dir.is_empty():
+		settings_panel.rom_index.start(default_rom_dir)
+
 func close_settings() -> bool:
 	var profile_start := Time.get_ticks_usec()
 	if not is_instance_valid(settings_panel) or not settings_panel.visible: return true

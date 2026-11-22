@@ -40,6 +40,9 @@ func set_enabled(id: String, enabled: bool) -> void:
 	if file != null:
 		file.store_string(JSON.stringify({"disabled": disabled.keys()}))
 		file.close()
+	# Consoles come and go at once (the game playing runs on; see core_registry.gd).
+	if "emulator" in registry.plugins.get(id, {}).get("capabilities", []) and host != null and host.has_method("emulator_plugins_changed"):
+		host.emulator_plugins_changed()
 	changed.emit()
 
 ## Every plugin found, switched on or off, for the settings page.

@@ -95,6 +95,30 @@ func run() -> void:
 	switch.setter.call(true)
 	check(menu.plugins.entry_rows("X").any(func(row): return row.id == "plugin.open:fixture"), "Switching it back on offers it again")
 
+	# An emulator plugin's switch acts at once and says so (Vectrex is bundled).
+	var registry = app.emulator.Registry
+	var vectrex: Dictionary = plugin_page.rows[plugin_ids.find("plugins.enabled:vectrex")] if "plugins.enabled:vectrex" in plugin_ids else {}
+	check(not vectrex.is_empty() and str(vectrex.help).contains("Off hides Vectrex from Games straight away") and str(vectrex.help).contains("keeps going until you quit it"), "The Vectrex row explains what Off does: %s" % [vectrex.get("help", "")])
+	vectrex.setter.call(false)
+	check(not registry.SYSTEMS.has("vectrex") and registry.identify("C:/roms/game.vec").is_empty(), "Switching Vectrex off removes it straight away, without a restart")
+	check(registry.switched_off_console("C:/roms/game.vec").get("plugin") == "Vectrex", "Its games are known to belong to a switched-off plugin")
+	var fake := ProjectSettings.globalize_path("user://switched-off-test.vec")
+	var handle := FileAccess.open(fake, FileAccess.WRITE); handle.store_string("vectrex"); handle.close()
+	check(not app.emulator.load_rom(fake) and app.emulator.status.contains("Vectrex plugin, which is switched off") and app.emulator.status.contains("Settings → Menu & access → Plugins"), "Starting one of its games says the plugin is off and where to turn it on: %s" % app.emulator.status)
+	DirAccess.remove_absolute(fake)
+	vectrex.setter.call(true)
+	# With a Vectrex game playing (its state stood in for here), Off keeps it running.
+	app.emulator.loaded = true; app.emulator.system_id = "vectrex"
+	vectrex.setter.call(false)
+	var record: Dictionary = hub.registry.plugins.vectrex
+	check(registry.is_switched_off("vectrex") and registry.identify("C:/roms/game.vec").is_empty(), "Off while a Vectrex game plays keeps its console for that game only")
+	check(menu.catalog.plugin_switch_note(record, false).contains("keeps going until you quit it"), "The notice says the game playing keeps going: %s" % menu.catalog.plugin_switch_note(record, false))
+	app.emulator.loaded = false
+	app.emulator.game_changed.emit(false)
+	check(not registry.SYSTEMS.has("vectrex") and not registry.has_switched_off(), "When that game closes, Vectrex goes")
+	vectrex.setter.call(true)
+	check(registry.SYSTEMS.has("vectrex") and registry.identify("C:/roms/game.vec") == "vectrex" and hub.is_enabled("vectrex"), "Switching it back on brings Vectrex back straight away")
+
 	menu.plugins.open("fixture")
 	check(menu.mode == "plugin" and ids().has("plugin.row:mix") and ids().has("plugin.row:find"), "The plugin's root page is drawn with the menu's rows")
 	check(menu.items.filter(func(item): return item.id == "plugin.row:note").front().get("disabled", false) or true, "An info row is only a label")
