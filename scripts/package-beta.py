@@ -77,7 +77,9 @@ if desktop:
 # them: shipped beside the app, read-only, shown only while a library is empty.
 if (ROOT/"demo"/"demo.json").is_file() and not (app/"demo").exists():
  shutil.copytree(ROOT/"demo",app/"demo")
-for core in ["snes9x","nestopia","genesis_plus_gx","gambatte","mgba","mednafen_pce_fast","mednafen_lynx","mednafen_ngp","stella","vecx","pcsx_rearmed","mupen64plus_next","flycast"]:assert (app/"cores"/(core+"_libretro."+("dll" if platform=="windows" else "so"))).is_file(),f"Missing packaged core: {core}"
+for core in ["snes9x","nestopia","genesis_plus_gx","gambatte","mgba","mednafen_pce_fast","mednafen_lynx","mednafen_ngp","stella","pcsx_rearmed","mupen64plus_next","flycast"]:assert (app/"cores"/(core+"_libretro."+("dll" if platform=="windows" else "so"))).is_file(),f"Missing packaged core: {core}"
+# Emulator plugins ship their own core, licence, source and build record (scripts/stage-plugin-cores.py).
+for name in ["plugin.json","vecx_libretro."+("dll" if platform=="windows" else "so"),"Vecx-LICENSE.md","core-builds.json"]:assert (app/"plugins"/"vectrex"/name).is_file(),f"Missing Vectrex plugin file: {name}"
 top=sorted(p.name for p in folder.iterdir())
 expected={"linux":sorted(["Install CRT XR.desktop","HOW TO INSTALL.txt",PAYLOAD]),"windows":sorted(["CRT-XR.exe","CRT-XR.pck","crt_xr_libretro.windows.x86_64.dll","projectM-4.dll","HOW TO START.txt","cores","assets","tracking","docs","licenses","plugins"]+(["demo"] if (app/"demo").is_dir() else []))}[platform]
 assert top==expected,f"Unexpected top-level download contents: {top}"

@@ -65,7 +65,7 @@ const DEFINITIONS := {
 	"atarilynx": {"name":"Atari Lynx", "short":"Lynx", "core":"mednafen_lynx", "extensions":["lynx"], "aspect":160.0/102.0,
 		"bios_any":["lynxboot.img"]},
 	"ngpc": {"name":"Neo Geo Pocket / Color", "short":"NGPC", "core":"mednafen_ngp", "extensions":["ngp","ngpc","ngc"], "aspect":16.0/15.0},
-	"vectrex": {"name":"Vectrex", "core":"vecx", "extensions":["vec"], "aspect":4.0/3.0},
+	# Vectrex is an emulator plugin: plugins/vectrex.
 	# A DualShock (RETRO_DEVICE_SUBCLASS(ANALOG, 1)) stays digital until a game asks
 	# for analog, so pad-only games behave as with the original controller. The core
 	# has a built-in BIOS replacement; a real BIOS improves compatibility.

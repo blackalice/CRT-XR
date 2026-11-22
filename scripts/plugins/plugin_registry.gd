@@ -142,6 +142,10 @@ static func validate_emulator(manifest: Dictionary) -> String:
 	for core in cores:
 		if pattern.search(str(core)) == null or not cores[core] is Dictionary: return "core “%s” must map platforms to file names" % core
 		for platform in cores[core]:
+			# The core's licence files, copied beside it when an export stages it.
+			if platform == "licenses":
+				if not (cores[core].licenses is Array and cores[core].licenses.all(func(f): return f is String and str(f).is_valid_filename())): return "core “%s”: “licenses” must be a list of file names" % core
+				continue
 			var file := str(cores[core][platform])
 			if file.is_empty() or "/" in file or "\\" in file or ".." in file or not file.is_valid_filename(): return "core “%s” for %s must be a file inside the plugin folder" % [core, platform]
 	return ""

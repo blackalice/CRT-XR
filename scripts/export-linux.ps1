@@ -21,6 +21,9 @@ foreach ($helper in @('crt-xr-tracking-bridge','crt-xr-ipc-inventory')) {
 $pluginsOut = Join-Path $out 'plugins'
 if (Test-Path -LiteralPath $pluginsOut) { Remove-Item -LiteralPath $pluginsOut -Recurse -Force }
 Copy-Item -LiteralPath (Join-Path $root 'plugins') -Destination $pluginsOut -Recurse
+# Emulator plugins (Vectrex) carry their own core, licence and source.
+& python (Join-Path $root 'scripts/stage-plugin-cores.py') $pluginsOut linux
+if ($LASTEXITCODE -ne 0) { throw 'Staging emulator plugin cores failed.' }
 Copy-Item -LiteralPath (Join-Path $root 'scripts/launch-deck.sh') -Destination $out
 Copy-Item -LiteralPath (Join-Path $root 'scripts/launch-linux.sh') -Destination $out
 Copy-Item -LiteralPath (Join-Path $root 'scripts/linux-session.py') -Destination $out
@@ -74,7 +77,7 @@ if ((Test-Path -LiteralPath $cabinet) -or (Test-Path -LiteralPath (Join-Path $pr
         Copy-Item -LiteralPath (Join-Path $ao 'bake.json') -Destination (Join-Path $assetOut 'ao')
     }
 }
-$allCores = @('snes9x','nestopia','genesis_plus_gx','gambatte','mgba','mednafen_pce_fast','mednafen_lynx','mednafen_ngp','stella','vecx','pcsx_rearmed','mupen64plus_next','flycast')
+$allCores = @('snes9x','nestopia','genesis_plus_gx','gambatte','mgba','mednafen_pce_fast','mednafen_lynx','mednafen_ngp','stella','pcsx_rearmed','mupen64plus_next','flycast')
 foreach ($coreName in $allCores) {
     $core = Join-Path $root "cores/${coreName}_libretro.so"
     if (-not (Test-Path -LiteralPath $core)) { throw "Missing emulator core: $coreName" }

@@ -40,7 +40,7 @@ func set_tv_policy(policy: String) -> void:
 	# Old releases wrote their automatic choices as explicit console overrides.
 	# Remove only matching seed fields when the user explicitly chooses a policy.
 	if data.get("legacy_tv_seeds", false):
-		for platform in preload("res://scripts/emulation/core_registry.gd").DEFINITIONS:
+		for platform in preload("res://scripts/emulation/core_registry.gd").BASE:
 			var wide: bool = platform in WIDE_TV_PLATFORMS
 			var screen: String = "wide" if wide else "standard"
 			if entry("platforms", platform).get("screen", "") == screen: set_preference("platforms", platform, "")

@@ -32,6 +32,14 @@ func run() -> void:
 	var library := ProjectSettings.globalize_path(base + "/library")
 	var built_in_snes: Dictionary = Registry.SYSTEMS.snes.duplicate(true)
 
+	# Vectrex ships as plugins/vectrex, read from the default folders at start-up.
+	check(Registry.SYSTEMS.has("vectrex") and not Registry.DEFINITIONS.has("vectrex") and Registry.SYSTEMS.vectrex.get("plugin") == "Vectrex", "Vectrex comes from its plugin, not the built-in list")
+	check(Registry.SYSTEMS.vectrex.name == "Vectrex" and Registry.SYSTEMS.vectrex.core == "vecx" and is_equal_approx(Registry.SYSTEMS.vectrex.aspect, 4.0 / 3.0), "Its name, core and 4:3 picture are as before")
+	check(Registry.identify(library + "/game.vec") == "vectrex" and Folders.system("Vectrex") == "vectrex", ".vec files and a Vectrex folder still mean Vectrex")
+	check(Registry.save_directory("vectrex") == "user://saves/vectrex/vecx", "Vectrex saves stay where they were")
+	check(Registry.core_path("vectrex").replace("\\", "/").contains("cores/vecx_libretro."), "In a source checkout the plugin uses the repository's vecx core")
+	check(Registry.plugin_diagnostics.is_empty(), "The bundled plugins raise no clashes: %s" % [Registry.plugin_diagnostics])
+
 	plugin(root, "toaster", {"toaster": {"name": "Toaster", "short": "TST", "core": "toastcore", "extensions": ["tst", "tsx"],
 		"aspect": 1.25, "controller": 517, "folders": ["Bread Box", "3DO"]}},
 		{"cores": {"toastcore": {"windows": "toastcore_libretro.dll", "linuxbsd": "toastcore_libretro.so"}}})

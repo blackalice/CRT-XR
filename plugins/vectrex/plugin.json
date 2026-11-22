@@ -1,0 +1,14 @@
+{
+	"id": "vectrex",
+	"name": "Vectrex",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "GCE Vectrex games, with the vecx core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"vectrex": {"name": "Vectrex", "core": "vecx", "extensions": ["vec"], "aspect": 1.3333333333333333}
+	},
+	"cores": {
+		"vecx": {"windows": "vecx_libretro.dll", "linuxbsd": "vecx_libretro.so", "licenses": ["Vecx-LICENSE.md"]}
+	}
+}

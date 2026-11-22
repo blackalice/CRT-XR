@@ -19,7 +19,7 @@ Steam Deck deployment and hardware validation follow separately.
 | Atari 2600 | Stella | `.a26` |
 | Atari Lynx | Beetle Lynx | `.lynx` |
 | Neo Geo Pocket / Color | Beetle NeoPop | `.ngp`, `.ngpc` |
-| Vectrex | vecx | `.vec` |
+| Vectrex (plugin: `plugins/vectrex`) | vecx | `.vec` |
 | Nintendo 64 | Mupen64Plus-Next (GLideN64) | `.z64`, `.n64`, `.v64` (any byte order), plain or alone in a ZIP |
 | PlayStation | PCSX ReARMed | `.cue`, `.bin`/`.iso` with a PlayStation volume, PS1 `.pbp`, `.m3u` playlists; `.chd` or zipped discs in a PlayStation folder |
 | Dreamcast (development) | Flycast (OpenGL) | `.gdi`, `.cdi`, `.chd` in a Dreamcast folder, `.m3u` playlists |

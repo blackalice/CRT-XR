@@ -10,7 +10,7 @@ func run():
 	var app=load("res://scenes/main.tscn").instantiate();root.add_child(app)
 	await process_frame;await process_frame;app.use_tracking(false)
 	var prefs=app.display_settings
-	for system in app.emulator.Registry.DEFINITIONS:
+	for system in app.emulator.Registry.BASE:
 		game(app,system,"default-"+system)
 		var expected:=0
 		check(prefs.display_choice()==expected,system+" launches with "+prefs.DISPLAY_CHOICES[expected])
@@ -34,7 +34,7 @@ func run():
 	var saved:ConfigFile=app.capture_settings();app.restore_settings(saved)
 	check(prefs.preferred_screen("game","wii","")=="wide","Later platform edits survive reload rather than being reset on every read")
 	app.settings_panel.show();app.reset_all_options()
-	for system in app.emulator.Registry.DEFINITIONS:
+	for system in app.emulator.Registry.BASE:
 		game(app,system,"reset-"+system)
 		check(prefs.display_choice()==0,"Factory reset restores display defaults for "+system)
 	app.queue_free();await process_frame

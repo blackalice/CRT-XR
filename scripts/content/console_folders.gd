@@ -13,7 +13,6 @@ const ALIASES := {
 	"atari2600":"atari2600","atarivcs":"atari2600","vcs":"atari2600","2600":"atari2600","atari":"atari2600",
 	"atarilynx":"atarilynx","lynx":"atarilynx",
 	"ngpc":"ngpc","ngp":"ngpc","neogeopocket":"ngpc","neogeopocketcolor":"ngpc","neopocketcolor":"ngpc",
-	"vectrex":"vectrex",
 	"dreamcast":"dreamcast","segadreamcast":"dreamcast","dc":"dreamcast",
 	"psx":"psx","ps1":"psx","playstation":"psx","playstation1":"psx","sonyplaystation":"psx","psone":"psx",
 	"n64":"n64","nintendo64":"n64"}

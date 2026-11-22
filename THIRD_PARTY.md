@@ -75,7 +75,9 @@ BIOS, commercial ROMs or third-party game artwork are supplied.
 * vecx (Vectrex), GPL version 3, the vecx and libretro-vecx contributors.
   Upstream source revision:
   https://github.com/libretro/libretro-vecx/tree/dccff5402a16d1ea7c112095a8e42632bf149506
-  Full licence: `cores/Vecx-LICENSE.md`.
+  Full licence: `cores/Vecx-LICENSE.md`. Released builds ship vecx inside the
+  Vectrex plugin, `plugins/vectrex/`, with this licence, its source archive and
+  its build record beside it.
 * PCSX ReARMed (PlayStation), GPL version 2 or later, the PCSX, PCSX-df and
   PCSX ReARMed authors (notaz and contributors). Upstream source revision:
   https://github.com/libretro/pcsx_rearmed/tree/c8816799b50388e61cfe237fe2cdbb7d8175f20a
