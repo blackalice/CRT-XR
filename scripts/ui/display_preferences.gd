@@ -20,7 +20,9 @@ var busy := false
 var editing_look := ""
 const LOOK_SHARE_PREFIX := "CRTXR-LOOK1:"
 const DISPLAY_CHOICES := ["Standard · Fit","Standard · Fill","Standard · Stretch","Wide · Fit","Wide · Fill","Wide · Stretch"]
-const WIDE_TV_PLATFORMS := ["ps2","gamecube","psp"]
+## Consoles that default to a wide TV ("wide_tv" in their spec), switched on or not.
+static func wide_tv(platform: String) -> bool:
+	return bool(preload("res://scripts/emulation/core_registry.gd").BASE.get(platform, {}).get("wide_tv", false))
 const PLATFORM_DEFAULTS_VERSION := 1
 const TV_POLICIES := ["standard", "wide", "console"]
 const TV_POLICY_NAMES := ["Standard TV (4:3) for all consoles", "Wide TV (16:9) for all consoles", "TV model chosen by console"]
@@ -41,7 +43,7 @@ func set_tv_policy(policy: String) -> void:
 	# Remove only matching seed fields when the user explicitly chooses a policy.
 	if data.get("legacy_tv_seeds", false):
 		for platform in preload("res://scripts/emulation/core_registry.gd").BASE:
-			var wide: bool = platform in WIDE_TV_PLATFORMS
+			var wide: bool = wide_tv(platform)
 			var screen: String = "wide" if wide else "standard"
 			if entry("platforms", platform).get("screen", "") == screen: set_preference("platforms", platform, "")
 			var key: String = "game." + screen + ".platform." + str(platform)
@@ -120,7 +122,7 @@ func entry(group: String, id: String) -> Dictionary:
 
 func preferred_screen(for_kind: String, platform: String, id: String) -> String:
 	var result: String = str(data.defaults.get(for_kind,"standard"))
-	if for_kind == "game" and data.get("game_tv_policy", "custom") == "console": result = "wide" if platform in WIDE_TV_PLATFORMS else "standard"
+	if for_kind == "game" and data.get("game_tv_policy", "custom") == "console": result = "wide" if wide_tv(platform) else "standard"
 	if for_kind == "game": result=str(entry("platforms",platform).get("screen",result))
 	result=str(entry("games" if for_kind=="game" else "videos",id).get("screen",result))
 	return result if result in ["standard","wide"] else "standard"

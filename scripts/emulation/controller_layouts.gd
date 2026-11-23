@@ -30,83 +30,57 @@ const INPUT_LABELS := {
 const B := 0; const Y := 1; const SELECT := 2; const START := 3; const UP := 4; const DOWN := 5; const LEFT := 6; const RIGHT := 7
 const A := 8; const X := 9; const L := 10; const R := 11; const L2 := 12; const R2 := 13; const L3 := 14; const R3 := 15
 
-## The console's own names for the buttons each core reads, in menu order.
-const NAMES := {
-	"gamecube": [[A,"A"],[B,"B"],[X,"X"],[Y,"Y"],[L2,"L"],[R2,"R"],[R,"Z"],[L3,"L soft press"],[R3,"R soft press"],[START,"Start"]],
-	"dreamcast": [[B,"A"],[A,"B"],[Y,"X"],[X,"Y"],[L2,"L"],[R2,"R"],[START,"Start"]],
-	# A Wii Remote with a Classic Controller: SNES-style face buttons.
-	"wii": [[B,"b"],[A,"a"],[Y,"y"],[X,"x"],[L,"ZL"],[R,"ZR"],[L2,"L"],[R2,"R"],[SELECT,"−"],[START,"+"]],
-	"ps2": [[B,"Cross"],[A,"Circle"],[Y,"Square"],[X,"Triangle"],[L,"L1"],[R,"R1"],[L2,"L2"],[R2,"R2"],[L3,"L3"],[R3,"R3"],[SELECT,"Select"],[START,"Start"]],
-	"psp": [[B,"Cross"],[A,"Circle"],[Y,"Square"],[X,"Triangle"],[L,"L"],[R,"R"],[SELECT,"Select"],[START,"Start"]],
-	"snes": [[B,"B"],[A,"A"],[Y,"Y"],[X,"X"],[L,"L"],[R,"R"],[SELECT,"Select"],[START,"Start"]],
-	"nes": [[B,"B"],[A,"A"],[Y,"Turbo B"],[X,"Turbo A"],[SELECT,"Select"],[START,"Start"]],
-	"megadrive": [[Y,"A"],[B,"B"],[A,"C"],[L,"X"],[X,"Y"],[R,"Z"],[SELECT,"Mode"],[START,"Start"]],
-	"segacd": [[Y,"A"],[B,"B"],[A,"C"],[L,"X"],[X,"Y"],[R,"Z"],[SELECT,"Mode"],[START,"Start"]],
-	"mastersystem": [[B,"Button 1"],[A,"Button 2"],[START,"Pause"]],
-	"gamegear": [[B,"Button 1"],[A,"Button 2"],[START,"Start"]],
-	"gameboy": [[B,"B"],[A,"A"],[SELECT,"Select"],[START,"Start"]],
-	"gba": [[B,"B"],[A,"A"],[L,"L"],[R,"R"],[SELECT,"Select"],[START,"Start"]],
-	"pcengine": [[B,"II"],[A,"I"],[Y,"III"],[X,"IV"],[L,"V"],[R,"VI"],[SELECT,"Select"],[START,"Run"]],
-	"atari2600": [[B,"Fire"],[SELECT,"Select"],[START,"Reset"]],
-	"atarilynx": [[B,"A"],[A,"B"],[L,"Option 1"],[R,"Option 2"],[START,"Pause"]],
-	"ngpc": [[B,"A"],[A,"B"],[START,"Option"]],
-	"vectrex": [[A,"1"],[B,"2"],[X,"3"],[Y,"4"]],
-	"psx": [[B,"Cross"],[A,"Circle"],[Y,"Square"],[X,"Triangle"],[L,"L1"],[R,"R1"],[L2,"L2"],[R2,"R2"],[L3,"L3"],[R3,"R3"],[SELECT,"Select"],[START,"Start"]],
-	# With the core's independent C-buttons (alt-map) on: see core_registry.gd.
-	"n64": [[B,"A"],[Y,"B"],[L2,"Z"],[R2,"R"],[SELECT,"L"],[X,"C-Up"],[A,"C-Down"],[L,"C-Left"],[R,"C-Right"],[START,"Start"]],
-}
+## Libretro joypad buttons by the names console specs use ("buttons", "layout").
+const LIBRETRO := {"b": B, "y": Y, "select": SELECT, "start": START, "up": UP, "down": DOWN, "left": LEFT, "right": RIGHT,
+	"a": A, "x": X, "l": L, "r": R, "l2": L2, "r2": R2, "l3": L3, "r3": R3}
+## A console without its own "buttons" names: the pad's.
+const DEFAULT_NAMES := [[B,"B"],[A,"A"],[Y,"Y"],[X,"X"],[L,"L"],[R,"R"],[SELECT,"Select"],[START,"Start"]]
 const DPAD_NAMES := [[UP,"D-pad up"],[DOWN,"D-pad down"],[LEFT,"D-pad left"],[RIGHT,"D-pad right"]]
+const Registry = preload("res://scripts/emulation/core_registry.gd")
 
+## The console's own names for the buttons its core reads, in menu order ("buttons").
 static func names(system: String) -> Array:
-	return NAMES.get(system, NAMES.snes) + DPAD_NAMES
+	var listed: Array = Registry.SYSTEMS.get(system, Registry.BASE.get(system, {})).get("buttons", [])
+	var result: Array = []
+	for entry in listed:
+		if LIBRETRO.has(str(entry[0])): result.append([LIBRETRO[str(entry[0])], str(entry[1])])
+	return (result if not result.is_empty() else DEFAULT_NAMES) + DPAD_NAMES
+
+## {input: "b"} from a spec to {input: libretro id}.
+static func buttons_from(named: Dictionary) -> Dictionary:
+	var result := {}
+	for input in named:
+		if LIBRETRO.has(str(named[input])): result[input] = LIBRETRO[str(named[input])]
+	return result
 
 ## Today's layout, unchanged: every face button, shoulder and Back/Start sends its
 ## usual Libretro button, triggers reach consoles that have them, and the left
-## stick is analog on consoles with sticks and a second D-pad on the others.
-static func standard(system: String, spec: Dictionary) -> Dictionary:
-	if system == "n64": return standard_n64()
-	if system == "gamecube":
-		return {"buttons":{"south":A, "west":B, "east":X, "north":Y, "l2":L2, "r2":R2, "r1":R,
-			"start":START, "up":UP, "down":DOWN, "left":LEFT, "right":RIGHT}, "left_stick":"analog", "right_stick":"analog"}
+## stick is analog on consoles with sticks and a second D-pad on the others. A
+## console may give its whole layout ("layout"), or take inputs away
+## ("layout_remove") or add them ("layout_add") on top of this.
+static func standard(_system: String, spec: Dictionary) -> Dictionary:
+	if spec.has("layout"):
+		return {"buttons": buttons_from(spec.layout.buttons), "left_stick": str(spec.layout.left_stick), "right_stick": str(spec.layout.right_stick)}
 	var buttons := {"south": B, "east": A, "west": Y, "north": X, "l1": L, "r1": R, "back": SELECT, "start": START,
 		"up": UP, "down": DOWN, "left": LEFT, "right": RIGHT}
 	if spec.get("triggers", false): buttons.merge({"l2": L2, "r2": R2})
-	if system == "dreamcast":
-		for input in ["l1", "r1", "back"]: buttons.erase(input)
-	if system in ["psx", "ps2"]: buttons["l3"] = L3
+	for input in spec.get("layout_remove", []): buttons.erase(input)
+	buttons.merge(buttons_from(spec.get("layout_add", {})), true)
 	var analog: bool = spec.get("analog", false)
 	if not analog: buttons.merge({"ls_up": UP, "ls_down": DOWN, "ls_left": LEFT, "ls_right": RIGHT})
 	return {"buttons": buttons, "left_stick": "analog" if analog else "buttons", "right_stick": "analog" if analog else "buttons"}
 
-## The N64 pad on a modern controller: A and B on the bottom and left buttons,
-## C-Down and C-Up on the right and top ones, Z on L2, R on R1 and R2, L on L1
-## and Back, and the right stick as all four C-buttons.
-static func standard_n64() -> Dictionary:
-	return {"buttons": {"south": B, "west": Y, "east": A, "north": X, "l1": SELECT, "back": SELECT, "r1": R2, "r2": R2, "l2": L2,
-		"start": START, "up": UP, "down": DOWN, "left": LEFT, "right": RIGHT}, "left_stick": "analog", "right_stick": "analog"}
-
-## Built-in layouts: [id, name, help, layout]. Standard always comes first.
+## Built-in layouts: [id, name, help, layout]. Standard always comes first; a
+## console's "presets" are [id, name, help, changes] applied over its standard.
 static func presets(system: String, spec: Dictionary) -> Array:
 	var result := [["standard", "Standard", "The console's usual layout.", standard(system, spec)]]
-	match system:
-		"n64":
-			# Super Smash Bros.: jump on face buttons instead of a flick of the C-stick.
-			var smash := standard(system, spec)
-			smash.buttons.merge({"l1": L2, "back": SELECT}, true)
-			smash.right_stick = "buttons"
-			result.append(["smash", "Smash Bros.", "A and B on the bottom and left buttons, jump (C-Up, C-Down) on the top and right buttons, shield (Z) on L1 and L2, grab (R) on R1 and R2, taunt (L) on Back. The right stick does nothing.", smash])
-			# Twin-stick shooters: the right stick aims as the N64 stick, the left stick moves on the C-buttons.
-			var twin := standard(system, spec)
-			twin.buttons.merge({"r2": L2, "l2": R2, "ls_up": X, "ls_down": A, "ls_left": L, "ls_right": R}, true)
-			twin.left_stick = "buttons"
-			twin.right_stick = "left"
-			result.append(["twin_stick", "Twin-stick shooter", "For GoldenEye 007 and Perfect Dark: the left stick moves and strafes (C-buttons), the right stick aims (the N64 stick), R2 fires (Z) and L2 aims (R).", twin])
-		"psx":
-			var digital := standard(system, spec)
-			digital.buttons.merge({"ls_up": UP, "ls_down": DOWN, "ls_left": LEFT, "ls_right": RIGHT})
-			digital.left_stick = "buttons"
-			digital.right_stick = "buttons"
-			result.append(["dpad_stick", "D-pad on left stick", "For games without analog support: the left stick works the D-pad.", digital])
+	for entry in spec.get("presets", []):
+		var layout := standard(system, spec)
+		var changes: Dictionary = entry[3]
+		layout.buttons.merge(buttons_from(changes.get("buttons", {})), true)
+		for stick in ["left_stick", "right_stick"]:
+			if changes.has(stick): layout[stick] = str(changes[stick])
+		result.append([str(entry[0]), str(entry[1]), str(entry[2]), layout])
 	return result
 
 static func preset(system: String, spec: Dictionary, id: String) -> Dictionary:

@@ -382,9 +382,17 @@ func core_option_row(system: String, game: String, definition: Array) -> Diction
 		item["detail_getter"] = func(): return "From console" if CoreOptions.choice_index(system, game, definition) == 0 else "Game override"
 	return item
 
-const CORE_SYSTEMS := ["snes", "nes", "megadrive", "mastersystem", "gamegear", "segacd", "gameboy", "gba", "ngpc", "psx", "n64", "dreamcast"]
-## Listed only when their development opt-in is on.
-const EXPERIMENTAL_SYSTEMS := ["gamecube", "wii", "ps2", "psp"]
+## Consoles with settings ("core_options"), in library order; experimental
+## ones (listed only when their opt-in is on) come last.
+func option_consoles() -> Array:
+	var Registry = host.emulator.Registry
+	var experimental: Array = Registry.Folders.EXPERIMENTAL.keys()
+	var result: Array = []
+	for late in [false, true]:
+		for system in Registry.SYSTEMS:
+			if (system in experimental) == late and not Registry.SYSTEMS[system].get("core_options", []).is_empty() and not Registry.is_switched_off(system):
+				result.append(system)
+	return result
 var expanded_core_console := ""
 var core_game_context := ""
 
@@ -394,7 +402,7 @@ func toggle_core_console(system: String) -> void:
 
 func core_option_pages() -> Array:
 	var emulator = host.emulator
-	var playing: String = emulator.system_id if emulator.loaded and emulator.Registry.SYSTEMS.has(emulator.system_id) and (emulator.system_id in CORE_SYSTEMS or emulator.system_id in EXPERIMENTAL_SYSTEMS) else ""
+	var playing: String = emulator.system_id if emulator.loaded and emulator.Registry.SYSTEMS.has(emulator.system_id) and emulator.system_id in option_consoles() else ""
 	var context: String = playing + ":" + emulator.rom_hash if not playing.is_empty() else ""
 	if context != core_game_context:
 		core_game_context = context
@@ -402,9 +410,7 @@ func core_option_pages() -> Array:
 		# A new game starts on its own settings.
 		game_scope = 0
 		menu.memory["settings:10:0"] = {"id":"core.console." + (playing if not playing.is_empty() else "snes"), "scroll":0}
-	var systems: Array = CORE_SYSTEMS.duplicate()
-	for system in EXPERIMENTAL_SYSTEMS:
-		if emulator.Registry.SYSTEMS.has(system): systems.append(system)
+	var systems: Array = option_consoles()
 	if not playing.is_empty():
 		systems.erase(playing)
 		systems.push_front(playing)
@@ -524,7 +530,8 @@ func emulation_game_info() -> String:
 func emulation_bios_info() -> String:
 	var registry = host.emulator.Registry
 	var lines: Array[String] = ["BIOS files are detected by filename. Detection does not verify their contents."]
-	for id in ["segacd", "atarilynx", "psx"]:
+	# Consoles with a BIOS note ("bios_note"), in library order.
+	for id in registry.SYSTEMS.keys().filter(func(system): return registry.SYSTEMS[system].has("bios_note")):
 		var spec: Dictionary = registry.SYSTEMS[id]
 		var required: bool = spec.has("bios_any")
 		var names: Array = spec.get("bios_any", spec.get("bios_optional", []))
@@ -533,7 +540,8 @@ func emulation_bios_info() -> String:
 			if not registry.bios_file(filename).is_empty(): found.append(filename)
 		var status := ("Required" if required else "Optional") + (" · none found" if found.is_empty() else " · found: " + ", ".join(found))
 		lines.append("!! " + spec.name)
-		lines.append(status + (". Sega CD needs the BIOS matching the disc region." if id == "segacd" else (". A real BIOS can improve compatibility." if id == "psx" else ".")))
+		var note := str(spec.bios_note)
+		lines.append(status + "." + (" " + note if not note.is_empty() else ""))
 		if found.is_empty(): lines.append("Expected: " + ", ".join(names))
 	lines.append("## Searched folders")
 	for folder in registry.bios_sources(): lines.append("- " + folder)

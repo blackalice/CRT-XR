@@ -12,7 +12,11 @@ const CODE_CAPABILITIES := ["video_source"]
 ## Keys an emulator plugin's console may use: the ones core_registry.gd's
 ## DEFINITIONS already understand, plus the folder names that mean it.
 const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "controller", "analog", "triggers",
-	"preview", "hardware", "context_first", "options", "bios_any", "bios_optional", "bios_option", "core_data", "folders"]
+	"preview", "hardware", "context_first", "options", "bios_any", "bios_optional", "bios_option", "core_data", "folders",
+	"speed", "buttons", "layout", "layout_remove", "layout_add", "presets", "core_options", "loading", "wide_tv", "discs",
+	"bios_folder", "bios_note", "save_folder", "regions", "badge", "metadata"]
+## Libretro button names a console's "buttons" and layouts may use.
+const BUTTON_NAMES := ["b", "y", "select", "start", "up", "down", "left", "right", "a", "x", "l", "r", "l2", "r2", "l3", "r3"]
 const SYSTEM_PATTERN := "^[a-z0-9_]{2,32}$"
 ## Switched-off plugins, written by plugin_host.gd and read here so code without
 ## the host (the core registry, tests) honours them too.
@@ -113,6 +117,42 @@ static func validate(manifest: Dictionary) -> String:
 	if "emulator" in manifest.capabilities: return validate_emulator(manifest)
 	return ""
 
+static func is_text(value) -> bool: return value is String
+static func is_list_of(value, check: Callable) -> bool: return value is Array and value.all(check)
+
+## "" when a console's optional keys (docs/EMULATOR-PLUGINS-PLAN.md) have the right shape.
+static func validate_traits(spec: Dictionary) -> String:
+	for key in ["speed", "wide_tv", "discs", "analog", "triggers", "preview", "hardware", "context_first"]:
+		if spec.has(key) and not spec[key] is bool: return "“%s” must be true or false" % key
+	var named := func(value): return value is String and str(value) in BUTTON_NAMES
+	var button_map := func(value): return value is Dictionary and value.values().all(named)
+	if spec.has("buttons") and not is_list_of(spec.buttons, func(e): return e is Array and e.size() == 2 and named.call(e[0]) and e[1] is String):
+		return "“buttons” must list [button, name] pairs, buttons named " + ", ".join(BUTTON_NAMES)
+	if spec.has("layout") and not (spec.layout is Dictionary and button_map.call(spec.layout.get("buttons")) and is_text(spec.layout.get("left_stick")) and is_text(spec.layout.get("right_stick"))):
+		return "“layout” needs “buttons” (input: button), “left_stick” and “right_stick”"
+	if spec.has("layout_remove") and not is_list_of(spec.layout_remove, is_text): return "“layout_remove” must list inputs"
+	if spec.has("layout_add") and not button_map.call(spec.layout_add): return "“layout_add” must map inputs to buttons"
+	if spec.has("presets") and not is_list_of(spec.presets, func(e): return e is Array and e.size() == 4 and e.slice(0, 3).all(is_text) and e[3] is Dictionary and button_map.call(e[3].get("buttons", {}))):
+		return "“presets” must list [id, name, help, changes]"
+	if spec.has("core_options") and not is_list_of(spec.core_options, func(o): return o is Array and o.size() >= 5 and o[0] is String and o[2] is Array and o[3] is Array and o[2].size() == o[3].size() and not o[2].is_empty()):
+		return "“core_options” must list [option, label, choices, values, help, default label]"
+	if spec.has("loading") and not (spec.loading is Dictionary and spec.loading.get("card", false) is bool and (spec.loading.get("hold_ms", 0) is float or spec.loading.get("hold_ms", 0) is int)):
+		return "“loading” must be {card, hold_ms}"
+	if spec.has("bios_folder") and not (spec.bios_folder is String and not str(spec.bios_folder).is_absolute_path() and not ".." in str(spec.bios_folder)): return "“bios_folder” must be a folder inside the system folder"
+	if spec.has("bios_note") and not spec.bios_note is String: return "“bios_note” must be text"
+	# Only the saves folder: a plugin console cannot write elsewhere.
+	if spec.has("save_folder") and not (spec.save_folder is String and str(spec.save_folder).begins_with("user://saves") and not ".." in str(spec.save_folder)): return "“save_folder” must be inside user://saves"
+	if spec.has("regions") and not (spec.regions is Dictionary and spec.regions.values().all(func(r): return r is Dictionary and r.values().all(is_text))): return "“regions” must map a region to names"
+	if spec.has("badge") and not (spec.badge is Array and spec.badge.size() == 2 and spec.badge.all(is_text) and Color.html_is_valid(str(spec.badge[1]))): return "“badge” must be [text, colour]"
+	if spec.has("metadata"):
+		var metadata = spec.metadata
+		if not metadata is Dictionary: return "“metadata” must be an object"
+		if metadata.has("game_db") and not (metadata.game_db is String and str(metadata.game_db).is_valid_filename()): return "“metadata.game_db” must be a file in the plugin folder"
+		for key in ["no_intro"]:
+			if metadata.has(key) and not metadata[key] is String: return "“metadata.%s” must be text" % key
+		if metadata.has("no_intro_by_extension") and not (metadata.no_intro_by_extension is Dictionary and metadata.no_intro_by_extension.values().all(is_text)): return "“metadata.no_intro_by_extension” must map extensions to names"
+	return ""
+
 ## "" when an emulator plugin's consoles and cores are acceptable. Core names
 ## become file names, so they are checked as strictly as ids.
 static func validate_emulator(manifest: Dictionary) -> String:
@@ -137,6 +177,8 @@ static func validate_emulator(manifest: Dictionary) -> String:
 			if spec.has(list_key) and not (spec[list_key] is Array and spec[list_key].all(func(v): return v is String and not str(v).is_empty())):
 				return "console “%s”: “%s” must be a list of names" % [id, list_key]
 		if spec.has("options") and not spec.options is Dictionary: return "console “%s”: “options” must be an object" % id
+		var problem := validate_traits(spec)
+		if not problem.is_empty(): return "console “%s”: %s" % [id, problem]
 	var cores = manifest.get("cores", {})
 	if not cores is Dictionary: return "“cores” must be an object"
 	for core in cores:

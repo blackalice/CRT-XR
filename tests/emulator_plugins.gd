@@ -54,6 +54,8 @@ func run() -> void:
 	plugin(root, "badfile", {"badfilesys": {"name": "Bad file", "core": "fine", "extensions": ["bdf"], "aspect": 1}},
 		{"cores": {"fine": {"windows": "../../evil.dll"}}})
 	plugin(root, "typo", {"typosys": {"name": "Typo", "core": "typo", "extensions": ["typ"], "aspect": 1, "extentions": ["x"]}})
+	plugin(root, "badtraits", {"badtraitsys": {"name": "Bad traits", "core": "bt", "extensions": ["btr"], "aspect": 1, "buttons": [["zz", "1"]]}})
+	plugin(root, "badsave", {"badsavesys": {"name": "Bad save", "core": "bs", "extensions": ["bsv"], "aspect": 1, "save_folder": "user://elsewhere"}})
 	plugin(root, "dotted", {"dottedsys": {"name": "Dotted", "core": "dotted", "extensions": [".dot"], "aspect": 1}})
 	write(PluginRegistry.STATE_PATH, JSON.stringify({"disabled": ["switchedoff"]}))
 
@@ -67,6 +69,8 @@ func run() -> void:
 	check(manifest_report.contains("typo") and manifest_report.contains("unknown key “extentions”"), "A misspelt console key is reported")
 	check(manifest_report.contains("nocore") and manifest_report.contains("needs a “core”"), "A console without a core is refused")
 	check(manifest_report.contains("dotted") and manifest_report.contains("extensions"), "Extensions with dots are refused")
+	check(manifest_report.contains("badtraits") and manifest_report.contains("“buttons” must list"), "A button name the host does not know is refused")
+	check(manifest_report.contains("badsave") and manifest_report.contains("inside user://saves"), "A console cannot save outside the saves folder")
 	check(PluginRegistry.disabled_ids().has("switchedoff"), "Switched-off plugins are readable without the plugin host")
 
 	Registry.reload_systems([{"path": root, "origin": "user"}])
@@ -88,7 +92,7 @@ func run() -> void:
 	check(Folders.system("nes") == "nes" and report.contains("“nes” folder already means NES"), "A built-in folder name stays with its console, and says so")
 	check(report.contains("“gamecube” folder"), "An experimental console's folder names are not claimable either")
 	check(not Registry.SYSTEMS.has("offsys") and not Registry.BASE.has("offsys"), "A switched-off plugin adds no console")
-	for missing in ["badsys", "badfilesys", "typosys", "nocoresys", "dottedsys"]:
+	for missing in ["badsys", "badfilesys", "typosys", "nocoresys", "dottedsys", "badtraitsys", "badsavesys"]:
 		check(not Registry.SYSTEMS.has(missing), "A malformed plugin adds no console: " + missing)
 
 	# Switched off while its game plays: the console stays for that game only.

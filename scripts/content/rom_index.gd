@@ -208,8 +208,8 @@ func read_listing(candidate: Array) -> void:
 
 func finish() -> void:
 	# A disc's cue or playlist stands for its tracks and discs: list the game once.
-	for system in ["segacd", "psx", "dreamcast", "gamecube", "wii", "ps2"]:
-		if not games.has(system): continue
+	for system in games:
+		if not Registry.SYSTEMS.get(system, {}).get("discs", false): continue
 		var members := Registry.playlist_members(games[system].map(func(game): return game.path))
 		if not members.is_empty(): games[system] = games[system].filter(func(game): return not members.has(game.path))
 	if not reading_listings: relabel_numbered()

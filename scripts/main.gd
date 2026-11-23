@@ -250,11 +250,12 @@ var loading_path := ""
 var loading_started := 0
 ## A game still black after this long is shown anyway, whatever it draws.
 const LOADING_TIMEOUT_MSEC := 30000
-## Systems whose boot takes seconds of black or a hitching start: the loading card
-## covers them, and for those in LOADING_HOLD_MSEC it stays up that long after the
-## game has booted, so shader compiles and cache warm-up happen behind it.
-const LOADING_CARD_SYSTEMS := ["psx", "segacd", "gamecube", "wii", "dreamcast", "ps2", "psp"]
-const LOADING_HOLD_MSEC := {"gamecube": 3000, "wii": 3000, "ps2": 3000, "psp": 3000}
+## Consoles whose boot takes seconds of black or a hitching start ("loading":
+## {"card": true}): the loading card covers them, and with "hold_ms" it stays up
+## that long after the game has booted, so shader compiles and cache warm-up
+## happen behind it.
+func loading_spec(path: String) -> Dictionary:
+	return CoreRegistry.SYSTEMS.get(CoreRegistry.identify(path), {}).get("loading", {})
 var loading_hold := 0
 ## Set once Continue has restored the resume point: the game is mid-play, so its
 ## next picture takes the card down, dark or not, with no boot hold.
@@ -1602,7 +1603,7 @@ func profile_boot_action(label: String, action: Callable) -> void:
 		print("PROFILE_BOOT ", label, " at=", started, " us=", Time.get_ticks_usec() - started)
 
 func shows_loading_card(path: String) -> bool:
-	return CoreRegistry.identify(path) in LOADING_CARD_SYSTEMS
+	return bool(loading_spec(path).get("card", false))
 
 func load_game(path: String) -> bool:
 	return call("_load_game", path, false)
@@ -1625,7 +1626,7 @@ func _load_game(path: String, background: bool) -> bool:
 	if opened and carded and loading_path == path:
 		# The hold counts from when the game has booted, not from the click.
 		loading_started = Time.get_ticks_msec()
-		loading_hold = int(LOADING_HOLD_MSEC.get(CoreRegistry.identify(path), 0))
+		loading_hold = int(loading_spec(path).get("hold_ms", 0))
 	if not opened:
 		if not loading_path.is_empty() and loading_path != path: return false
 		end_loading()

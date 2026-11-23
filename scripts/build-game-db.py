@@ -1,5 +1,7 @@
 """Builds assets/game-db: small checksum/serial -> name tables the library uses
-to name games whose file names say little.
+to name games whose file names say little. A console that is an emulator plugin
+gets its table in its plugin folder instead, under the name its manifest gives
+("metadata": {"game_db"}).
 
 Cartridges come from No-Intro DATs (libretro-database's metadat/no-intro copy,
 in build/no-intro/); PlayStation 2 from PCSX2's GameIndex.yaml (tools/lrps2).
@@ -10,7 +12,7 @@ Each table is gzip-compressed UTF-8 text, one game per line, tab-separated:
 cartridges "crc32<TAB>sha1-prefix<TAB>name", PS2 "serial<TAB>name".
 """
 from pathlib import Path
-import gzip, re, sys
+import gzip, json, re, sys
 
 ROOT = Path(__file__).resolve().parents[1]
 DATS = ROOT / "build/no-intro"
@@ -40,10 +42,18 @@ ROM = re.compile(r'rom \( name "((?:[^"\\]|\\.)*)" size (\d+) crc ([0-9A-Fa-f]{8
 PS2_REGION = {"NTSC-U": "USA", "NTSC-J": "Japan", "NTSC-K": "Korea", "NTSC-C": "China", "NTSC-HK": "Hong Kong", "NTSC-T": "Taiwan"}
 
 
+def destination(name: str) -> Path:
+    """Where a console's table goes: its emulator plugin's folder, or assets/game-db."""
+    for manifest in sorted((ROOT / "plugins").glob("*/plugin.json")):
+        spec = json.loads(manifest.read_text(encoding="utf-8")).get("systems", {}).get(name, {})
+        if spec.get("metadata", {}).get("game_db"): return manifest.parent / spec["metadata"]["game_db"]
+    return OUT / f"{name}.tsv.gz"
+
+
 def write(name: str, lines: list[str]) -> int:
     data = ("\n".join(lines) + "\n").encode("utf-8")
     # mtime=0 keeps rebuilds byte-identical.
-    (OUT / f"{name}.tsv.gz").write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
+    destination(name).write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
     return len(lines)
 
 

@@ -6,7 +6,13 @@
 	"summary": "GCE Vectrex games, with the vecx core",
 	"capabilities": ["emulator"],
 	"systems": {
-		"vectrex": {"name": "Vectrex", "core": "vecx", "extensions": ["vec"], "aspect": 1.3333333333333333}
+		"vectrex": {
+			"name": "Vectrex", "core": "vecx", "extensions": ["vec"], "aspect": 1.3333333333333333,
+			"speed": true,
+			"buttons": [["a", "1"], ["b", "2"], ["x", "3"], ["y", "4"]],
+			"badge": ["GCE · VECTOR", "8fc4c9"],
+			"metadata": {"no_intro": "GCE - Vectrex", "game_db": "vectrex.tsv.gz"}
+		}
 	},
 	"cores": {
 		"vecx": {"windows": "vecx_libretro.dll", "linuxbsd": "vecx_libretro.so", "licenses": ["Vecx-LICENSE.md"]}

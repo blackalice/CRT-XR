@@ -118,8 +118,6 @@ const REWIND_EVERY := 3
 const REWIND_BYTES := 96 * 1024 * 1024
 const REWIND_STATE_LIMIT := 4 * 1024 * 1024
 const FAST_FORWARD := 3
-## Consoles whose standard controls never use L2/R2.
-const SPEED_SYSTEMS := ["nes", "snes", "megadrive", "mastersystem", "gamegear", "segacd", "gameboy", "gba", "pcengine", "atari2600", "atarilynx", "ngpc", "vectrex"]
 
 func _ready() -> void:
 	# Poll close to frame execution, after ordinary scene/UI processing.
@@ -506,7 +504,7 @@ func _process(delta: float) -> void:
 
 ## Whether the speed controls can act on this game, and why not.
 func speed_available() -> bool:
-	return rewind_enabled and loaded and not uses_async() and system_id in SPEED_SYSTEMS and not triggers_bound()
+	return rewind_enabled and loaded and not uses_async() and Registry.SYSTEMS.get(system_id, {}).get("speed", false) and not triggers_bound()
 
 func triggers_bound() -> bool:
 	var bindings: Dictionary = controls.get("buttons", {}) if not controls.is_empty() else {}
@@ -613,8 +611,9 @@ func steer_audio(delta: float, target_seconds: float) -> void:
 func streams() -> bool:
 	return streaming_enabled and uses_async() and core != null and core.has_method("start_stream")
 
+## Consoles drawn with OpenGL ("hardware") run on a thread of their own.
 func uses_async() -> bool:
-	return system_id in ["gamecube", "wii", "dreamcast", "n64", "ps2", "psp"]
+	return Registry.SYSTEMS.get(system_id, {}).get("hardware", false)
 
 # The VMU display only reads a completed snapshot; it must never join a job.
 func vmu_lcd() -> PackedByteArray:
@@ -1008,7 +1007,7 @@ func auto_path() -> String:
 static func auto_path_for(path: String) -> String:
 	var system := Registry.identify(path)
 	if system.is_empty(): return ""
-	var folder: String = "user://saves" if system=="snes" else "user://saves/"+system+"/"+Registry.SYSTEMS[system].core
+	var folder: String = Registry.save_directory(system)
 	var hash := Registry.content_hash(path)
 	return "" if hash.is_empty() else folder.path_join(hash+".auto.rst")
 

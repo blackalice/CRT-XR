@@ -25,7 +25,7 @@ func run() -> void:
  pages = catalog.pages(10)
  var headers: Array = pages[0].rows.filter(func(r): return r.has("disclosure"))
  # Experimental consoles (behind their opt-ins) follow the standard ones.
- var listed: int = catalog.CORE_SYSTEMS.size() + catalog.EXPERIMENTAL_SYSTEMS.filter(func(system): return app.emulator.Registry.SYSTEMS.has(system)).size()
+ var listed: int = catalog.option_consoles().size()
  check(headers.size() == listed and headers[0].id == "core.console.snes" and headers[0].value == "Playing", "Playing console is marked and first")
  check(headers[0].expanded, "Playing console opens automatically")
  headers[0].action.call()

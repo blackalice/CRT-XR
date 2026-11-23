@@ -11,7 +11,6 @@ const Archive = preload("res://scripts/content/rom_archive.gd")
 const CoreData = preload("res://scripts/emulation/core_data.gd")
 const DolphinSupport = preload("res://scripts/emulation/dolphin_support.gd")
 const GameTitle = preload("res://scripts/content/game_title.gd")
-const TABLES := "res://assets/game-db"
 const CACHE_PATH := "user://game-identity.json"
 const CACHE_VERSION := 2
 ## Cartridges larger than this are not hashed (N64's largest is 64 MiB).
@@ -177,7 +176,8 @@ static func lookup(system: String, mark: String) -> String:
 	return table.get(mark, "")
 
 static func has_table(system: String) -> bool:
-	return FileAccess.file_exists(TABLES.path_join(system + ".tsv.gz"))
+	var path := Registry.game_db_path(system)
+	return not path.is_empty() and FileAccess.file_exists(path)
 
 ## A console's table, read once.
 static func table_for(system: String) -> Dictionary:
@@ -193,7 +193,7 @@ static func table_for(system: String) -> Dictionary:
 				if split == 6: table[line.left(6)] = line.substr(9).strip_edges()
 		"psp":
 			# PPSSPP ships Redump's PSP list: Title, Region and Serial columns.
-			var spec: Dictionary = Registry.DEFINITIONS.get("psp", {})
+			var spec: Dictionary = Registry.BASE.get("psp", {})
 			var csv := FileAccess.open(CoreData.source_directory(spec).path_join("redump.csv"), FileAccess.READ) if spec.has("core_data") else null
 			if csv != null: csv.get_csv_line()
 			while csv != null and not csv.eof_reached():
@@ -204,7 +204,8 @@ static func table_for(system: String) -> Dictionary:
 					var code := serial(each)
 					if not code.is_empty() and not table.has(code): table[code] = name
 		_:
-			var packed := FileAccess.get_file_as_bytes(TABLES.path_join(system + ".tsv.gz"))
+			var path := Registry.game_db_path(system)
+			var packed := FileAccess.get_file_as_bytes(path) if not path.is_empty() else PackedByteArray()
 			if not packed.is_empty():
 				for line in packed.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8().split("\n", false):
 					var fields := line.split("\t")

@@ -49,11 +49,19 @@ core library to load.
 }
 ```
 
-- **Systems** accept the keys the host already understands: `name`, `short`,
-  `icon`, `core`, `extensions`, `aspect`, `controller`, `analog`, `triggers`,
-  `preview`, `hardware`, `context_first`, `options`, `bios_any`,
-  `bios_optional`, `bios_option`, `core_data`, plus `folders`. Unknown keys are
-  a diagnostic, so typos are caught.
+- **Systems** accept the keys the host understands. Required: `name`, `core`,
+  `extensions`, `aspect`. Running the core: `controller`, `analog`, `triggers`,
+  `preview`, `hardware` (OpenGL, its own thread), `context_first`, `options`,
+  `core_data`. BIOS: `bios_any`, `bios_optional`, `bios_option`,
+  `bios_folder`, `bios_note`. Play: `speed` (rewind, fast forward), `buttons`
+  (`[["b", "Cross"], …]`, libretro buttons by name), `layout` / `layout_remove`
+  / `layout_add` (the standard controller layout), `presets`, `core_options`
+  (`[option, label, choices, values, help, default label]`), `loading`
+  (`{"card": true, "hold_ms": 3000}`), `wide_tv`, `save_folder` (inside
+  `user://saves`). Library: `short`, `icon`, `badge` (`["MAKER · ERA",
+  "colour"]`), `regions`, `folders`, `discs`, `metadata` (`no_intro`,
+  `no_intro_by_extension`, `game_db`: a name table in the plugin folder).
+  Unknown keys and wrong shapes are a diagnostic, so typos are caught.
 - **Cores** map a core name to a file per platform (`windows`, `linuxbsd`),
   inside the plugin folder. When the file is absent the host falls back to the
   application's `cores/<core>_libretro.<ext>`, so a plugin can describe a core
@@ -75,11 +83,117 @@ core library to load.
 |---|---|---|
 | **1. Emulator capability (done)** | `emulator` capability with data-only manifests; `core_registry` merges plugin systems into `SYSTEMS` at load (its own manifest-only scan, no `PluginHost` needed), keeps a merged base for `apply_region`, resolves the core from the plugin folder with fallback; `console_folders` consults plugin folder names before `UNSUPPORTED`; disabled state is readable statically. Fixture plugin under `tests/`. | `tests/emulator_plugins.gd`: discovery, `identify()` hit, folder name, core path in plugin dir and fallback, save dir shape, conflicts reported, disabled plugin hides its console, malformed systems rejected. Existing suites green. |
 | **2. Split the host (P3, P4) (done)** | Generic `PluginHost` + `VideoSources`; generic base + video base. Settings → Plugins lists emulator diagnostics alongside manifest ones. | `plugin_registry`, `plugin_menu`, `youtube_plugin` unchanged and green. |
-| **3. Move Vectrex into `plugins/vectrex` (done; Windows export and Deck not yet verified)** | Remove `vectrex` from `DEFINITIONS` and `ALIASES`; ship it as the first real emulator plugin. Export scripts copy the core, its LICENSE, its `cores/sources` archive and its `core-builds.json` entry into the plugin folder (licensing: THIRD_PARTY.md/LICENSING.md must still find them). | `multicore` Vectrex fixtures still identify; save dir unchanged; deleting `plugins/vectrex` removes the console from Games with no other effect. Verified on Windows export and the Deck. |
-| 4. Per-system tables become spec keys | Today several tables outside the registry list consoles by id: `SPEED_SYSTEMS` (emulation_session), controller button `NAMES` (controller_layouts), `core_options.OPTIONS`, `box_art_fetch` No-Intro names, `console_glyph`/pixel icons, `menu_games` identity strip, `menu_catalog.CORE_SYSTEMS`. Each becomes an optional system key (`speed`, `buttons`, `core_options`, `metadata_name`, `glyph`, `badge`) with today's values moved into `DEFINITIONS`; a plugin system without them gets sensible defaults (no speed modes, generic button names, generic glyph). | A plugin console with only the required keys plays, shows in Games with a generic badge and icon, and its controls page lists sensible names. Each moved table has a test that the built-in values did not change. |
-| 5. Remaining cartridge consoles | Move the simple cartridge consoles (Atari 2600, Lynx, NGPC, PC Engine, …) one plugin at a time, each its own commit and test run. BIOS-carrying ones (Lynx) exercise `bios_any`. | Same as step 3 per console. |
-| 6. Experimental consoles become opt-in by presence | GameCube/Wii, PS2 and PSP: "plugin installed" replaces the `CRT_XR_EXPERIMENTAL_*` variables. Needs detection hooks: disc sniffers (`nintendo_disc`, `sony_disc`, the CHD folder list) become named detectors a system can list (`"detect": ["sony_disc"]`), since plugin code is not run. `core_data` moves into the plugin folder; Dolphin's `Sys` likewise. | Installing the PSP plugin on the Deck makes PSP games appear without an environment variable; removing it hides them; GameCube 3D benchmark unchanged. |
-| 7. Optional: core downloads | A plugin can name a pinned core build (URL + SHA-256 from `core-builds.json`) and offer **Download core** like yt-dlp. Only after the licensing decisions in `docs/` allow it. | Download verified against SHA-256; offline start-up unaffected. |
+| **3. Move Vectrex into `plugins/vectrex` (done; verified on a Windows export and the Deck)** | Remove `vectrex` from `DEFINITIONS` and `ALIASES`; ship it as the first real emulator plugin. Export scripts copy the core, its LICENSE, its `cores/sources` archive and its `core-builds.json` entry into the plugin folder (licensing: THIRD_PARTY.md/LICENSING.md must still find them). | `multicore` Vectrex fixtures still identify; save dir unchanged; deleting `plugins/vectrex` removes the console from Games with no other effect. Verified on Windows export and the Deck. |
+| 4–10. The remaining consoles | See **Moving the rest of the emulators** below. | |
+
+## Moving the rest of the emulators
+
+Survey on 2026-11-23 (after Vectrex). Every console is still named in 6–11
+files outside `core_registry.gd` and `console_folders.gd`. The native libretro
+host has no core names in it: optional features (the Dreamcast VMU screen) are
+found by symbol, so **no C++ changes are needed**. The GDScript references fall
+into three kinds, and each has its own fix.
+
+### 1. Tables keyed by console id → manifest keys
+
+Data that differs per console but needs no code. Each becomes an optional key in
+the console's spec; the built-in values move into the manifests verbatim. A
+console without the key gets the default.
+
+| Today | Where | New key | Default |
+|---|---|---|---|
+| `SPEED_SYSTEMS` (rewind, fast forward) | emulation_session | `speed: true` | off |
+| `uses_async()` list | emulation_session | none: it is exactly the `hardware: true` consoles | — |
+| Button names `NAMES` | controller_layouts | `buttons: [["b","Cross"], …]` (inputs by name, not number) | the pad's own names |
+| `OPTIONS` (per-console settings) | core_options | `core_options: [...]` same rows | no settings page |
+| `CORE_SYSTEMS` / `EXPERIMENTAL_SYSTEMS` | menu_catalog | none: consoles that have `core_options` | — |
+| No-Intro name for box art | box_art_fetch | `metadata.no_intro` | no automatic box art |
+| Game names table `assets/game-db/<id>.tsv.gz` | game_identity | `metadata.game_db` (file in the plugin) | file name as title |
+| Badge "NINTENDO · 16-BIT" + colour | menu_games | `badge: ["…", "ba9fdb"]` | "CONSOLE", grey |
+| Icon `assets/icons/consoles/<id>.png` and vector fallback | console_glyph | `icon` file in the plugin (PNG) | a generic console glyph |
+| Regional names (`REGIONAL`) | core_registry | `regions: {"ntsc": {...}}` | one name |
+| Folder names (`ALIASES`) | console_folders | `folders` (exists) | the id |
+| Loading card, hold time | main | `loading: {"card": true, "hold_ms": 3000}` | none |
+| Wide TV by default | display_preferences | `wide_tv: true` | 4:3 TV |
+| Multi-disc playlists grouped | rom_index | `discs: true` | — |
+| BIOS folder inside the system folder (`BIOS_FOLDERS`) | core_registry | `bios_folder: "pcsx2/bios"` | the system folder |
+| BIOS help sentence | menu_catalog | `bios_note` | from `bios_any`/`bios_optional` |
+| Showcase consoles on the welcome screen | menu_welcome | none: keep the host list, skip absent ones | — |
+| `INNER_EXTENSIONS` for titles | game_title | none: all consoles' extensions | — |
+| Dolphin `Sys` staging | dolphin_support | `core_data` (exists) with `required` | — |
+| Experimental opt-in variables | console_folders | none: installing the plugin is the opt-in | — |
+
+Two keys keep the past intact: `save_folder` (SNES alone saves in
+`user://saves`), and `id` never changes, so saves, states, layouts and
+per-game settings stay where they are.
+
+### 2. Code paths keyed by console id → named behaviours
+
+Code the host keeps, which a manifest switches on by name. Plugins still run no
+code; a new behaviour is added to the host first and then named.
+
+| Name | What it does | Today used by |
+|---|---|---|
+| `detect`: `sega_header` | `.bin`/`.md` with SEGA at 0x100 | Mega Drive, Sega CD |
+| `detect`: `cue`, `m3u`, `gdi`, `zip_disc` | disc sheets, playlists, zipped discs | PS1, Sega CD, Dreamcast |
+| `detect`: `chd_folder` | a `.chd` means this console when it sits in its folder | Sega CD, PS1, Dreamcast, PS2, PSP |
+| `detect`: `psx_disc`, `ps2_disc`, `psp_disc`, `psx_eboot`, `psp_eboot` | Sony volume and EBOOT checks | PS1, PS2, PSP |
+| `detect`: `nintendo_disc` | GameCube/Wii magic in `.iso/.gcm/.rvz/.wia/.wbfs` | GameCube, Wii |
+| `identity`: `nintendo_id`, `ps2_serial`, `psp_serial`, `snes_header` | how a game's id is read for names and art | GameCube, Wii, PS2, PSP, SNES |
+| `sram`: `keep_tail` | keep the core's erased tail of short battery saves | Genesis Plus GX consoles |
+| `memory_card`: `per_game` | one PS1 memory card shared by a game's discs | PS1 |
+| VMU screen | already detected from the core | Dreamcast: replace `system_id == "dreamcast"` with "core has a VMU" |
+
+Detection keeps its current order: extension first, then the named detectors
+the console lists. The ambiguous extensions (`.bin`, `.iso`, `.chd`) are only
+claimed through a detector, never by `extensions`.
+
+### 3. Things that stay in the host
+
+The libretro host, the session, menus, the library, rewind, the TV picture and
+every detector or behaviour above. The icon pack sprites and No-Intro tables
+can stay in the app (bundled assets) until a console moves; then they move with
+it, so a third-party plugin can bring its own.
+
+### Packaging: one plugin per core, not per console
+
+A core and its consoles move together, because they share a binary, a licence,
+a source archive and often settings:
+
+| Plugin | Core | Consoles | Core size (Linux) | Extra data |
+|---|---|---|---|---|
+| `vectrex` (done) | vecx | Vectrex | 0.1 MB | |
+| `atari2600` | Stella | Atari 2600 | 6.2 MB | |
+| `ngp` | Beetle NeoPop | Neo Geo Pocket / Color | 0.4 MB | |
+| `lynx` | Beetle Lynx | Atari Lynx | 0.2 MB | BIOS |
+| `pcengine` | Beetle PCE Fast | PC Engine / TG-16 | 4.4 MB | |
+| `gameboy` | Gambatte | Game Boy / Color | 4.7 MB | |
+| `gba` | mGBA | Game Boy Advance | 3.3 MB | |
+| `nes` | Nestopia | NES / Famicom | 6.5 MB | |
+| `snes` | Snes9x | SNES / Super Famicom | 2.4 MB | legacy save folder |
+| `sega` | Genesis Plus GX | Mega Drive, Master System, Game Gear, Sega CD | 12.3 MB | Sega CD BIOS |
+| `playstation` | PCSX ReARMed | PlayStation | 2.2 MB | optional BIOS |
+| `n64` | Mupen64Plus-Next | Nintendo 64 | 4.8 MB | |
+| `dreamcast` | Flycast | Dreamcast | 32.6 MB | optional BIOS |
+| `dolphin` | Dolphin | GameCube, Wii | 18.9 MB | 9 MB `Sys` |
+| `ps2` | LRPS2 | PlayStation 2 | 8.7 MB | BIOS |
+| `psp` | PPSSPP | PSP | 20.6 MB | 19 MB assets |
+
+### Order
+
+| Step | Change | Acceptance |
+|---|---|---|
+| **4. Table keys (done)** | The keys in table 1 are read everywhere the tables were; built-in values live in `DEFINITIONS` (shared option lists as `*_OPTIONS`), Vectrex's in its manifest with its name table in `plugins/vectrex`. `scripts/build-game-db.py` writes a plugin console's table into its plugin. Left in the host for later steps: icons (sprites and vector glyphs), the welcome showcase list, `INNER_EXTENSIONS`, experimental folder names and Dolphin's staging (step 9). Settings → Emulation now lists consoles in library order. | `tests/console_traits.gd` pastes the old tables and layout code and checks all 20 consoles get the same values (514 checks). |
+| 5. Named behaviours | Add `detect`, `identity`, `sram`, `memory_card` and the VMU change; built-in consoles list them in `DEFINITIONS`. Pure refactor. | `multicore`, `archives`, `disc_loading`, `playstation`, `gamecube`, `dreamcast`, `game_identity` unchanged. |
+| 6. Simple cartridges | `atari2600`, `ngp`, `lynx`, `pcengine`, `gameboy`, `gba`, `nes`: one commit each. | Per plugin: identify, saves unchanged, deleting the folder removes only it, export carries the core; one real game boots on the Deck. |
+| 7. Shared and legacy cores | `sega` (four consoles, Sega CD BIOS), `snes` (save folder), `playstation`. | The same, plus a Sega CD `.chd` and a multi-disc PS1 game on the Deck. |
+| 8. Hardware cores | `n64`, `dreamcast` (VMU screen still shows). | Same; frame-time traces unchanged. |
+| 9. Experimental by presence | `dolphin`, `ps2`, `psp` with their core data; the `CRT_XR_EXPERIMENTAL_*` variables go. Releases decide which experimental plugins they ship. | Installing a plugin shows the console without a variable; GameCube 3D benchmark unchanged. |
+| 10. Empty built-in list | `DEFINITIONS` is empty; with no emulator plugins the library says so and points at Settings → Plugins. | A build without `plugins/` starts and explains; tests run against `res://plugins`. |
+
+Not decided: whether every plugin ships in the main download (as today) or
+some become separate downloads, and whether cores can be fetched later (pinned
+URL + SHA-256 from `core-builds.json`). Packaging above works either way.
 
 ## Not changing
 

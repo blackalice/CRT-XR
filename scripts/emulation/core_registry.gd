@@ -13,13 +13,73 @@ extends RefCounted
 const Archive = preload("res://scripts/content/rom_archive.gd")
 const Folders = preload("res://scripts/content/console_folders.gd")
 const PluginRegistry = preload("res://scripts/plugins/plugin_registry.gd")
+## Per-console settings shown in Settings → Emulation: [option, label, choices,
+## values, help, default label]. Consoles on one core share a list.
+const GAMECUBE_OPTIONS := [
+	["dolphin_widescreen_hack", "Force widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Forces 16:9 rendering. Some games reveal missing scenery or incorrect effects. Choose a wide TV separately.", "Off"],
+	["dolphin_aspect_ratio", "Emulator aspect ratio", ["Default", "Automatic", "16:9", "4:3"], ["", "0", "1", "2"], "Automatic detects the rendered picture. Native widescreen may also need enabling inside the game.", "Follow game"],
+	["dolphin_widescreen", "Wii system widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Wii system preference; supported games read this at startup. Does not patch GameCube games.", "On"],
+	["dolphin_efb_scale", "Internal resolution", ["Default", "2× native"], ["", "2"], "Default is native resolution. Higher resolutions cost more performance.", "Native"],
+	["dolphin_shader_compilation_mode", "Shader compilation", ["Default", "Synchronous", "Hybrid ubershaders"], ["", "0", "2"], "Hybrid ubershaders can reduce shader stutter but cost more GPU time.", "Synchronous"],
+	["dolphin_osd_enabled", "Dolphin messages", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Default is off. On shows Dolphin's own status messages at the top of the game picture."],
+	["dolphin_immediate_xfb", "Immediate frame output", ["Default", "Off", "On"], ["", "disabled", "enabled"], "On shows each frame about one frame sooner. Some games then flicker or show glitches."],
+	["dolphin_dsp_hle", "Audio emulation", ["Default", "HLE (fast)", "LLE (accurate)"], ["", "enabled", "disabled"], "LLE costs more performance and may help games with audio problems.", "HLE (fast)"],
+]
+const DREAMCAST_OPTIONS := [
+	["reicast_widescreen_hack", "Force widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Draws beyond the original 4:3 picture. Some games reveal missing scenery or incorrect effects. TV selection stays separate.", "Off"],
+	["reicast_internal_resolution", "Internal resolution", ["Default", "960×720"], ["", "960x720"], "Default is 640×480. Higher resolutions cost more performance.", "640×480"],
+	["reicast_alpha_sorting", "Transparency", ["Default", "Fast", "Accurate"], ["", "per-strip (fast, least accurate)", "per-triangle (normal)"], "Fast sorting can cause visual glitches.", "Accurate"],
+	["reicast_enable_dsp", "Audio DSP", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Accurate audio effects cost more performance.", "On"],
+]
+const SNES_OPTIONS := [
+	["snes9x_region", "Region", ["Automatic", "NTSC", "PAL"], ["", "ntsc", "pal"], "Incorrect regions can change game speed.", "Automatic"],
+	["snes9x_reduce_sprite_flicker", "Reduce sprite flicker", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches in some games.", "Off"],
+]
+const NES_OPTIONS := [
+	["nestopia_nospritelimit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Reduces flicker but can cause visual glitches.", "Off"],
+]
+const MEGADRIVE_OPTIONS := [
+	["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
+	["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"],
+]
+const GAMEBOY_OPTIONS := [
+	["gambatte_gbc_color_correction", "Colour correction", ["Default", "Game Boy Color", "Always", "Off"], ["", "GBC only", "always", "disabled"], "Approximates the original screen colours.", "Game Boy Color"],
+]
+const GBA_OPTIONS := [
+	["mgba_color_correction", "Colour correction", ["Default", "Off", "GBA", "Game Boy Color", "Automatic"], ["", "OFF", "GBA", "GBC", "Auto"], "Approximates handheld screen colours.", "Off"],
+]
+const NGPC_OPTIONS := [
+	["ngp_language", "Language", ["Default", "English", "Japanese"], ["", "english", "japanese"], "Selects the console language.", "English"],
+]
+const PSX_OPTIONS := [
+	["pcsx_rearmed_dithering", "Dithering", ["Default", "Off", "On", "Force"], ["", "disabled", "enabled", "force"], "Controls the PlayStation colour dithering pattern.", "On"],
+]
+const PS2_OPTIONS := [
+	["pcsx2_widescreen_hint", "Widescreen patch", ["Default", "Off", "16:9"], ["", "disabled", "enabled (16:9)"], "Applies a patch only if the emulator has one for this game. Select 16:9 under Picture aspect ratio if the game remains anamorphic.", "Off"],
+	["pcsx2_ee_cycle_rate", "EE cycle rate", ["Default", "75% (underclock)", "60% (underclock)"], ["", "75% (Underclock)", "60% (Underclock)"], "Underclocking the Emotion Engine smooths heavy games such as Burnout 3. A game that needs every cycle can slow down instead.", "100%"],
+	["pcsx2_upscale_multiplier", "Internal resolution", ["Default", "2× native"], ["", "2x"], "Default is native resolution. Higher resolutions cost more performance and change the CRT appearance.", "Native"],
+	["pcsx2_renderer", "Renderer", ["Default", "Software"], ["", "Software (HW)"], "Software draws on the processor: slower, but free of the graphics-card renderer's glitches. Use it for a game that flashes or shows wrong colours.", "Hardware"],
+	["pcsx2_deinterlace_mode", "Deinterlacing", ["Default", "Off", "Bob", "Blend", "Adaptive"], ["", "Off", "Bob TFF", "Blend TFF", "Adaptive TFF"], "How the two halves of an interlaced picture are combined. Try another if a game shows flickering lines or black stripes.", "Automatic"],
+]
+const PSP_OPTIONS := [
+	["ppsspp_internal_resolution", "Internal resolution", ["Default", "960×544"], ["", "960x544"], "Default is the PSP's 480×272. Higher resolutions cost more performance.", "480×272"],
+]
+const N64_OPTIONS := [
+	["mupen64plus-43screensize", "Internal resolution", ["Default", "640×480", "960×720"], ["", "640x480", "960x720"], "Higher resolutions cost more performance and change the CRT appearance.", "Default"],
+]
 const DEFINITIONS := {
 	"gamecube": {"name":"GameCube", "short":"GC", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
 		"options":{"dolphin_efb_scale":"1", "dolphin_cpu_core":"1", "dolphin_dsp_hle":"enabled",
 			"dolphin_main_cpu_thread":"enabled", "dolphin_aspect_ratio":"2", "dolphin_call_back_audio_method":"1",
 			# Dolphin's own messages draw into the game picture; the room has its own.
-			"dolphin_osd_enabled":"disabled"}},
+			"dolphin_osd_enabled":"disabled"},
+		"buttons":[["a", "A"], ["b", "B"], ["x", "X"], ["y", "Y"], ["l2", "L"], ["r2", "R"], ["r", "Z"], ["l3", "L soft press"], ["r3", "R soft press"], ["start", "Start"]], "core_options":GAMECUBE_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
+		"wide_tv":true,
+		"discs":true,
+		"layout":{"buttons": {"south": "a", "west": "b", "east": "x", "north": "y", "l2": "l2", "r2": "r2", "r1": "r", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
+		"badge":["NINTENDO · GAMECUBE", "b0a6e8"],
+		"metadata":{"no_intro": "Nintendo - GameCube"}},
 	# The same Dolphin core and defaults. Port 1 is a Wii Remote with a Classic
 	# Controller (RETRO_DEVICE_SUBCLASS(JOYPAD, 4)): its buttons and sticks match a
 	# modern pad. Wii widescreen stays off: the picture is for a 4:3 CRT.
@@ -27,7 +87,11 @@ const DEFINITIONS := {
 		"controller":(4 << 8) | 1, "analog":true, "triggers":true, "preview":false, "hardware":true,
 		"options":{"dolphin_efb_scale":"1", "dolphin_cpu_core":"1", "dolphin_dsp_hle":"enabled",
 			"dolphin_main_cpu_thread":"enabled", "dolphin_aspect_ratio":"2", "dolphin_call_back_audio_method":"1",
-			"dolphin_osd_enabled":"disabled", "dolphin_widescreen":"disabled", "dolphin_wiimote_default_device":"frontend"}},
+			"dolphin_osd_enabled":"disabled", "dolphin_widescreen":"disabled", "dolphin_wiimote_default_device":"frontend"},
+		"buttons":[["b", "b"], ["a", "a"], ["y", "y"], ["x", "x"], ["l", "ZL"], ["r", "ZR"], ["l2", "L"], ["r2", "R"], ["select", "−"], ["start", "+"]], "core_options":GAMECUBE_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
+		"discs":true,
+		"badge":["NINTENDO · WII", "c9d3dc"],
+		"metadata":{"no_intro": "Nintendo - Wii"}},
 	# Experimental (CRT_XR_EXPERIMENTAL_PS2): LRPS2, a libretro PCSX2, on OpenGL 3.3
 	# at native resolution. It needs a real BIOS: the first of "bios_any" found is
 	# staged into its pcsx2/bios folder and chosen with "bios_option". Fast boot
@@ -41,7 +105,14 @@ const DEFINITIONS := {
 			"scph70004.bin","scph50004.bin","scph30004.bin","scph10000.bin"],
 		"bios_option":"pcsx2_bios", "context_first":true,
 		"options":{"pcsx2_renderer":"OpenGL", "pcsx2_upscale_multiplier":"1x (Native)", "pcsx2_fastboot":"enabled",
-			"pcsx2_mtvu":"enabled"}},
+			"pcsx2_mtvu":"enabled"},
+		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L1"], ["r", "R1"], ["l2", "L2"], ["r2", "R2"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]], "core_options":PS2_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
+		"wide_tv":true,
+		"discs":true,
+		"bios_folder":"pcsx2/bios",
+		"layout_add":{"l3": "l3"},
+		"badge":["SONY · 128-BIT DVD", "8fa3d6"],
+		"metadata":{"no_intro": "Sony - PlayStation 2", "game_db": "ps2.tsv.gz"}},
 	# Experimental (CRT_XR_EXPERIMENTAL_PSP): PPSSPP v1.20.4 on OpenGL at the
 	# handheld's 480x272, uncropped, without duplicated frames (so the frame rate
 	# is the game's). Its assets are staged as <system>/PPSSPP.
@@ -50,33 +121,109 @@ const DEFINITIONS := {
 		"core_data":{"source":"ppsspp/PPSSPP", "target":"PPSSPP", "required":["compat.ini", "ppge_atlas.zim"]},
 		"options":{"ppsspp_backend":"opengl", "ppsspp_internal_resolution":"480x272", "ppsspp_cropto16x9":"disabled",
 			"ppsspp_frame_duplication":"disabled", "ppsspp_cpu_core":"JIT", "ppsspp_frameskip":"disabled",
-			"ppsspp_auto_frameskip":"disabled", "ppsspp_language":"English"}},
-	"snes": {"name":"SNES", "core":"snes9x", "extensions":["sfc","smc","swc","fig"], "aspect":4.0/3.0},
-	"nes": {"name":"NES", "core":"nestopia", "extensions":["nes","unf","unif"], "aspect":4.0/3.0},
-	"megadrive": {"name":"Mega Drive", "short":"MD", "core":"genesis_plus_gx", "extensions":["md","gen","smd"], "aspect":4.0/3.0},
-	"mastersystem": {"name":"Master System", "short":"SMS", "core":"genesis_plus_gx", "extensions":["sms"], "aspect":4.0/3.0},
-	"gamegear": {"name":"Game Gear", "short":"GG", "core":"genesis_plus_gx", "extensions":["gg"], "aspect":10.0/9.0},
-	"gameboy": {"name":"Game Boy / Color", "short":"GB/GBC", "core":"gambatte", "extensions":["gb","gbc"], "aspect":10.0/9.0},
-	"gba": {"name":"Game Boy Advance", "short":"GBA", "core":"mgba", "extensions":["gba"], "aspect":240.0/160.0},
-	"pcengine": {"name":"PC Engine / TurboGrafx-16", "short":"PC Engine", "core":"mednafen_pce_fast", "extensions":["pce"], "aspect":4.0/3.0},
+			"ppsspp_auto_frameskip":"disabled", "ppsspp_language":"English"},
+		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":PSP_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
+		"wide_tv":true,
+		"badge":["SONY · HANDHELD", "b4b8c4"],
+		"metadata":{"no_intro": "Sony - PlayStation Portable"}},
+	"snes": {"name":"SNES", "core":"snes9x", "extensions":["sfc","smc","swc","fig"], "aspect":4.0/3.0,
+		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["y", "Y"], ["x", "X"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":SNES_OPTIONS,
+		"save_folder":"user://saves",
+		"regions":{"ntsc": {"icon": "snes_ntsc"}, "japan": {"name": "Super Famicom", "short": "SFC"}},
+		"folders":["nintendosuperfamicom", "sfc", "snes", "superfamicom", "supernes", "supernintendo", "supernintendoentertainmentsystem"],
+		"badge":["NINTENDO · 16-BIT", "ba9fdb"],
+		"metadata":{"no_intro": "Nintendo - Super Nintendo Entertainment System", "game_db": "snes.tsv.gz"}},
+	"nes": {"name":"NES", "core":"nestopia", "extensions":["nes","unf","unif"], "aspect":4.0/3.0,
+		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["y", "Turbo B"], ["x", "Turbo A"], ["select", "Select"], ["start", "Start"]], "core_options":NES_OPTIONS,
+		"regions":{"japan": {"name": "Famicom", "short": "FC", "icon": "famicom"}},
+		"folders":["famicom", "nes", "nintendoentertainmentsystem"],
+		"badge":["NINTENDO · 8-BIT", "dc9b8e"],
+		"metadata":{"no_intro": "Nintendo - Nintendo Entertainment System", "game_db": "nes.tsv.gz"}},
+	"megadrive": {"name":"Mega Drive", "short":"MD", "core":"genesis_plus_gx", "extensions":["md","gen","smd"], "aspect":4.0/3.0,
+		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
+		"regions":{"pal": {"icon": "megadrive_eu"}, "japan": {"icon": "megadrive_eu"}, "ntsc": {"name": "Genesis", "short": "GEN", "icon": "megadrive"}},
+		"folders":["gen", "genesis", "md", "megadrive", "segagenesis", "segamegadrive"],
+		"badge":["SEGA · 16-BIT", "8ebfdc"],
+		"metadata":{"no_intro": "Sega - Mega Drive - Genesis", "game_db": "megadrive.tsv.gz"}},
+	"mastersystem": {"name":"Master System", "short":"SMS", "core":"genesis_plus_gx", "extensions":["sms"], "aspect":4.0/3.0,
+		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Pause"]], "core_options":MEGADRIVE_OPTIONS,
+		"regions":{"japan": {"name": "Mark III", "short": "Mark III", "icon": "mastersystem_jp"}},
+		"folders":["mastersystem", "segamastersystem", "sms"],
+		"badge":["SEGA · 8-BIT", "9ac4ab"],
+		"metadata":{"no_intro": "Sega - Master System - Mark III", "game_db": "mastersystem.tsv.gz"}},
+	"gamegear": {"name":"Game Gear", "short":"GG", "core":"genesis_plus_gx", "extensions":["gg"], "aspect":10.0/9.0,
+		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
+		"folders":["gamegear", "gg", "segagamegear"],
+		"badge":["SEGA · HANDHELD", "d4bb7d"],
+		"metadata":{"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}},
+	"gameboy": {"name":"Game Boy / Color", "short":"GB/GBC", "core":"gambatte", "extensions":["gb","gbc"], "aspect":10.0/9.0,
+		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["select", "Select"], ["start", "Start"]], "core_options":GAMEBOY_OPTIONS,
+		"folders":["gameboy", "gameboycolor", "gb", "gbc"],
+		"badge":["NINTENDO · HANDHELD", "b7bfa8"],
+		"metadata":{"no_intro": "Nintendo - Game Boy", "no_intro_by_extension": {"gbc": "Nintendo - Game Boy Color"}, "game_db": "gameboy.tsv.gz"}},
+	"gba": {"name":"Game Boy Advance", "short":"GBA", "core":"mgba", "extensions":["gba"], "aspect":240.0/160.0,
+		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":GBA_OPTIONS,
+		"folders":["advance", "gameboyadvance", "gba"],
+		"badge":["NINTENDO · 32-BIT HANDHELD", "b0a6e8"],
+		"metadata":{"no_intro": "Nintendo - Game Boy Advance", "game_db": "gba.tsv.gz"}},
+	"pcengine": {"name":"PC Engine / TurboGrafx-16", "short":"PC Engine", "core":"mednafen_pce_fast", "extensions":["pce"], "aspect":4.0/3.0,
+		"speed":true, "buttons":[["b", "II"], ["a", "I"], ["y", "III"], ["x", "IV"], ["l", "V"], ["r", "VI"], ["select", "Select"], ["start", "Run"]], "regions":{"pal": {"name": "PC Engine"}, "japan": {"name": "PC Engine"}, "ntsc": {"name": "TurboGrafx-16", "short": "TG-16", "icon": "turbografx"}},
+		"folders":["pce", "pcengine", "tg16", "turbografx", "turbografx16"],
+		"badge":["NEC · 16-BIT", "e0908a"],
+		"metadata":{"no_intro": "NEC - PC Engine - TurboGrafx 16", "game_db": "pcengine.tsv.gz"}},
 	"segacd": {"name":"Sega CD / Mega-CD", "short":"Sega CD", "core":"genesis_plus_gx", "extensions":[], "aspect":4.0/3.0,
-		"bios_any":["bios_CD_U.bin","bios_CD_E.bin","bios_CD_J.bin"]},
-	"atari2600": {"name":"Atari 2600", "short":"2600", "core":"stella", "extensions":["a26"], "aspect":4.0/3.0},
+		"bios_any":["bios_CD_U.bin","bios_CD_E.bin","bios_CD_J.bin"],
+		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
+		"loading":{"card": true},
+		"discs":true,
+		"bios_note":"Sega CD needs the BIOS matching the disc region.",
+		"regions":{"pal": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "japan": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "ntsc": {"name": "Sega CD", "short": "Sega CD"}},
+		"folders":["megacd", "segacd"],
+		"badge":["SEGA · CD ADD-ON", "7fb6dd"],
+		"metadata":{"no_intro": "Sega - Mega-CD - Sega CD"}},
+	"atari2600": {"name":"Atari 2600", "short":"2600", "core":"stella", "extensions":["a26"], "aspect":4.0/3.0,
+		"speed":true, "buttons":[["b", "Fire"], ["select", "Select"], ["start", "Reset"]], "folders":["2600", "atari", "atari2600", "atarivcs", "vcs"],
+		"badge":["ATARI · 8-BIT", "e0a75f"],
+		"metadata":{"no_intro": "Atari - 2600", "game_db": "atari2600.tsv.gz"}},
 	"atarilynx": {"name":"Atari Lynx", "short":"Lynx", "core":"mednafen_lynx", "extensions":["lynx"], "aspect":160.0/102.0,
-		"bios_any":["lynxboot.img"]},
-	"ngpc": {"name":"Neo Geo Pocket / Color", "short":"NGPC", "core":"mednafen_ngp", "extensions":["ngp","ngpc","ngc"], "aspect":16.0/15.0},
+		"bios_any":["lynxboot.img"],
+		"speed":true, "buttons":[["b", "A"], ["a", "B"], ["l", "Option 1"], ["r", "Option 2"], ["start", "Pause"]], "bios_note":"",
+		"folders":["atarilynx", "lynx"],
+		"badge":["ATARI · HANDHELD", "cf8560"],
+		"metadata":{"no_intro": "Atari - Lynx", "game_db": "atarilynx.tsv.gz"}},
+	"ngpc": {"name":"Neo Geo Pocket / Color", "short":"NGPC", "core":"mednafen_ngp", "extensions":["ngp","ngpc","ngc"], "aspect":16.0/15.0,
+		"speed":true, "buttons":[["b", "A"], ["a", "B"], ["start", "Option"]], "core_options":NGPC_OPTIONS,
+		"folders":["neogeopocket", "neogeopocketcolor", "neopocketcolor", "ngp", "ngpc"],
+		"badge":["SNK · HANDHELD", "c4a8d8"],
+		"metadata":{"no_intro": "SNK - Neo Geo Pocket Color", "no_intro_by_extension": {"ngp": "SNK - Neo Geo Pocket"}, "game_db": "ngpc.tsv.gz"}},
 	# Vectrex is an emulator plugin: plugins/vectrex.
 	# A DualShock (RETRO_DEVICE_SUBCLASS(ANALOG, 1)) stays digital until a game asks
 	# for analog, so pad-only games behave as with the original controller. The core
 	# has a built-in BIOS replacement; a real BIOS improves compatibility.
 	"psx": {"name":"PlayStation", "short":"PS1", "core":"pcsx_rearmed", "extensions":[], "aspect":4.0/3.0,
 		"controller":(2 << 8) | 5, "analog":true, "triggers":true, "preview":false,
-		"bios_optional":["scph5501.bin","scph5500.bin","scph5502.bin","scph1001.bin","scph7001.bin","scph101.bin","psxonpsp660.bin","ps1_rom.bin"]},
+		"bios_optional":["scph5501.bin","scph5500.bin","scph5502.bin","scph1001.bin","scph7001.bin","scph101.bin","psxonpsp660.bin","ps1_rom.bin"],
+		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L1"], ["r", "R1"], ["l2", "L2"], ["r2", "R2"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]], "core_options":PSX_OPTIONS, "loading":{"card": true},
+		"discs":true,
+		"bios_note":"A real BIOS can improve compatibility.",
+		"folders":["playstation", "playstation1", "ps1", "psone", "psx", "sonyplaystation"],
+		"layout_add":{"l3": "l3"},
+		"presets":[["dpad_stick", "D-pad on left stick", "For games without analog support: the left stick works the D-pad.", {"buttons": {"ls_up": "up", "ls_down": "down", "ls_left": "left", "ls_right": "right"}, "left_stick": "buttons", "right_stick": "buttons"}]],
+		"badge":["SONY · 32-BIT CD", "a9b6cf"],
+		"metadata":{"no_intro": "Sony - PlayStation"}},
 	"dreamcast": {"name":"Dreamcast", "short":"DC", "core":"flycast", "extensions":["gdi","cdi"], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
 		"bios_optional":["dc_boot.bin"],
 		"options":{"reicast_internal_resolution":"640x480", "reicast_alpha_sorting":"per-triangle (normal)",
-			"reicast_threaded_rendering":"disabled", "reicast_vblank_pacing":"enabled"}},
+			"reicast_threaded_rendering":"disabled", "reicast_vblank_pacing":"enabled"},
+		"buttons":[["b", "A"], ["a", "B"], ["y", "X"], ["x", "Y"], ["l2", "L"], ["r2", "R"], ["start", "Start"]], "core_options":DREAMCAST_OPTIONS, "loading":{"card": true},
+		"discs":true,
+		"bios_folder":"dc",
+		"regions":{"pal": {"icon": "dreamcast_blue"}, "ntsc": {"icon": "dreamcast_blue"}},
+		"folders":["dc", "dreamcast", "segadreamcast"],
+		"layout_remove":["l1", "r1", "back"],
+		"badge":["SEGA · 128-BIT", "c3cbd9"],
+		"metadata":{"no_intro": "Sega - Dreamcast"}},
 	# GLideN64 at the console's own 320x240, so the CRT draws native lines. The
 	# host applies the stick deadzone, so the core's is off. Independent C-buttons
 	# (alt-map) give every N64 button its own input, so controller layouts decide
@@ -85,25 +232,18 @@ const DEFINITIONS := {
 	"n64": {"name":"Nintendo 64", "short":"N64", "core":"mupen64plus_next", "extensions":["z64","n64","v64"], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
 		"options":{"mupen64plus-rdp-plugin":"gliden64", "mupen64plus-43screensize":"320x240", "mupen64plus-aspect":"4:3",
-			"mupen64plus-astick-deadzone":"0", "mupen64plus-cpucore":"dynamic_recompiler", "mupen64plus-alt-map":"True"}}
+			"mupen64plus-astick-deadzone":"0", "mupen64plus-cpucore":"dynamic_recompiler", "mupen64plus-alt-map":"True"},
+		"buttons":[["b", "A"], ["y", "B"], ["l2", "Z"], ["r2", "R"], ["select", "L"], ["x", "C-Up"], ["a", "C-Down"], ["l", "C-Left"], ["r", "C-Right"], ["start", "Start"]], "core_options":N64_OPTIONS, "folders":["n64", "nintendo64"],
+		"layout":{"buttons": {"south": "b", "west": "y", "east": "a", "north": "x", "l1": "select", "back": "select", "r1": "r2", "r2": "r2", "l2": "l2", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
+		"presets":[["smash", "Smash Bros.", "A and B on the bottom and left buttons, jump (C-Up, C-Down) on the top and right buttons, shield (Z) on L1 and L2, grab (R) on R1 and R2, taunt (L) on Back. The right stick does nothing.", {"buttons": {"l1": "l2", "back": "select"}, "right_stick": "buttons"}], ["twin_stick", "Twin-stick shooter", "For GoldenEye 007 and Perfect Dark: the left stick moves and strafes (C-buttons), the right stick aims (the N64 stick), R2 fires (Z) and L2 aims (R).", {"buttons": {"r2": "l2", "l2": "r2", "ls_up": "x", "ls_down": "a", "ls_left": "l", "ls_right": "r"}, "left_stick": "buttons", "right_stick": "left"}]],
+		"badge":["NINTENDO · 64-BIT", "8fcf9a"],
+		"metadata":{"no_intro": "Nintendo - Nintendo 64", "game_db": "n64.tsv.gz"}}
 }
 
 ## Where the console collection comes from: names and icons follow it. PAL is the base
 ## in DEFINITIONS; each region overrides only what differs (name, short, icon file).
 const REGIONS := ["pal", "ntsc", "japan"]
 const REGION_LABELS := ["PAL (Europe)", "NTSC (Americas)", "Japan"]
-const REGIONAL := {
-	"snes": {"ntsc":{"icon":"snes_ntsc"}, "japan":{"name":"Super Famicom", "short":"SFC"}},
-	"nes": {"japan":{"name":"Famicom", "short":"FC", "icon":"famicom"}},
-	"megadrive": {"pal":{"icon":"megadrive_eu"}, "japan":{"icon":"megadrive_eu"},
-		"ntsc":{"name":"Genesis", "short":"GEN", "icon":"megadrive"}},
-	"mastersystem": {"japan":{"name":"Mark III", "short":"Mark III", "icon":"mastersystem_jp"}},
-	"pcengine": {"pal":{"name":"PC Engine"}, "japan":{"name":"PC Engine"},
-		"ntsc":{"name":"TurboGrafx-16", "short":"TG-16", "icon":"turbografx"}},
-	"segacd": {"pal":{"name":"Mega-CD", "short":"Mega-CD", "icon":"megacd"}, "japan":{"name":"Mega-CD", "short":"Mega-CD", "icon":"megacd"},
-		"ntsc":{"name":"Sega CD", "short":"Sega CD"}},
-	"dreamcast": {"pal":{"icon":"dreamcast_blue"}, "ntsc":{"icon":"dreamcast_blue"}}
-}
 static var region := "pal"
 
 ## DEFINITIONS plus the consoles emulator plugins add (docs/EMULATOR-PLUGINS-PLAN.md).
@@ -130,7 +270,8 @@ static func apply_region(id: String) -> void:
 		if base.has("short"): spec["short"] = base.short
 		else: spec.erase("short")
 		spec["icon"] = base.get("icon", system)
-		for key in REGIONAL.get(system, {}).get(region, {}): spec[key] = REGIONAL[system][region][key]
+		var regional: Dictionary = base.get("regions", {}).get(region, {})
+		for key in regional: spec[key] = regional[key]
 
 static func available_systems() -> Dictionary:
 	BASE = merged_definitions()
@@ -178,6 +319,7 @@ static func merged_definitions() -> Dictionary:
 	var extensions := {}
 	for system in merged:
 		for extension in merged[system].extensions: extensions[extension] = system
+		for folder in merged[system].get("folders", []): aliases[Folders.key(str(folder))] = system
 	var registry := PluginRegistry.new(plugin_roots)
 	registry.scan(true)
 	var disabled := PluginRegistry.disabled_ids()
@@ -207,17 +349,17 @@ static func merged_definitions() -> Dictionary:
 			spec.extensions = kept
 			for folder in [system] + Array(spec.get("folders", [])):
 				var key := Folders.key(str(folder))
-				var taken := str(Folders.ALIASES.get(key, aliases.get(key, "")))
+				var taken := str(aliases.get(key, ""))
 				for console in Folders.EXPERIMENTAL:
 					if key in Folders.EXPERIMENTAL[console]: taken = console
 				if taken.is_empty() or taken == system: aliases[key] = system
 				else: plugin_diagnostics.append("%s: a “%s” folder already means %s; kept that." % [record.name, folder, merged.get(taken, {}).get("name", taken)])
-			spec.erase("folders")
 			spec["plugin"] = record.name
 			var file := str(cores.get(spec.core, {}).get(PluginRegistry.platform_key(), ""))
 			if not file.is_empty(): spec["core_file"] = ProjectSettings.globalize_path(str(record.dir).path_join(file))
+			if spec.get("metadata", {}).has("game_db"): spec["game_db_path"] = ProjectSettings.globalize_path(str(record.dir).path_join(spec.metadata.game_db))
 			merged[system] = spec
-	Folders.plugin_aliases = aliases
+	Folders.aliases = aliases
 	for line in plugin_diagnostics: push_warning("Emulator plugin: " + line)
 	return merged
 
@@ -225,7 +367,17 @@ static func merged_definitions() -> Dictionary:
 ## first release's folder; a console that moves into a plugin keeps its id and
 ## core, and so its saves.
 static func save_directory(system: String) -> String:
-	return "user://saves" if system == "snes" else "user://saves/" + system + "/" + str(SYSTEMS[system].core)
+	return str(SYSTEMS[system].get("save_folder", "user://saves/" + system + "/" + str(SYSTEMS[system].core)))
+
+## Built-in game-name tables (No-Intro and others, by checksum or serial).
+const GAME_DB := "res://assets/game-db"
+
+## A console's game-name table ("metadata": {"game_db"}), from its plugin or the app; "" for none.
+static func game_db_path(system: String) -> String:
+	var spec: Dictionary = BASE.get(system, {})
+	if spec.has("game_db_path"): return spec.game_db_path
+	var file := str(spec.get("metadata", {}).get("game_db", ""))
+	return "" if file.is_empty() else GAME_DB.path_join(file)
 
 static func identify(path: String) -> String:
 	var extension := path.get_extension().to_lower()
@@ -652,19 +804,19 @@ static func bios_satisfied(system: String) -> bool:
 		if not bios_file(name).is_empty(): return true
 	return false
 
-## Where in the system directory a core looks for its BIOS.
-const BIOS_FOLDERS := {"dreamcast": "dc", "ps2": "pcsx2/bios"}
 
 static func stage_bios(system: String, destination: String) -> void:
-	if system in BIOS_FOLDERS:
-		destination = destination.path_join(BIOS_FOLDERS[system])
+	# Where in the system directory the core looks ("bios_folder"); also tried in the BIOS sources.
+	var bios_folder := str(SYSTEMS[system].get("bios_folder", ""))
+	if not bios_folder.is_empty():
+		destination = destination.path_join(bios_folder)
 		DirAccess.make_dir_recursive_absolute(destination)
 	var names: Array = SYSTEMS[system].get("bios_any", []) + SYSTEMS[system].get("bios_optional", [])
 	# A core that is told which BIOS to use gets only that one.
 	if SYSTEMS[system].has("bios_option"): names = [first_bios(system)] if not first_bios(system).is_empty() else []
 	for name in names:
 		var source := bios_file(name)
-		if source.is_empty() and system == "dreamcast": source = bios_file("dc/" + name)
+		if source.is_empty() and not bios_folder.is_empty(): source = bios_file(bios_folder.path_join(name))
 		if source.is_empty(): continue
 		var target := destination.path_join(name)
 		# Refresh a staged copy the user has since replaced.

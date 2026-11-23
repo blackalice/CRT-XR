@@ -41,7 +41,7 @@ func run():
 		check(menu.help_slot.size.y==32 and menu.help_frame.get_rect()==info and menu.body.get_rect()==body,"Home reserves one line without selection shifts: wide="+str(wide))
 	for category in range(11):
 		for page in app.menu.catalog.pages(category):collect(page.rows,2)
-	for system in app.menu.catalog.CORE_SYSTEMS+app.menu.catalog.EXPERIMENTAL_SYSTEMS:
+	for system in app.menu.catalog.option_consoles():
 		app.menu.catalog.expanded_core_console=system
 		for page in app.menu.catalog.core_option_pages():collect(page.rows,2)
 	collect(app.menu.catalog.video_picture_rows(),2);collect(app.menu.catalog.vcr_rows(),2);collect(app.menu.catalog.playback_rows(),2)

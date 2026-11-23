@@ -20,29 +20,7 @@ signal finished(found: int, missing: int)
 const BASE_URL := "https://thumbnails.libretro.com"
 const FOLDER := "user://boxart"
 const MISSES := "user://boxart/not-found.cfg"
-## libretro playlist names, by CRT XR console id.
-const SYSTEMS := {
-	"nes": "Nintendo - Nintendo Entertainment System",
-	"snes": "Nintendo - Super Nintendo Entertainment System",
-	"megadrive": "Sega - Mega Drive - Genesis",
-	"mastersystem": "Sega - Master System - Mark III",
-	"gamegear": "Sega - Game Gear",
-	"segacd": "Sega - Mega-CD - Sega CD",
-	"gameboy": "Nintendo - Game Boy",
-	"gba": "Nintendo - Game Boy Advance",
-	"pcengine": "NEC - PC Engine - TurboGrafx 16",
-	"psx": "Sony - PlayStation",
-	"n64": "Nintendo - Nintendo 64",
-	"atari2600": "Atari - 2600",
-	"atarilynx": "Atari - Lynx",
-	"ngpc": "SNK - Neo Geo Pocket Color",
-	"vectrex": "GCE - Vectrex",
-	"dreamcast": "Sega - Dreamcast",
-	"gamecube": "Nintendo - GameCube",
-	"wii": "Nintendo - Wii",
-	"ps2": "Sony - PlayStation 2",
-	"psp": "Sony - PlayStation Portable",
-}
+const Registry = preload("res://scripts/emulation/core_registry.gd")
 ## GoodTools region codes, as No-Intro writes them.
 const GOOD_REGIONS := {"U": "USA", "E": "Europe", "J": "Japan", "W": "World", "UE": "USA, Europe", "JU": "Japan, USA",
 	"JUE": "Japan, USA", "EU": "USA, Europe", "UK": "UK", "F": "France", "G": "Germany", "S": "Spain", "I": "Italy",
@@ -70,13 +48,13 @@ var stopped := ""
 ## Seconds to wait before the next request (Retry-After), set on 429 / 503.
 var wait_before := 0.0
 
-## The libretro playlist a ROM belongs to: Game Boy Color and Neo Geo Pocket
-## (mono) have their own, though CRT XR plays them on one console entry.
+## The libretro playlist a ROM belongs to ("metadata": {"no_intro"}). Some
+## extensions have their own ("no_intro_by_extension"): Game Boy Color and Neo
+## Geo Pocket (mono), though CRT XR plays them on one console entry.
 static func playlist(system: String, rom_path: String) -> String:
-	var extension := rom_path.get_extension().to_lower()
-	if system == "gameboy" and extension == "gbc": return "Nintendo - Game Boy Color"
-	if system == "ngpc" and extension == "ngp": return "SNK - Neo Geo Pocket"
-	return str(SYSTEMS.get(system, ""))
+	var metadata: Dictionary = Registry.BASE.get(system, {}).get("metadata", {})
+	var by_extension: Dictionary = metadata.get("no_intro_by_extension", {})
+	return str(by_extension.get(rom_path.get_extension().to_lower(), metadata.get("no_intro", "")))
 
 ## libretro-thumbnails replaces these characters in names with "_".
 static func thumbnail_name(name: String) -> String:

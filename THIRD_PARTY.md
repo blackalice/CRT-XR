@@ -133,15 +133,16 @@ They are generated under ignored `build/` and are not automatically included in 
 ## Game names
 
 The library names games whose file names say little by what they contain. The
-tables in `assets/game-db/` are built by `scripts/build-game-db.py`; nothing is
-downloaded at run time.
+tables in `assets/game-db/`, and in emulator plugins' folders (such as
+`plugins/vectrex/vectrex.tsv.gz`), are built by `scripts/build-game-db.py`;
+nothing is downloaded at run time.
 
 * Cartridge names and checksums: No-Intro (https://no-intro.org), whose Data
   Usage License (https://datomatic.no-intro.org/terms.html) allows use,
   modification and redistribution, including commercially, without attribution.
   The DATs were taken from libretro-database's `metadat/no-intro/`
   (https://github.com/libretro/libretro-database, CC BY-SA 4.0); the trimmed
-  tables (`assets/game-db/*.tsv.gz` except `ps2`) are offered under CC BY-SA 4.0
+  tables (`assets/game-db/*.tsv.gz` except `ps2`, and the plugins' `.tsv.gz`) are offered under CC BY-SA 4.0
   with credit to No-Intro and the libretro-database contributors. They were
   changed: only the checksum, the first 16 digits of the SHA-1 and the name are kept.
 * PlayStation 2 names: PCSX2's `GameIndex.yaml` (GPL version 3, the PCSX2 team;
