@@ -73,7 +73,10 @@ core library to load.
   the package already ships. `CRT_XR_CORE` still overrides everything.
 - **Conflicts:** a built-in console id, an extension or folder name already
   claimed wins over the plugin and the clash is a diagnostic shown in Settings →
-  Plugins. Between plugins, the first id alphabetically wins.
+  Plugins. Between plugins, those shipped with CRT XR (bundled, then installed
+  beside the program) win over ones the player added; within each, the first id
+  alphabetically. Consoles are listed by `order`, so a console keeps its place in
+  the library when it moves into a plugin.
 - **Invariants:** saves stay at `user://saves/<system>/<core>`, so a console
   that moves from built-in to a plugin with the same id and core keeps its
   saves, states, layouts and per-game options.
@@ -190,7 +193,7 @@ a source archive and often settings:
 |---|---|---|
 | **4. Table keys (done)** | The keys in table 1 are read everywhere the tables were; built-in values live in `DEFINITIONS` (shared option lists as `*_OPTIONS`), Vectrex's in its manifest with its name table in `plugins/vectrex`. `scripts/build-game-db.py` writes a plugin console's table into its plugin. Left in the host for later steps: icons (sprites and vector glyphs), the welcome showcase list, `INNER_EXTENSIONS`, experimental folder names and Dolphin's staging (step 9). Settings → Emulation now lists consoles in library order. | `tests/console_traits.gd` pastes the old tables and layout code and checks all 20 consoles get the same values (514 checks). |
 | **5. Named behaviours (done)** | `detect` replaces the console checks in `identify()`: the host keeps the checks in a fixed order (`DETECTORS`: Nintendo discs, Sega CD and Mega Drive headers, PS1/PS2/PSP discs, EBOOTs) and runs only those some available console lists, opening a file once for all of them; plus `chd_folder`, `zip_disc`, `m3u`. `identity`, `metadata.names`, `sram`, `memory_card`, `sampled_hash` and `vmu` replace the other id checks. | `tests/console_traits.gd` checks every console's behaviours against the old code and that a check a console stops listing stops finding it; `multicore`, `archives`, `playstation`, `disc_loading`, `game_identity` unchanged (also with the experimental opt-ins). Pre-existing, not from this step: `dreamcast` and `gamecube` expect older option counts, and with the GameCube opt-in the Controls page logs script errors. |
-| 6. Simple cartridges | `atari2600`, `ngp`, `lynx`, `pcengine`, `gameboy`, `gba`, `nes`: one commit each. | Per plugin: identify, saves unchanged, deleting the folder removes only it, export carries the core; one real game boots on the Deck. |
+| **6. Simple cartridges (done)** | `atari2600`, `ngp`, `lynx`, `pcengine`, `gameboy`, `gba`, `nes`: one commit each, each with the spec it had built in (dumped from the running code) and its game-name table. Before them: `order` keeps every console's library place (Vectrex returns between Neo Geo Pocket and PlayStation), and `other_names` holds the names the article lookup uses. Packaging checks every emulator plugin generically. | `tests/console_traits.gd` compares each moved console's spec with `tests/fixtures/moved-console-specs.json`; staging and `check-core-sources.py` pass for Windows and Linux. Not yet: a real game per console on the Deck. |
 | 7. Shared and legacy cores | `sega` (four consoles, Sega CD BIOS), `snes` (save folder), `playstation`. | The same, plus a Sega CD `.chd` and a multi-disc PS1 game on the Deck. |
 | 8. Hardware cores | `n64`, `dreamcast` (VMU screen still shows). | Same; frame-time traces unchanged. |
 | 9. Experimental by presence | `dolphin`, `ps2`, `psp` with their core data; the `CRT_XR_EXPERIMENTAL_*` variables go. Releases decide which experimental plugins they ship. | Installing a plugin shows the console without a variable; GameCube 3D benchmark unchanged. |

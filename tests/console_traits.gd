@@ -206,7 +206,7 @@ func run() -> void:
 			if system == "gameboy" and extension == "gbc": before = "Nintendo - Game Boy Color"
 			if system == "ngpc" and extension == "ngp": before = "SNK - Neo Geo Pocket"
 			same(system, "box art for ." + extension, Fetch.playlist(system, "game." + extension), before)
-		same(system, "game names table", Identity.has_table(system), FileAccess.file_exists("res://assets/game-db/%s.tsv.gz" % system) or system == "vectrex")
+		same(system, "game names table", Identity.has_table(system), system in ["atari2600", "atarilynx", "gameboy", "gamegear", "gba", "mastersystem", "megadrive", "n64", "nes", "ngpc", "pcengine", "ps2", "snes", "vectrex"])
 		var folder: String = "user://saves" if system == "snes" else "user://saves/" + system + "/" + spec.core
 		if Registry.SYSTEMS.has(system): same(system, "save folder", Registry.save_directory(system), folder)
 		var base: Dictionary = Registry.DEFINITIONS.get(system, spec)
@@ -247,6 +247,13 @@ func run() -> void:
 		same(system, "zipped discs", "zip_disc" in spec.get("detect", []), system == "psx")
 	check(Registry.identify("C:/roms/psx/Game.chd") == "psx" and Registry.identify("C:/roms/segacd/Game.chd") == "segacd", "CHDs are identified by their folder")
 	check(Registry.BASE.keys() == ["gamecube", "wii", "ps2", "psp", "snes", "nes", "megadrive", "mastersystem", "gamegear", "gameboy", "gba", "pcengine", "segacd", "atari2600", "atarilynx", "ngpc", "vectrex", "psx", "dreamcast", "n64"], "The library lists consoles in their usual order, Vectrex back between Neo Geo Pocket and PlayStation: %s" % [Registry.BASE.keys()])
+	# Step 6: consoles moved into plugins have exactly the spec they had built in.
+	var moved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/moved-console-specs.json"))
+	for system in moved:
+		var now: Dictionary = Registry.BASE.get(system, {}).duplicate(true)
+		for added in ["plugin", "core_file", "game_db_path"]: now.erase(added)
+		check(not Registry.DEFINITIONS.has(system) and str(Registry.BASE.get(system, {}).get("plugin", "")) != "", "%s comes from its plugin" % system)
+		same(system, "spec after the move", now, moved[system])
 	var other_names := {"snes": ["Super Nintendo", "Super NES"], "nes": ["Nintendo Entertainment System"], "megadrive": ["Mega Drive", "Genesis"], "psx": ["PlayStation"], "n64": ["Nintendo 64"], "gameboy": ["Game Boy"], "gba": ["Game Boy Advance"], "pcengine": ["TurboGrafx", "PC Engine"], "mastersystem": ["Master System"], "gamegear": ["Game Gear"], "segacd": ["Sega CD", "Mega-CD"]}
 	for system in systems:
 		same(system, "other names", Registry.BASE[system].get("other_names", []), other_names.get(system, []))

@@ -77,9 +77,15 @@ if desktop:
 # them: shipped beside the app, read-only, shown only while a library is empty.
 if (ROOT/"demo"/"demo.json").is_file() and not (app/"demo").exists():
  shutil.copytree(ROOT/"demo",app/"demo")
-for core in ["snes9x","nestopia","genesis_plus_gx","gambatte","mgba","mednafen_pce_fast","mednafen_lynx","mednafen_ngp","stella","pcsx_rearmed","mupen64plus_next","flycast"]:assert (app/"cores"/(core+"_libretro."+("dll" if platform=="windows" else "so"))).is_file(),f"Missing packaged core: {core}"
+for core in ["snes9x","genesis_plus_gx","pcsx_rearmed","mupen64plus_next","flycast"]:assert (app/"cores"/(core+"_libretro."+("dll" if platform=="windows" else "so"))).is_file(),f"Missing packaged core: {core}"
 # Emulator plugins ship their own core, licence, source and build record (scripts/stage-plugin-cores.py).
-for name in ["plugin.json","vecx_libretro."+("dll" if platform=="windows" else "so"),"Vecx-LICENSE.md","core-builds.json"]:assert (app/"plugins"/"vectrex"/name).is_file(),f"Missing Vectrex plugin file: {name}"
+for manifest in sorted((ROOT/"plugins").glob("*/plugin.json")):assert (app/"plugins"/manifest.parent.name/"plugin.json").is_file(),f"Missing packaged plugin: {manifest.parent.name}"
+for manifest in sorted((app/"plugins").glob("*/plugin.json")):
+ spec=json.loads(manifest.read_text(encoding="utf-8"))
+ for core,files in spec.get("cores",{}).items():
+  name=files.get("windows" if platform=="windows" else "linuxbsd")
+  if not name: continue
+  for needed in [name,"core-builds.json"]+files.get("licenses",[]):assert (manifest.parent/needed).is_file(),f"Missing file in plugin {spec['id']}: {needed}"
 top=sorted(p.name for p in folder.iterdir())
 expected={"linux":sorted(["Install CRT XR.desktop","HOW TO INSTALL.txt",PAYLOAD]),"windows":sorted(["CRT-XR.exe","CRT-XR.pck","crt_xr_libretro.windows.x86_64.dll","projectM-4.dll","HOW TO START.txt","cores","assets","tracking","docs","licenses","plugins"]+(["demo"] if (app/"demo").is_dir() else []))}[platform]
 assert top==expected,f"Unexpected top-level download contents: {top}"

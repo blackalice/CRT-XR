@@ -35,9 +35,6 @@ const SNES_OPTIONS := [
 	["snes9x_region", "Region", ["Automatic", "NTSC", "PAL"], ["", "ntsc", "pal"], "Incorrect regions can change game speed.", "Automatic"],
 	["snes9x_reduce_sprite_flicker", "Reduce sprite flicker", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches in some games.", "Off"],
 ]
-const NES_OPTIONS := [
-	["nestopia_nospritelimit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Reduces flicker but can cause visual glitches.", "Off"],
-]
 const MEGADRIVE_OPTIONS := [
 	["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
 	["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"],
@@ -309,7 +306,14 @@ static func merged_definitions() -> Dictionary:
 	var registry := PluginRegistry.new(plugin_roots)
 	registry.scan(true)
 	var disabled := PluginRegistry.disabled_ids()
-	for record in registry.with_capability("emulator"):
+	# Plugins that ship with CRT XR claim consoles, extensions and folders before
+	# ones the player added; within each, by id.
+	var records: Array = registry.with_capability("emulator")
+	var rank := {"bundled": 0, "installed": 1, "user": 2}
+	records.sort_custom(func(a, b):
+		var first: int = rank.get(str(a.origin), 3); var second: int = rank.get(str(b.origin), 3)
+		return first < second if first != second else str(a.id) < str(b.id))
+	for record in records:
 		var manifest: Dictionary = record.manifest
 		if disabled.has(record.id):
 			for system in manifest.systems:

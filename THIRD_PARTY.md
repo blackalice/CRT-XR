@@ -20,9 +20,17 @@ The export script copies them into `licenses/shaders/` alongside the application
 The app's emulator host dynamically loads an existing Libretro core. No console
 BIOS, commercial ROMs or third-party game artwork are supplied.
 
+Consoles that are emulator plugins ship their core inside the plugin's folder:
+`plugins/<id>/` holds the core, its licence (as listed below), its source archive
+under `sources/` and its build record (`core-builds.json`). Today: Atari 2600
+(Stella), Neo Geo Pocket (Beetle NeoPop), Atari Lynx (Beetle Lynx), PC Engine
+(Beetle PCE Fast), Game Boy (Gambatte), Game Boy Advance (mGBA), NES (Nestopia)
+and Vectrex (vecx). Every licence also stays in `cores/`.
+
 * Godot C++ bindings, MIT license. Source commit:
   [e83fd090](https://github.com/godotengine/godot-cpp/tree/e83fd0904c13356ed1d4c3d09f8bb9132bdc6b77).
   The bindings license is copied alongside the extension build.
+
 * Snes9x, its own license. Source commit:
   [1bcc369e](https://github.com/snes9xgit/snes9x/tree/1bcc369e89f08243e0a462882fb1f3e42e51de3a).
   The complete license and referenced component licenses are copied into `cores/`
@@ -75,9 +83,7 @@ BIOS, commercial ROMs or third-party game artwork are supplied.
 * vecx (Vectrex), GPL version 3, the vecx and libretro-vecx contributors.
   Upstream source revision:
   https://github.com/libretro/libretro-vecx/tree/dccff5402a16d1ea7c112095a8e42632bf149506
-  Full licence: `cores/Vecx-LICENSE.md`. Released builds ship vecx inside the
-  Vectrex plugin, `plugins/vectrex/`, with this licence, its source archive and
-  its build record beside it.
+  Full licence: `cores/Vecx-LICENSE.md`.
 * PCSX ReARMed (PlayStation), GPL version 2 or later, the PCSX, PCSX-df and
   PCSX ReARMed authors (notaz and contributors). Upstream source revision:
   https://github.com/libretro/pcsx_rearmed/tree/c8816799b50388e61cfe237fe2cdbb7d8175f20a

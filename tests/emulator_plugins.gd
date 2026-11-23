@@ -47,7 +47,7 @@ func run() -> void:
 	write(root + "/toaster/toastcore_libretro.so", "not a real core")
 	plugin(root, "borrowed", {"borrowed": {"name": "Borrowed", "core": "snes9x", "extensions": ["brw"], "aspect": 4.0 / 3.0}})
 	plugin(root, "clash", {"snes": {"name": "Not SNES", "core": "other", "extensions": ["xxx"], "aspect": 1},
-		"clashy": {"name": "Clashy", "core": "clashcore", "extensions": ["sfc", "cly"], "aspect": 1, "folders": ["nes", "gamecube"]}})
+		"clashy": {"name": "Clashy", "core": "clashcore", "extensions": ["sfc", "cly"], "aspect": 1, "folders": ["megadrive", "gamecube"]}})
 	plugin(root, "switchedoff", {"offsys": {"name": "Off", "core": "offcore", "extensions": ["off"], "aspect": 1}})
 	plugin(root, "nocore", {"nocoresys": {"name": "No core", "extensions": ["ncs"], "aspect": 1}})
 	plugin(root, "badcore", {"badsys": {"name": "Bad", "core": "../evil", "extensions": ["bad"], "aspect": 1}})
@@ -73,8 +73,13 @@ func run() -> void:
 	check(manifest_report.contains("badsave") and manifest_report.contains("inside user://saves"), "A console cannot save outside the saves folder")
 	check(PluginRegistry.disabled_ids().has("switchedoff"), "Switched-off plugins are readable without the plugin host")
 
-	Registry.reload_systems([{"path": root, "origin": "user"}])
+	# A plugin that ships with CRT XR keeps its folder names from one the player added, whatever their ids.
+	var shipped := base + "/shipped"
+	plugin(shipped, "zeta", {"zetasys": {"name": "Zeta", "core": "zetacore", "extensions": ["zet"], "aspect": 1, "folders": ["shared folder"]}})
+	plugin(root, "alpha", {"alphasys": {"name": "Alpha", "core": "alphacore", "extensions": ["alp"], "aspect": 1, "folders": ["shared folder"]}})
+	Registry.reload_systems([{"path": shipped, "origin": "installed"}, {"path": root, "origin": "user"}])
 	var report := "\n".join(Registry.plugin_diagnostics)
+	check(Folders.system("shared folder") == "zetasys" and report.contains("Alpha: a “shared folder” folder already means Zeta"), "A shipped plugin keeps a folder name a player's plugin also claims: %s" % Folders.system("shared folder"))
 	check(Registry.SYSTEMS.has("toaster") and Registry.SYSTEMS.toaster.name == "Toaster" and Registry.SYSTEMS.toaster.short == "TST", "A plugin console joins the registry")
 	check(Registry.SYSTEMS.toaster.aspect == 1.25 and Registry.SYSTEMS.toaster.controller is int and Registry.SYSTEMS.toaster.controller == 517, "Numbers from JSON keep the types the session expects")
 	check(Registry.identify(library + "/anything/game.tst") == "toaster" and Registry.identify(library + "/game.TSX") == "toaster", "Its extensions identify its games")
@@ -84,12 +89,12 @@ func run() -> void:
 	check(core.is_absolute_path() and core.get_base_dir().ends_with("emulator_plugins_test/plugins/toaster") and core.get_file().begins_with("toastcore_libretro."), "The core loads from the plugin folder, as an absolute path: %s" % core)
 	check(Registry.core_path("borrowed").replace("\\", "/").contains("cores/snes9x_libretro."), "A plugin without its own binary uses the application's core")
 	check(Registry.save_directory("toaster") == "user://saves/toaster/toastcore", "A plugin console saves under its id and core, like built-in consoles")
-	check(Registry.save_directory("snes") == "user://saves" and Registry.save_directory("nes") == "user://saves/nes/nestopia", "Built-in save folders are unchanged")
+	check(Registry.save_directory("snes") == "user://saves" and Registry.save_directory("megadrive") == "user://saves/megadrive/genesis_plus_gx", "Built-in save folders are unchanged")
 	check(Registry.SYSTEMS.snes.name == built_in_snes.name and Registry.SYSTEMS.snes.core == "snes9x", "A plugin cannot replace a built-in console")
 	check(report.contains("“snes” is already provided by CRT XR"), "Replacing a built-in console is reported")
 	check(Registry.SYSTEMS.has("clashy") and Registry.SYSTEMS.clashy.extensions == ["cly"] and Registry.extension_system("sfc") == "snes", "A claimed extension stays with its console; the rest are kept")
 	check(report.contains(".sfc files already mean SNES"), "A claimed extension is reported")
-	check(Folders.system("nes") == "nes" and report.contains("“nes” folder already means NES"), "A built-in folder name stays with its console, and says so")
+	check(Folders.system("megadrive") == "megadrive" and report.contains("“megadrive” folder already means Mega Drive"), "A built-in folder name stays with its console, and says so")
 	check(report.contains("“gamecube” folder"), "An experimental console's folder names are not claimable either")
 	check(not Registry.SYSTEMS.has("offsys") and not Registry.BASE.has("offsys"), "A switched-off plugin adds no console")
 	for missing in ["badsys", "badfilesys", "typosys", "nocoresys", "dottedsys", "badtraitsys", "badsavesys"]:

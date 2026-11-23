@@ -1,0 +1,455 @@
+{
+ "atari2600": {
+  "order": 140,
+  "name": "Atari 2600",
+  "short": "2600",
+  "core": "stella",
+  "extensions": [
+   "a26"
+  ],
+  "aspect": 1.3333333333333333,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "Fire"
+   ],
+   [
+    "select",
+    "Select"
+   ],
+   [
+    "start",
+    "Reset"
+   ]
+  ],
+  "folders": [
+   "2600",
+   "atari",
+   "atari2600",
+   "atarivcs",
+   "vcs"
+  ],
+  "badge": [
+   "ATARI · 8-BIT",
+   "e0a75f"
+  ],
+  "metadata": {
+   "no_intro": "Atari - 2600",
+   "game_db": "atari2600.tsv.gz"
+  }
+ },
+ "ngpc": {
+  "order": 160,
+  "name": "Neo Geo Pocket / Color",
+  "short": "NGPC",
+  "core": "mednafen_ngp",
+  "extensions": [
+   "ngp",
+   "ngpc",
+   "ngc"
+  ],
+  "aspect": 1.0666666666666667,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "A"
+   ],
+   [
+    "a",
+    "B"
+   ],
+   [
+    "start",
+    "Option"
+   ]
+  ],
+  "core_options": [
+   [
+    "ngp_language",
+    "Language",
+    [
+     "Default",
+     "English",
+     "Japanese"
+    ],
+    [
+     "",
+     "english",
+     "japanese"
+    ],
+    "Selects the console language.",
+    "English"
+   ]
+  ],
+  "folders": [
+   "neogeopocket",
+   "neogeopocketcolor",
+   "neopocketcolor",
+   "ngp",
+   "ngpc"
+  ],
+  "badge": [
+   "SNK · HANDHELD",
+   "c4a8d8"
+  ],
+  "metadata": {
+   "no_intro": "SNK - Neo Geo Pocket Color",
+   "no_intro_by_extension": {
+    "ngp": "SNK - Neo Geo Pocket"
+   },
+   "game_db": "ngpc.tsv.gz"
+  }
+ },
+ "atarilynx": {
+  "order": 150,
+  "name": "Atari Lynx",
+  "short": "Lynx",
+  "core": "mednafen_lynx",
+  "extensions": [
+   "lynx"
+  ],
+  "aspect": 1.5686274509803921,
+  "bios_any": [
+   "lynxboot.img"
+  ],
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "A"
+   ],
+   [
+    "a",
+    "B"
+   ],
+   [
+    "l",
+    "Option 1"
+   ],
+   [
+    "r",
+    "Option 2"
+   ],
+   [
+    "start",
+    "Pause"
+   ]
+  ],
+  "bios_note": "",
+  "folders": [
+   "atarilynx",
+   "lynx"
+  ],
+  "badge": [
+   "ATARI · HANDHELD",
+   "cf8560"
+  ],
+  "metadata": {
+   "no_intro": "Atari - Lynx",
+   "game_db": "atarilynx.tsv.gz"
+  }
+ },
+ "pcengine": {
+  "order": 120,
+  "name": "PC Engine / TurboGrafx-16",
+  "short": "PC Engine",
+  "core": "mednafen_pce_fast",
+  "extensions": [
+   "pce"
+  ],
+  "aspect": 1.3333333333333333,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "II"
+   ],
+   [
+    "a",
+    "I"
+   ],
+   [
+    "y",
+    "III"
+   ],
+   [
+    "x",
+    "IV"
+   ],
+   [
+    "l",
+    "V"
+   ],
+   [
+    "r",
+    "VI"
+   ],
+   [
+    "select",
+    "Select"
+   ],
+   [
+    "start",
+    "Run"
+   ]
+  ],
+  "regions": {
+   "pal": {
+    "name": "PC Engine"
+   },
+   "japan": {
+    "name": "PC Engine"
+   },
+   "ntsc": {
+    "name": "TurboGrafx-16",
+    "short": "TG-16",
+    "icon": "turbografx"
+   }
+  },
+  "folders": [
+   "pce",
+   "pcengine",
+   "tg16",
+   "turbografx",
+   "turbografx16"
+  ],
+  "other_names": [
+   "TurboGrafx",
+   "PC Engine"
+  ],
+  "badge": [
+   "NEC · 16-BIT",
+   "e0908a"
+  ],
+  "metadata": {
+   "no_intro": "NEC - PC Engine - TurboGrafx 16",
+   "game_db": "pcengine.tsv.gz"
+  }
+ },
+ "gameboy": {
+  "order": 100,
+  "name": "Game Boy / Color",
+  "short": "GB/GBC",
+  "core": "gambatte",
+  "extensions": [
+   "gb",
+   "gbc"
+  ],
+  "aspect": 1.1111111111111112,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "B"
+   ],
+   [
+    "a",
+    "A"
+   ],
+   [
+    "select",
+    "Select"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "gambatte_gbc_color_correction",
+    "Colour correction",
+    [
+     "Default",
+     "Game Boy Color",
+     "Always",
+     "Off"
+    ],
+    [
+     "",
+     "GBC only",
+     "always",
+     "disabled"
+    ],
+    "Approximates the original screen colours.",
+    "Game Boy Color"
+   ]
+  ],
+  "folders": [
+   "gameboy",
+   "gameboycolor",
+   "gb",
+   "gbc"
+  ],
+  "other_names": [
+   "Game Boy"
+  ],
+  "badge": [
+   "NINTENDO · HANDHELD",
+   "b7bfa8"
+  ],
+  "metadata": {
+   "no_intro": "Nintendo - Game Boy",
+   "no_intro_by_extension": {
+    "gbc": "Nintendo - Game Boy Color"
+   },
+   "game_db": "gameboy.tsv.gz"
+  }
+ },
+ "gba": {
+  "order": 110,
+  "name": "Game Boy Advance",
+  "short": "GBA",
+  "core": "mgba",
+  "extensions": [
+   "gba"
+  ],
+  "aspect": 1.5,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "B"
+   ],
+   [
+    "a",
+    "A"
+   ],
+   [
+    "l",
+    "L"
+   ],
+   [
+    "r",
+    "R"
+   ],
+   [
+    "select",
+    "Select"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "mgba_color_correction",
+    "Colour correction",
+    [
+     "Default",
+     "Off",
+     "GBA",
+     "Game Boy Color",
+     "Automatic"
+    ],
+    [
+     "",
+     "OFF",
+     "GBA",
+     "GBC",
+     "Auto"
+    ],
+    "Approximates handheld screen colours.",
+    "Off"
+   ]
+  ],
+  "folders": [
+   "advance",
+   "gameboyadvance",
+   "gba"
+  ],
+  "other_names": [
+   "Game Boy Advance"
+  ],
+  "badge": [
+   "NINTENDO · 32-BIT HANDHELD",
+   "b0a6e8"
+  ],
+  "metadata": {
+   "no_intro": "Nintendo - Game Boy Advance",
+   "game_db": "gba.tsv.gz"
+  }
+ },
+ "nes": {
+  "order": 60,
+  "name": "NES",
+  "core": "nestopia",
+  "extensions": [
+   "nes",
+   "unf",
+   "unif"
+  ],
+  "aspect": 1.3333333333333333,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "B"
+   ],
+   [
+    "a",
+    "A"
+   ],
+   [
+    "y",
+    "Turbo B"
+   ],
+   [
+    "x",
+    "Turbo A"
+   ],
+   [
+    "select",
+    "Select"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "nestopia_nospritelimit",
+    "Remove sprite limit",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Reduces flicker but can cause visual glitches.",
+    "Off"
+   ]
+  ],
+  "regions": {
+   "japan": {
+    "name": "Famicom",
+    "short": "FC",
+    "icon": "famicom"
+   }
+  },
+  "folders": [
+   "famicom",
+   "nes",
+   "nintendoentertainmentsystem"
+  ],
+  "other_names": [
+   "Nintendo Entertainment System"
+  ],
+  "badge": [
+   "NINTENDO · 8-BIT",
+   "dc9b8e"
+  ],
+  "metadata": {
+   "no_intro": "Nintendo - Nintendo Entertainment System",
+   "game_db": "nes.tsv.gz"
+  }
+ }
+}

@@ -8,17 +8,17 @@ Steam Deck deployment and hardware validation follow separately.
 | System | Core | Cartridge extensions (plain, or alone in a ZIP) |
 |---|---|---|
 | SNES | Snes9x | `.sfc`, `.smc`, `.swc`, `.fig` |
-| NES | Nestopia | `.nes`, `.unf`, `.unif` |
+| NES (plugin: `plugins/nes`) | Nestopia | `.nes`, `.unf`, `.unif` |
 | Mega Drive / Genesis | Genesis Plus GX | `.md`, `.gen`, `.smd`, `.bin` |
 | Master System | Genesis Plus GX | `.sms` |
 | Game Gear | Genesis Plus GX | `.gg` |
-| Game Boy / Game Boy Color | Gambatte | `.gb`, `.gbc` |
-| Game Boy Advance | mGBA | `.gba` |
-| PC Engine / TurboGrafx-16 | Beetle PCE Fast | `.pce` |
+| Game Boy / Game Boy Color (plugin: `plugins/gameboy`) | Gambatte | `.gb`, `.gbc` |
+| Game Boy Advance (plugin: `plugins/gba`) | mGBA | `.gba` |
+| PC Engine / TurboGrafx-16 (plugin: `plugins/pcengine`) | Beetle PCE Fast | `.pce` |
 | Sega CD / Mega-CD | Genesis Plus GX | `.cue`, `.bin` with the Sega CD header, or `.chd` in a Sega CD folder |
-| Atari 2600 | Stella | `.a26` |
-| Atari Lynx | Beetle Lynx | `.lynx` |
-| Neo Geo Pocket / Color | Beetle NeoPop | `.ngp`, `.ngpc` |
+| Atari 2600 (plugin: `plugins/atari2600`) | Stella | `.a26` |
+| Atari Lynx (plugin: `plugins/lynx`) | Beetle Lynx | `.lynx` |
+| Neo Geo Pocket / Color (plugin: `plugins/ngp`) | Beetle NeoPop | `.ngp`, `.ngpc` |
 | Vectrex (plugin: `plugins/vectrex`) | vecx | `.vec` |
 | Nintendo 64 | Mupen64Plus-Next (GLideN64) | `.z64`, `.n64`, `.v64` (any byte order), plain or alone in a ZIP |
 | PlayStation | PCSX ReARMed | `.cue`, `.bin`/`.iso` with a PlayStation volume, PS1 `.pbp`, `.m3u` playlists; `.chd` or zipped discs in a PlayStation folder |
