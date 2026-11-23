@@ -15,7 +15,7 @@ const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "
 	"preview", "hardware", "context_first", "options", "bios_any", "bios_optional", "bios_option", "core_data", "folders",
 	"speed", "buttons", "layout", "layout_remove", "layout_add", "presets", "core_options", "loading", "wide_tv", "discs",
 	"bios_folder", "bios_note", "save_folder", "regions", "badge", "metadata",
-	"detect", "identity", "sram", "memory_card", "sampled_hash", "vmu", "other_names"]
+	"detect", "identity", "sram", "memory_card", "sampled_hash", "vmu", "other_names", "order"]
 ## Behaviours the host has, which a console switches on by name. DETECTORS must
 ## match core_registry.gd's DETECTORS and FOLDER_DETECTORS (tests/console_traits.gd checks).
 const DETECTORS := ["gamecube_disc", "wii_disc", "sega_cd_header", "sega_header", "psx_disc", "ps2_disc", "psp_disc",
@@ -152,6 +152,7 @@ static func validate_traits(spec: Dictionary) -> String:
 	if spec.has("bios_folder") and not (spec.bios_folder is String and not str(spec.bios_folder).is_absolute_path() and not ".." in str(spec.bios_folder)): return "“bios_folder” must be a folder inside the system folder"
 	if spec.has("bios_note") and not spec.bios_note is String: return "“bios_note” must be text"
 	if spec.has("other_names") and not is_list_of(spec.other_names, is_text): return "“other_names” must list names"
+	if spec.has("order") and not (spec.order is float or spec.order is int): return "“order” must be a number (its place in the library)"
 	# Only the saves folder: a plugin console cannot write elsewhere.
 	if spec.has("save_folder") and not (spec.save_folder is String and str(spec.save_folder).begins_with("user://saves") and not ".." in str(spec.save_folder)): return "“save_folder” must be inside user://saves"
 	if spec.has("regions") and not (spec.regions is Dictionary and spec.regions.values().all(func(r): return r is Dictionary and r.values().all(is_text))): return "“regions” must map a region to names"

@@ -68,7 +68,7 @@ const N64_OPTIONS := [
 	["mupen64plus-43screensize", "Internal resolution", ["Default", "640×480", "960×720"], ["", "640x480", "960x720"], "Higher resolutions cost more performance and change the CRT appearance.", "Default"],
 ]
 const DEFINITIONS := {
-	"gamecube": {"name":"GameCube", "short":"GC", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
+	"gamecube": {"order":10, "name":"GameCube", "short":"GC", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
 		"options":{"dolphin_efb_scale":"1", "dolphin_cpu_core":"1", "dolphin_dsp_hle":"enabled",
 			"dolphin_main_cpu_thread":"enabled", "dolphin_aspect_ratio":"2", "dolphin_call_back_audio_method":"1",
@@ -84,7 +84,7 @@ const DEFINITIONS := {
 	# The same Dolphin core and defaults. Port 1 is a Wii Remote with a Classic
 	# Controller (RETRO_DEVICE_SUBCLASS(JOYPAD, 4)): its buttons and sticks match a
 	# modern pad. Wii widescreen stays off: the picture is for a 4:3 CRT.
-	"wii": {"name":"Wii", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
+	"wii": {"order":20, "name":"Wii", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
 		"controller":(4 << 8) | 1, "analog":true, "triggers":true, "preview":false, "hardware":true,
 		"options":{"dolphin_efb_scale":"1", "dolphin_cpu_core":"1", "dolphin_dsp_hle":"enabled",
 			"dolphin_main_cpu_thread":"enabled", "dolphin_aspect_ratio":"2", "dolphin_call_back_audio_method":"1",
@@ -99,7 +99,7 @@ const DEFINITIONS := {
 	# staged into its pcsx2/bios folder and chosen with "bios_option". Fast boot
 	# skips the BIOS logo; MTVU runs VU1 on a thread of its own (the Deck has four
 	# cores; the x86 default leaves it off).
-	"ps2": {"name":"PlayStation 2", "short":"PS2", "core":"pcsx2", "extensions":[], "aspect":4.0/3.0,
+	"ps2": {"order":30, "name":"PlayStation 2", "short":"PS2", "core":"pcsx2", "extensions":[], "aspect":4.0/3.0,
 		# LRPS2 takes the plain joypad as a DualShock 2 (pcsx2/PAD/PAD.cpp); any
 		# other device, the PS1 DualShock subclass included, leaves the port empty.
 		"controller":1, "analog":true, "triggers":true, "preview":false, "hardware":true,
@@ -119,7 +119,7 @@ const DEFINITIONS := {
 	# Experimental (CRT_XR_EXPERIMENTAL_PSP): PPSSPP v1.20.4 on OpenGL at the
 	# handheld's 480x272, uncropped, without duplicated frames (so the frame rate
 	# is the game's). Its assets are staged as <system>/PPSSPP.
-	"psp": {"name":"PlayStation Portable", "short":"PSP", "core":"ppsspp", "extensions":["cso"], "aspect":480.0/272.0,
+	"psp": {"order":40, "name":"PlayStation Portable", "short":"PSP", "core":"ppsspp", "extensions":["cso"], "aspect":480.0/272.0,
 		"analog":true, "preview":false, "hardware":true, "context_first":true,
 		"core_data":{"source":"ppsspp/PPSSPP", "target":"PPSSPP", "required":["compat.ini", "ppge_atlas.zim"]},
 		"options":{"ppsspp_backend":"opengl", "ppsspp_internal_resolution":"480x272", "ppsspp_cropto16x9":"disabled",
@@ -130,7 +130,7 @@ const DEFINITIONS := {
 		"detect":["psp_disc", "psp_eboot", "chd_folder"], "identity":"psp_serial",
 		"badge":["SONY · HANDHELD", "b4b8c4"],
 		"metadata":{"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}},
-	"snes": {"name":"SNES", "core":"snes9x", "extensions":["sfc","smc","swc","fig"], "aspect":4.0/3.0,
+	"snes": {"order":50, "name":"SNES", "core":"snes9x", "extensions":["sfc","smc","swc","fig"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["y", "Y"], ["x", "X"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":SNES_OPTIONS,
 		"save_folder":"user://saves",
 		"regions":{"ntsc": {"icon": "snes_ntsc"}, "japan": {"name": "Super Famicom", "short": "SFC"}},
@@ -139,14 +139,14 @@ const DEFINITIONS := {
 		"other_names":["Super Nintendo", "Super NES"],
 		"badge":["NINTENDO · 16-BIT", "ba9fdb"],
 		"metadata":{"no_intro": "Nintendo - Super Nintendo Entertainment System", "game_db": "snes.tsv.gz"}},
-	"nes": {"name":"NES", "core":"nestopia", "extensions":["nes","unf","unif"], "aspect":4.0/3.0,
+	"nes": {"order":60, "name":"NES", "core":"nestopia", "extensions":["nes","unf","unif"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["y", "Turbo B"], ["x", "Turbo A"], ["select", "Select"], ["start", "Start"]], "core_options":NES_OPTIONS,
 		"regions":{"japan": {"name": "Famicom", "short": "FC", "icon": "famicom"}},
 		"folders":["famicom", "nes", "nintendoentertainmentsystem"],
 		"other_names":["Nintendo Entertainment System"],
 		"badge":["NINTENDO · 8-BIT", "dc9b8e"],
 		"metadata":{"no_intro": "Nintendo - Nintendo Entertainment System", "game_db": "nes.tsv.gz"}},
-	"megadrive": {"name":"Mega Drive", "short":"MD", "core":"genesis_plus_gx", "extensions":["md","gen","smd"], "aspect":4.0/3.0,
+	"megadrive": {"order":70, "name":"Mega Drive", "short":"MD", "core":"genesis_plus_gx", "extensions":["md","gen","smd"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
 		"regions":{"pal": {"icon": "megadrive_eu"}, "japan": {"icon": "megadrive_eu"}, "ntsc": {"name": "Genesis", "short": "GEN", "icon": "megadrive"}},
 		"folders":["gen", "genesis", "md", "megadrive", "segagenesis", "segamegadrive"],
@@ -154,7 +154,7 @@ const DEFINITIONS := {
 		"other_names":["Mega Drive", "Genesis"],
 		"badge":["SEGA · 16-BIT", "8ebfdc"],
 		"metadata":{"no_intro": "Sega - Mega Drive - Genesis", "game_db": "megadrive.tsv.gz"}},
-	"mastersystem": {"name":"Master System", "short":"SMS", "core":"genesis_plus_gx", "extensions":["sms"], "aspect":4.0/3.0,
+	"mastersystem": {"order":80, "name":"Master System", "short":"SMS", "core":"genesis_plus_gx", "extensions":["sms"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Pause"]], "core_options":MEGADRIVE_OPTIONS,
 		"regions":{"japan": {"name": "Mark III", "short": "Mark III", "icon": "mastersystem_jp"}},
 		"folders":["mastersystem", "segamastersystem", "sms"],
@@ -162,32 +162,32 @@ const DEFINITIONS := {
 		"other_names":["Master System"],
 		"badge":["SEGA · 8-BIT", "9ac4ab"],
 		"metadata":{"no_intro": "Sega - Master System - Mark III", "game_db": "mastersystem.tsv.gz"}},
-	"gamegear": {"name":"Game Gear", "short":"GG", "core":"genesis_plus_gx", "extensions":["gg"], "aspect":10.0/9.0,
+	"gamegear": {"order":90, "name":"Game Gear", "short":"GG", "core":"genesis_plus_gx", "extensions":["gg"], "aspect":10.0/9.0,
 		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
 		"folders":["gamegear", "gg", "segagamegear"],
 		"sram":"keep_tail",
 		"other_names":["Game Gear"],
 		"badge":["SEGA · HANDHELD", "d4bb7d"],
 		"metadata":{"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}},
-	"gameboy": {"name":"Game Boy / Color", "short":"GB/GBC", "core":"gambatte", "extensions":["gb","gbc"], "aspect":10.0/9.0,
+	"gameboy": {"order":100, "name":"Game Boy / Color", "short":"GB/GBC", "core":"gambatte", "extensions":["gb","gbc"], "aspect":10.0/9.0,
 		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["select", "Select"], ["start", "Start"]], "core_options":GAMEBOY_OPTIONS,
 		"folders":["gameboy", "gameboycolor", "gb", "gbc"],
 		"other_names":["Game Boy"],
 		"badge":["NINTENDO · HANDHELD", "b7bfa8"],
 		"metadata":{"no_intro": "Nintendo - Game Boy", "no_intro_by_extension": {"gbc": "Nintendo - Game Boy Color"}, "game_db": "gameboy.tsv.gz"}},
-	"gba": {"name":"Game Boy Advance", "short":"GBA", "core":"mgba", "extensions":["gba"], "aspect":240.0/160.0,
+	"gba": {"order":110, "name":"Game Boy Advance", "short":"GBA", "core":"mgba", "extensions":["gba"], "aspect":240.0/160.0,
 		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":GBA_OPTIONS,
 		"folders":["advance", "gameboyadvance", "gba"],
 		"other_names":["Game Boy Advance"],
 		"badge":["NINTENDO · 32-BIT HANDHELD", "b0a6e8"],
 		"metadata":{"no_intro": "Nintendo - Game Boy Advance", "game_db": "gba.tsv.gz"}},
-	"pcengine": {"name":"PC Engine / TurboGrafx-16", "short":"PC Engine", "core":"mednafen_pce_fast", "extensions":["pce"], "aspect":4.0/3.0,
+	"pcengine": {"order":120, "name":"PC Engine / TurboGrafx-16", "short":"PC Engine", "core":"mednafen_pce_fast", "extensions":["pce"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["b", "II"], ["a", "I"], ["y", "III"], ["x", "IV"], ["l", "V"], ["r", "VI"], ["select", "Select"], ["start", "Run"]], "regions":{"pal": {"name": "PC Engine"}, "japan": {"name": "PC Engine"}, "ntsc": {"name": "TurboGrafx-16", "short": "TG-16", "icon": "turbografx"}},
 		"folders":["pce", "pcengine", "tg16", "turbografx", "turbografx16"],
 		"other_names":["TurboGrafx", "PC Engine"],
 		"badge":["NEC · 16-BIT", "e0908a"],
 		"metadata":{"no_intro": "NEC - PC Engine - TurboGrafx 16", "game_db": "pcengine.tsv.gz"}},
-	"segacd": {"name":"Sega CD / Mega-CD", "short":"Sega CD", "core":"genesis_plus_gx", "extensions":[], "aspect":4.0/3.0,
+	"segacd": {"order":130, "name":"Sega CD / Mega-CD", "short":"Sega CD", "core":"genesis_plus_gx", "extensions":[], "aspect":4.0/3.0,
 		"bios_any":["bios_CD_U.bin","bios_CD_E.bin","bios_CD_J.bin"],
 		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
 		"loading":{"card": true},
@@ -199,17 +199,17 @@ const DEFINITIONS := {
 		"other_names":["Sega CD", "Mega-CD"],
 		"badge":["SEGA · CD ADD-ON", "7fb6dd"],
 		"metadata":{"no_intro": "Sega - Mega-CD - Sega CD"}},
-	"atari2600": {"name":"Atari 2600", "short":"2600", "core":"stella", "extensions":["a26"], "aspect":4.0/3.0,
+	"atari2600": {"order":140, "name":"Atari 2600", "short":"2600", "core":"stella", "extensions":["a26"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["b", "Fire"], ["select", "Select"], ["start", "Reset"]], "folders":["2600", "atari", "atari2600", "atarivcs", "vcs"],
 		"badge":["ATARI · 8-BIT", "e0a75f"],
 		"metadata":{"no_intro": "Atari - 2600", "game_db": "atari2600.tsv.gz"}},
-	"atarilynx": {"name":"Atari Lynx", "short":"Lynx", "core":"mednafen_lynx", "extensions":["lynx"], "aspect":160.0/102.0,
+	"atarilynx": {"order":150, "name":"Atari Lynx", "short":"Lynx", "core":"mednafen_lynx", "extensions":["lynx"], "aspect":160.0/102.0,
 		"bios_any":["lynxboot.img"],
 		"speed":true, "buttons":[["b", "A"], ["a", "B"], ["l", "Option 1"], ["r", "Option 2"], ["start", "Pause"]], "bios_note":"",
 		"folders":["atarilynx", "lynx"],
 		"badge":["ATARI · HANDHELD", "cf8560"],
 		"metadata":{"no_intro": "Atari - Lynx", "game_db": "atarilynx.tsv.gz"}},
-	"ngpc": {"name":"Neo Geo Pocket / Color", "short":"NGPC", "core":"mednafen_ngp", "extensions":["ngp","ngpc","ngc"], "aspect":16.0/15.0,
+	"ngpc": {"order":160, "name":"Neo Geo Pocket / Color", "short":"NGPC", "core":"mednafen_ngp", "extensions":["ngp","ngpc","ngc"], "aspect":16.0/15.0,
 		"speed":true, "buttons":[["b", "A"], ["a", "B"], ["start", "Option"]], "core_options":NGPC_OPTIONS,
 		"folders":["neogeopocket", "neogeopocketcolor", "neopocketcolor", "ngp", "ngpc"],
 		"badge":["SNK · HANDHELD", "c4a8d8"],
@@ -218,7 +218,7 @@ const DEFINITIONS := {
 	# A DualShock (RETRO_DEVICE_SUBCLASS(ANALOG, 1)) stays digital until a game asks
 	# for analog, so pad-only games behave as with the original controller. The core
 	# has a built-in BIOS replacement; a real BIOS improves compatibility.
-	"psx": {"name":"PlayStation", "short":"PS1", "core":"pcsx_rearmed", "extensions":[], "aspect":4.0/3.0,
+	"psx": {"order":180, "name":"PlayStation", "short":"PS1", "core":"pcsx_rearmed", "extensions":[], "aspect":4.0/3.0,
 		"controller":(2 << 8) | 5, "analog":true, "triggers":true, "preview":false,
 		"bios_optional":["scph5501.bin","scph5500.bin","scph5502.bin","scph1001.bin","scph7001.bin","scph101.bin","psxonpsp660.bin","ps1_rom.bin"],
 		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L1"], ["r", "R1"], ["l2", "L2"], ["r2", "R2"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]], "core_options":PSX_OPTIONS, "loading":{"card": true},
@@ -231,7 +231,7 @@ const DEFINITIONS := {
 		"other_names":["PlayStation"],
 		"badge":["SONY · 32-BIT CD", "a9b6cf"],
 		"metadata":{"no_intro": "Sony - PlayStation"}},
-	"dreamcast": {"name":"Dreamcast", "short":"DC", "core":"flycast", "extensions":["gdi","cdi"], "aspect":4.0/3.0,
+	"dreamcast": {"order":190, "name":"Dreamcast", "short":"DC", "core":"flycast", "extensions":["gdi","cdi"], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
 		"bios_optional":["dc_boot.bin"],
 		"options":{"reicast_internal_resolution":"640x480", "reicast_alpha_sorting":"per-triangle (normal)",
@@ -250,7 +250,7 @@ const DEFINITIONS := {
 	# (alt-map) give every N64 button its own input, so controller layouts decide
 	# the mapping; without it R2 is a C-button modifier and digital C is ignored.
 	# The core reads all three byte orders (.z64, .v64, .n64).
-	"n64": {"name":"Nintendo 64", "short":"N64", "core":"mupen64plus_next", "extensions":["z64","n64","v64"], "aspect":4.0/3.0,
+	"n64": {"order":200, "name":"Nintendo 64", "short":"N64", "core":"mupen64plus_next", "extensions":["z64","n64","v64"], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
 		"options":{"mupen64plus-rdp-plugin":"gliden64", "mupen64plus-43screensize":"320x240", "mupen64plus-aspect":"4:3",
 			"mupen64plus-astick-deadzone":"0", "mupen64plus-cpucore":"dynamic_recompiler", "mupen64plus-alt-map":"True"},
@@ -296,11 +296,24 @@ static func apply_region(id: String) -> void:
 		for key in regional: spec[key] = regional[key]
 
 static func available_systems() -> Dictionary:
-	BASE = merged_definitions()
+	BASE = in_order(merged_definitions())
 	var systems := BASE.duplicate(true)
 	for console in Folders.EXPERIMENTAL:
 		if not Folders.experimental_enabled(console): systems.erase(console)
 	return systems
+
+## Consoles in library order ("order"; built-in and plugin consoles alike), so
+## moving a console into a plugin does not move it in the library.
+static func in_order(systems: Dictionary) -> Dictionary:
+	var ids: Array = systems.keys()
+	var position := {}
+	for index in ids.size(): position[ids[index]] = index
+	ids.sort_custom(func(a, b):
+		var first := float(systems[a].get("order", 1000)); var second := float(systems[b].get("order", 1000))
+		return first < second if first != second else position[a] < position[b])
+	var result := {}
+	for id in ids: result[id] = systems[id]
+	return result
 
 ## Reads emulator plugins again and updates SYSTEMS in place, so everything
 ## holding it sees the change; `roots` replaces the folders read (null keeps them).

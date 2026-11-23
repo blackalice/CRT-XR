@@ -7,7 +7,7 @@
 	"capabilities": ["emulator"],
 	"systems": {
 		"vectrex": {
-			"name": "Vectrex", "core": "vecx", "extensions": ["vec"], "aspect": 1.3333333333333333,
+			"name": "Vectrex", "core": "vecx", "extensions": ["vec"], "aspect": 1.3333333333333333, "order": 170,
 			"speed": true,
 			"buttons": [["a", "1"], ["b", "2"], ["x", "3"], ["y", "4"]],
 			"badge": ["GCE · VECTOR", "8fc4c9"],

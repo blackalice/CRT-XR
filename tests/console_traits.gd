@@ -246,6 +246,7 @@ func run() -> void:
 		same(system, "playlists", "m3u" in spec.get("detect", []), system in ["psx", "dreamcast", "gamecube", "wii", "ps2"])
 		same(system, "zipped discs", "zip_disc" in spec.get("detect", []), system == "psx")
 	check(Registry.identify("C:/roms/psx/Game.chd") == "psx" and Registry.identify("C:/roms/segacd/Game.chd") == "segacd", "CHDs are identified by their folder")
+	check(Registry.BASE.keys() == ["gamecube", "wii", "ps2", "psp", "snes", "nes", "megadrive", "mastersystem", "gamegear", "gameboy", "gba", "pcengine", "segacd", "atari2600", "atarilynx", "ngpc", "vectrex", "psx", "dreamcast", "n64"], "The library lists consoles in their usual order, Vectrex back between Neo Geo Pocket and PlayStation: %s" % [Registry.BASE.keys()])
 	var other_names := {"snes": ["Super Nintendo", "Super NES"], "nes": ["Nintendo Entertainment System"], "megadrive": ["Mega Drive", "Genesis"], "psx": ["PlayStation"], "n64": ["Nintendo 64"], "gameboy": ["Game Boy"], "gba": ["Game Boy Advance"], "pcengine": ["TurboGrafx", "PC Engine"], "mastersystem": ["Master System"], "gamegear": ["Game Gear"], "segacd": ["Sega CD", "Mega-CD"]}
 	for system in systems:
 		same(system, "other names", Registry.BASE[system].get("other_names", []), other_names.get(system, []))
