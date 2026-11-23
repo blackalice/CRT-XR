@@ -42,9 +42,6 @@ const MEGADRIVE_OPTIONS := [
 	["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
 	["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"],
 ]
-const GBA_OPTIONS := [
-	["mgba_color_correction", "Colour correction", ["Default", "Off", "GBA", "Game Boy Color", "Automatic"], ["", "OFF", "GBA", "GBC", "Auto"], "Approximates handheld screen colours.", "Off"],
-]
 const PSX_OPTIONS := [
 	["pcsx_rearmed_dithering", "Dithering", ["Default", "Off", "On", "Force"], ["", "disabled", "enabled", "force"], "Controls the PlayStation colour dithering pattern.", "On"],
 ]
@@ -163,12 +160,6 @@ const DEFINITIONS := {
 		"other_names":["Game Gear"],
 		"badge":["SEGA · HANDHELD", "d4bb7d"],
 		"metadata":{"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}},
-	"gba": {"order":110, "name":"Game Boy Advance", "short":"GBA", "core":"mgba", "extensions":["gba"], "aspect":240.0/160.0,
-		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":GBA_OPTIONS,
-		"folders":["advance", "gameboyadvance", "gba"],
-		"other_names":["Game Boy Advance"],
-		"badge":["NINTENDO · 32-BIT HANDHELD", "b0a6e8"],
-		"metadata":{"no_intro": "Nintendo - Game Boy Advance", "game_db": "gba.tsv.gz"}},
 	"segacd": {"order":130, "name":"Sega CD / Mega-CD", "short":"Sega CD", "core":"genesis_plus_gx", "extensions":[], "aspect":4.0/3.0,
 		"bios_any":["bios_CD_U.bin","bios_CD_E.bin","bios_CD_J.bin"],
 		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,

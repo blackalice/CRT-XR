@@ -1,0 +1,30 @@
+{
+	"id": "gba",
+	"name": "Game Boy Advance",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Game Boy Advance games, with the mGBA core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"gba": {
+			"name": "Game Boy Advance",
+			"short": "GBA",
+			"core": "mgba",
+			"extensions": ["gba"],
+			"aspect": 1.5,
+			"order": 110,
+			"speed": true,
+			"buttons": [["b", "B"], ["a", "A"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]],
+			"core_options": [
+				["mgba_color_correction", "Colour correction", ["Default", "Off", "GBA", "Game Boy Color", "Automatic"], ["", "OFF", "GBA", "GBC", "Auto"], "Approximates handheld screen colours.", "Off"]
+			],
+			"folders": ["advance", "gameboyadvance", "gba"],
+			"badge": ["NINTENDO · 32-BIT HANDHELD", "b0a6e8"],
+			"other_names": ["Game Boy Advance"],
+			"metadata": {"no_intro": "Nintendo - Game Boy Advance", "game_db": "gba.tsv.gz"}
+		}
+	},
+	"cores": {
+		"mgba": {"windows": "mgba_libretro.dll", "linuxbsd": "mgba_libretro.so", "licenses": ["mGBA-LICENSE.txt"]}
+	}
+}
