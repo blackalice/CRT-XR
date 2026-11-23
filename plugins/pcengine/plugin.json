@@ -1,0 +1,28 @@
+{
+	"id": "pcengine",
+	"name": "PC Engine",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "PC Engine and TurboGrafx-16 games, with the Beetle PCE Fast core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"pcengine": {
+			"name": "PC Engine / TurboGrafx-16",
+			"short": "PC Engine",
+			"core": "mednafen_pce_fast",
+			"extensions": ["pce"],
+			"aspect": 1.3333333333333333,
+			"order": 120,
+			"speed": true,
+			"buttons": [["b", "II"], ["a", "I"], ["y", "III"], ["x", "IV"], ["l", "V"], ["r", "VI"], ["select", "Select"], ["start", "Run"]],
+			"regions": {"pal": {"name": "PC Engine"}, "japan": {"name": "PC Engine"}, "ntsc": {"name": "TurboGrafx-16", "short": "TG-16", "icon": "turbografx"}},
+			"folders": ["pce", "pcengine", "tg16", "turbografx", "turbografx16"],
+			"badge": ["NEC · 16-BIT", "e0908a"],
+			"other_names": ["TurboGrafx", "PC Engine"],
+			"metadata": {"no_intro": "NEC - PC Engine - TurboGrafx 16", "game_db": "pcengine.tsv.gz"}
+		}
+	},
+	"cores": {
+		"mednafen_pce_fast": {"windows": "mednafen_pce_fast_libretro.dll", "linuxbsd": "mednafen_pce_fast_libretro.so", "licenses": ["Beetle-PCE-FAST-LICENSE.txt"]}
+	}
+}
