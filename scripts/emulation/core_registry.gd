@@ -196,12 +196,6 @@ const DEFINITIONS := {
 		"other_names":["Sega CD", "Mega-CD"],
 		"badge":["SEGA · CD ADD-ON", "7fb6dd"],
 		"metadata":{"no_intro": "Sega - Mega-CD - Sega CD"}},
-	"atarilynx": {"order":150, "name":"Atari Lynx", "short":"Lynx", "core":"mednafen_lynx", "extensions":["lynx"], "aspect":160.0/102.0,
-		"bios_any":["lynxboot.img"],
-		"speed":true, "buttons":[["b", "A"], ["a", "B"], ["l", "Option 1"], ["r", "Option 2"], ["start", "Pause"]], "bios_note":"",
-		"folders":["atarilynx", "lynx"],
-		"badge":["ATARI · HANDHELD", "cf8560"],
-		"metadata":{"no_intro": "Atari - Lynx", "game_db": "atarilynx.tsv.gz"}},
 	# Vectrex is an emulator plugin: plugins/vectrex.
 	# A DualShock (RETRO_DEVICE_SUBCLASS(ANALOG, 1)) stays digital until a game asks
 	# for analog, so pad-only games behave as with the original controller. The core
