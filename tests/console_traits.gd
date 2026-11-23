@@ -246,6 +246,9 @@ func run() -> void:
 		same(system, "playlists", "m3u" in spec.get("detect", []), system in ["psx", "dreamcast", "gamecube", "wii", "ps2"])
 		same(system, "zipped discs", "zip_disc" in spec.get("detect", []), system == "psx")
 	check(Registry.identify("C:/roms/psx/Game.chd") == "psx" and Registry.identify("C:/roms/segacd/Game.chd") == "segacd", "CHDs are identified by their folder")
+	var other_names := {"snes": ["Super Nintendo", "Super NES"], "nes": ["Nintendo Entertainment System"], "megadrive": ["Mega Drive", "Genesis"], "psx": ["PlayStation"], "n64": ["Nintendo 64"], "gameboy": ["Game Boy"], "gba": ["Game Boy Advance"], "pcengine": ["TurboGrafx", "PC Engine"], "mastersystem": ["Master System"], "gamegear": ["Game Gear"], "segacd": ["Sega CD", "Mega-CD"]}
+	for system in systems:
+		same(system, "other names", Registry.BASE[system].get("other_names", []), other_names.get(system, []))
 	# A console that stops listing a check stops being found by it, and nothing else takes its place.
 	var psx: Dictionary = Registry.SYSTEMS.psx
 	var kept: Array = psx.detect.duplicate()

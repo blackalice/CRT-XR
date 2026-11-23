@@ -597,9 +597,8 @@ func console_words(path: String) -> Array:
 	if system.is_empty(): system = RomIndex.Folders.system(path.get_base_dir().get_file())
 	var spec: Dictionary = menu.library.Registry.SYSTEMS.get(system, {})
 	var words: Array = [str(spec.get("name", "")), str(spec.get("short", ""))]
-	words.append_array({"snes": ["Super Nintendo", "Super NES"], "nes": ["Nintendo Entertainment System"], "megadrive": ["Mega Drive", "Genesis"],
-		"psx": ["PlayStation"], "n64": ["Nintendo 64"], "gameboy": ["Game Boy"], "gba": ["Game Boy Advance"], "pcengine": ["TurboGrafx", "PC Engine"],
-		"mastersystem": ["Master System"], "gamegear": ["Game Gear"], "segacd": ["Sega CD", "Mega-CD"]}.get(system, []))
+	# And the other names it went by ("other_names").
+	words.append_array(spec.get("other_names", []))
 	return words.filter(func(word): return not str(word).is_empty())
 
 func look_up_info() -> void:

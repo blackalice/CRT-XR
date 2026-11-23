@@ -64,7 +64,7 @@ core library to load.
   Behaviours the host has, by name: `detect` (content checks, below),
   `identity` (`sha1`, `sha1_skip_copier_header`, `nintendo_id`, `ps2_serial`,
   `psp_serial`), `metadata.names` (`game_db`, `gametdb`, `redump_csv`), `sram`
-  (`keep_tail`), `memory_card` (`per_game`), `sampled_hash`, `vmu`. A console
+  (`keep_tail`), `memory_card` (`per_game`), `sampled_hash`, `vmu`, `other_names` (for finding its articles). A console
   with `detect` may have no `extensions`.
   Unknown keys and wrong shapes are a diagnostic, so typos are caught.
 - **Cores** map a core name to a file per platform (`windows`, `linuxbsd`),
