@@ -1,0 +1,30 @@
+{
+	"id": "nes",
+	"name": "NES",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "NES and Famicom games, with the Nestopia core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"nes": {
+			"name": "NES",
+			"core": "nestopia",
+			"extensions": ["nes", "unf", "unif"],
+			"aspect": 1.3333333333333333,
+			"order": 60,
+			"speed": true,
+			"buttons": [["b", "B"], ["a", "A"], ["y", "Turbo B"], ["x", "Turbo A"], ["select", "Select"], ["start", "Start"]],
+			"core_options": [
+				["nestopia_nospritelimit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Reduces flicker but can cause visual glitches.", "Off"]
+			],
+			"regions": {"japan": {"name": "Famicom", "short": "FC", "icon": "famicom"}},
+			"folders": ["famicom", "nes", "nintendoentertainmentsystem"],
+			"badge": ["NINTENDO · 8-BIT", "dc9b8e"],
+			"other_names": ["Nintendo Entertainment System"],
+			"metadata": {"no_intro": "Nintendo - Nintendo Entertainment System", "game_db": "nes.tsv.gz"}
+		}
+	},
+	"cores": {
+		"nestopia": {"windows": "nestopia_libretro.dll", "linuxbsd": "nestopia_libretro.so", "licenses": ["Nestopia-LICENSE.txt"]}
+	}
+}
