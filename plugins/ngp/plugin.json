@@ -1,0 +1,29 @@
+{
+	"id": "ngp",
+	"name": "Neo Geo Pocket",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Neo Geo Pocket and Pocket Color games, with the Beetle NeoPop core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"ngpc": {
+			"name": "Neo Geo Pocket / Color",
+			"short": "NGPC",
+			"core": "mednafen_ngp",
+			"extensions": ["ngp", "ngpc", "ngc"],
+			"aspect": 1.0666666666666667,
+			"order": 160,
+			"speed": true,
+			"buttons": [["b", "A"], ["a", "B"], ["start", "Option"]],
+			"core_options": [
+				["ngp_language", "Language", ["Default", "English", "Japanese"], ["", "english", "japanese"], "Selects the console language.", "English"]
+			],
+			"folders": ["neogeopocket", "neogeopocketcolor", "neopocketcolor", "ngp", "ngpc"],
+			"badge": ["SNK · HANDHELD", "c4a8d8"],
+			"metadata": {"no_intro": "SNK - Neo Geo Pocket Color", "no_intro_by_extension": {"ngp": "SNK - Neo Geo Pocket"}, "game_db": "ngpc.tsv.gz"}
+		}
+	},
+	"cores": {
+		"mednafen_ngp": {"windows": "mednafen_ngp_libretro.dll", "linuxbsd": "mednafen_ngp_libretro.so", "licenses": ["Beetle-NGP-LICENSE.txt"]}
+	}
+}

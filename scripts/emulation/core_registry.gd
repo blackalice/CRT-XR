@@ -48,9 +48,6 @@ const GAMEBOY_OPTIONS := [
 const GBA_OPTIONS := [
 	["mgba_color_correction", "Colour correction", ["Default", "Off", "GBA", "Game Boy Color", "Automatic"], ["", "OFF", "GBA", "GBC", "Auto"], "Approximates handheld screen colours.", "Off"],
 ]
-const NGPC_OPTIONS := [
-	["ngp_language", "Language", ["Default", "English", "Japanese"], ["", "english", "japanese"], "Selects the console language.", "English"],
-]
 const PSX_OPTIONS := [
 	["pcsx_rearmed_dithering", "Dithering", ["Default", "Off", "On", "Force"], ["", "disabled", "enabled", "force"], "Controls the PlayStation colour dithering pattern.", "On"],
 ]
@@ -205,11 +202,6 @@ const DEFINITIONS := {
 		"folders":["atarilynx", "lynx"],
 		"badge":["ATARI · HANDHELD", "cf8560"],
 		"metadata":{"no_intro": "Atari - Lynx", "game_db": "atarilynx.tsv.gz"}},
-	"ngpc": {"order":160, "name":"Neo Geo Pocket / Color", "short":"NGPC", "core":"mednafen_ngp", "extensions":["ngp","ngpc","ngc"], "aspect":16.0/15.0,
-		"speed":true, "buttons":[["b", "A"], ["a", "B"], ["start", "Option"]], "core_options":NGPC_OPTIONS,
-		"folders":["neogeopocket", "neogeopocketcolor", "neopocketcolor", "ngp", "ngpc"],
-		"badge":["SNK · HANDHELD", "c4a8d8"],
-		"metadata":{"no_intro": "SNK - Neo Geo Pocket Color", "no_intro_by_extension": {"ngp": "SNK - Neo Geo Pocket"}, "game_db": "ngpc.tsv.gz"}},
 	# Vectrex is an emulator plugin: plugins/vectrex.
 	# A DualShock (RETRO_DEVICE_SUBCLASS(ANALOG, 1)) stays digital until a game asks
 	# for analog, so pad-only games behave as with the original controller. The core
