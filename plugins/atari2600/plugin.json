@@ -1,0 +1,26 @@
+{
+	"id": "atari2600",
+	"name": "Atari 2600",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Atari 2600 games, with the Stella core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"atari2600": {
+			"name": "Atari 2600",
+			"short": "2600",
+			"core": "stella",
+			"extensions": ["a26"],
+			"aspect": 1.3333333333333333,
+			"order": 140,
+			"speed": true,
+			"buttons": [["b", "Fire"], ["select", "Select"], ["start", "Reset"]],
+			"folders": ["2600", "atari", "atari2600", "atarivcs", "vcs"],
+			"badge": ["ATARI · 8-BIT", "e0a75f"],
+			"metadata": {"no_intro": "Atari - 2600", "game_db": "atari2600.tsv.gz"}
+		}
+	},
+	"cores": {
+		"stella": {"windows": "stella_libretro.dll", "linuxbsd": "stella_libretro.so", "licenses": ["Stella-LICENSE.txt"]}
+	}
+}
