@@ -42,9 +42,6 @@ const MEGADRIVE_OPTIONS := [
 	["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
 	["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"],
 ]
-const GAMEBOY_OPTIONS := [
-	["gambatte_gbc_color_correction", "Colour correction", ["Default", "Game Boy Color", "Always", "Off"], ["", "GBC only", "always", "disabled"], "Approximates the original screen colours.", "Game Boy Color"],
-]
 const GBA_OPTIONS := [
 	["mgba_color_correction", "Colour correction", ["Default", "Off", "GBA", "Game Boy Color", "Automatic"], ["", "OFF", "GBA", "GBC", "Auto"], "Approximates handheld screen colours.", "Off"],
 ]
@@ -166,12 +163,6 @@ const DEFINITIONS := {
 		"other_names":["Game Gear"],
 		"badge":["SEGA · HANDHELD", "d4bb7d"],
 		"metadata":{"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}},
-	"gameboy": {"order":100, "name":"Game Boy / Color", "short":"GB/GBC", "core":"gambatte", "extensions":["gb","gbc"], "aspect":10.0/9.0,
-		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["select", "Select"], ["start", "Start"]], "core_options":GAMEBOY_OPTIONS,
-		"folders":["gameboy", "gameboycolor", "gb", "gbc"],
-		"other_names":["Game Boy"],
-		"badge":["NINTENDO · HANDHELD", "b7bfa8"],
-		"metadata":{"no_intro": "Nintendo - Game Boy", "no_intro_by_extension": {"gbc": "Nintendo - Game Boy Color"}, "game_db": "gameboy.tsv.gz"}},
 	"gba": {"order":110, "name":"Game Boy Advance", "short":"GBA", "core":"mgba", "extensions":["gba"], "aspect":240.0/160.0,
 		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":GBA_OPTIONS,
 		"folders":["advance", "gameboyadvance", "gba"],

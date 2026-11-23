@@ -1,0 +1,30 @@
+{
+	"id": "gameboy",
+	"name": "Game Boy",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Game Boy and Game Boy Color games, with the Gambatte core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"gameboy": {
+			"name": "Game Boy / Color",
+			"short": "GB/GBC",
+			"core": "gambatte",
+			"extensions": ["gb", "gbc"],
+			"aspect": 1.1111111111111112,
+			"order": 100,
+			"speed": true,
+			"buttons": [["b", "B"], ["a", "A"], ["select", "Select"], ["start", "Start"]],
+			"core_options": [
+				["gambatte_gbc_color_correction", "Colour correction", ["Default", "Game Boy Color", "Always", "Off"], ["", "GBC only", "always", "disabled"], "Approximates the original screen colours.", "Game Boy Color"]
+			],
+			"folders": ["gameboy", "gameboycolor", "gb", "gbc"],
+			"badge": ["NINTENDO · HANDHELD", "b7bfa8"],
+			"other_names": ["Game Boy"],
+			"metadata": {"no_intro": "Nintendo - Game Boy", "no_intro_by_extension": {"gbc": "Nintendo - Game Boy Color"}, "game_db": "gameboy.tsv.gz"}
+		}
+	},
+	"cores": {
+		"gambatte": {"windows": "gambatte_libretro.dll", "linuxbsd": "gambatte_libretro.so", "licenses": ["Gambatte-LICENSE.txt"]}
+	}
+}
