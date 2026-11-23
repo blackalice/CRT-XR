@@ -397,7 +397,7 @@ func _load_rom(path: String, background: bool) -> bool:
 		var ram := FileAccess.get_file_as_bytes(sram_path)
 		# Genesis Plus GX writes only the modified prefix but requests its full
 		# 64 KiB capacity when loading. Retain the core's erased tail bytes.
-		if Registry.SYSTEMS[system_id].core == "genesis_plus_gx" and not ram.is_empty():
+		if Registry.SYSTEMS[system_id].get("sram", "") == "keep_tail" and not ram.is_empty():
 			var initial: PackedByteArray = core.save_ram()
 			if ram.size()<initial.size():
 				for i in range(ram.size()): initial[i]=ram[i]
@@ -667,7 +667,7 @@ func process_async(delta: float) -> void:
 						player.stream_paused = false
 						async_audio_priming = false
 						accumulator = 0.0
-				if system_id == "dreamcast": vmu_pixels = core.vmu_lcd(0)
+				if has_vmu(): vmu_pixels = core.vmu_lcd(0)
 				if profile_frames: steps = core.info().async_steps
 				var present_start := Time.get_ticks_usec()
 				if core.video_changed(): update_texture(true)
@@ -748,7 +748,7 @@ func process_stream(delta: float) -> void:
 		fps = float(info.fps)
 		update_texture(true, {"bytes": bytes, "width": info.width, "height": info.height})
 	var present_us := Time.get_ticks_usec() - present_start
-	if system_id == "dreamcast": vmu_pixels = core.stream_vmu_lcd()
+	if has_vmu(): vmu_pixels = core.stream_vmu_lcd()
 	# Battery RAM is read between frames, never during one.
 	if sram_timer >= 10.0 and not stream_sram_pending:
 		stream_sram_pending = true
@@ -760,7 +760,7 @@ func process_stream(delta: float) -> void:
 		flush_sram()
 	if not async_pending and not stream_sram_pending:
 		async_pending = core.start_stream(stream_reserve, async_readback)
-		if system_id == "dreamcast": core.stream_vmu(true)
+		if has_vmu(): core.stream_vmu(true)
 		auto_saved = false
 	if profile_frames:
 		frame_profiled.emit({"mode": "stream", "clock": "audio" if playback != null else "wall", "priming": async_audio_priming, "audio_recoveries": async_audio_recoveries, "fps": fps, "audio_skips": playback.get_skips() if playback != null else 0, "audio_queued": async_audio_capacity - playback.get_frames_available() if playback != null else 0, "pending": async_pending, "pending_audio": info.pending_audio, "shown": not bytes.is_empty(), "dropped": info.dropped, "at_us": started, "delta_us": int(delta * 1000000.0),
@@ -983,11 +983,15 @@ func flush_sram() -> void:
 	if ram.is_empty() or ram == sram_written: return
 	if write_bytes_atomic(battery_path(), ram): sram_written = ram
 
+## Whether the loaded console has a memory-unit screen ("vmu": the Dreamcast's VMU).
+func has_vmu() -> bool:
+	return bool(Registry.SYSTEMS.get(system_id, {}).get("vmu", false))
+
 ## The battery save (or memory card) of the loaded game. A PlayStation memory card
 ## belongs to the game rather than one disc: discs sold as separate files
 ## ("Game (Disc 2).zip") share it, so a save made on disc 1 loads on disc 2.
 func battery_path() -> String:
-	if system_id == "psx": return save_directory.path_join("card-" + memory_card_name(rom_path) + ".srm")
+	if Registry.SYSTEMS.get(system_id, {}).get("memory_card", "") == "per_game": return save_directory.path_join("card-" + memory_card_name(rom_path) + ".srm")
 	return save_directory.path_join(rom_hash + ".srm")
 
 ## The game's name without its disc number or extension, as a file name.

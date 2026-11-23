@@ -17,8 +17,21 @@ const CACHE_VERSION := 2
 const HASH_LIMIT := 96 * 1024 * 1024
 const CHUNK := 1024 * 1024
 const SHA1_DIGITS := 16
-## Disc consoles named by the ID they carry; the rest are cartridges.
-const DISC_SYSTEMS := ["gamecube", "wii", "psp", "ps2"]
+## How a console's games are told apart ("identity" in its spec): disc consoles
+## by the ID they carry, the rest by their contents' checksum.
+const SERIAL_IDENTITIES := ["nintendo_id", "psp_serial", "ps2_serial"]
+
+static func identity(system: String) -> String:
+	return str(Registry.BASE.get(system, {}).get("identity", "sha1"))
+
+## Named by a disc's own ID rather than a checksum.
+static func by_serial(system: String) -> bool:
+	return identity(system) in SERIAL_IDENTITIES
+
+## Where a console's names come from ("metadata": {"names"}): "gametdb" (Dolphin's
+## GameTDB list), "redump_csv" (PPSSPP's list) or its game_db table.
+static func names_source(system: String) -> String:
+	return str(Registry.BASE.get(system, {}).get("metadata", {}).get("names", "game_db"))
 ## GameCube/Wii region letter (the ID's fourth character) as a No-Intro region.
 const NINTENDO_REGION := {"E":"USA","P":"Europe","J":"Japan","K":"Korea","D":"Germany","F":"France","S":"Spain","I":"Italy","H":"Netherlands","U":"Australia","R":"Russia","W":"Taiwan","X":"Europe","Y":"Europe","Z":"Europe"}
 
@@ -41,7 +54,7 @@ var loaded := false
 ## header read) are always checked.
 func name_for(system: String, path: String) -> String:
 	if not loaded: load_cache()
-	if not system in DISC_SYSTEMS and path.get_extension().to_lower() != "zip" and not cache.has(path):
+	if not by_serial(system) and path.get_extension().to_lower() != "zip" and not cache.has(path):
 		if not str(GameTitle.parse(path.get_file()).variant).is_empty(): return ""
 	# One check per file: on a network share each file opened costs a round trip.
 	# The scan already read a ZIP's time when it looked inside.
@@ -67,11 +80,11 @@ static func fingerprint(system: String, path: String) -> String:
 		var discs := Registry.playlist_files(path)
 		if discs.is_empty(): return ""
 		path = discs[0]; extension = path.get_extension().to_lower()
-	match system:
-		"gamecube", "wii": return nintendo_id(path)
-		"psp": return psp_serial(path)
-		"ps2": return ps2_serial(path)
-	if system in DISC_SYSTEMS or not has_table(system): return ""
+	match identity(system):
+		"nintendo_id": return nintendo_id(path)
+		"psp_serial": return psp_serial(path)
+		"ps2_serial": return ps2_serial(path)
+	if not has_table(system): return ""
 	if extension == "zip":
 		var game: Dictionary = Registry.archive_game(path)
 		return "c:%08X" % int(game.crc) if game.has("crc") else ""
@@ -82,7 +95,7 @@ static func fingerprint(system: String, path: String) -> String:
 static func cartridge_sha1(system: String, path: String) -> String:
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() > HASH_LIMIT or file.get_length() == 0: return ""
-	if system == "snes" and file.get_length() % 1024 == 512: file.seek(512)
+	if identity(system) == "sha1_skip_copier_header" and file.get_length() % 1024 == 512: file.seek(512)
 	var hashing := HashingContext.new()
 	hashing.start(HashingContext.HASH_SHA1)
 	while file.get_position() < file.get_length():
@@ -169,7 +182,7 @@ static func sfo_value(sfo: PackedByteArray, wanted: String) -> String:
 static func lookup(system: String, mark: String) -> String:
 	if mark.is_empty(): return ""
 	var table := table_for(system)
-	if system in ["gamecube", "wii"]:
+	if names_source(system) == "gametdb":
 		var title: String = table.get(mark, "")
 		var region: String = NINTENDO_REGION.get(mark.substr(3, 1), "")
 		return title if title.is_empty() or region.is_empty() else "%s (%s)" % [title, region]
@@ -183,17 +196,17 @@ static func has_table(system: String) -> bool:
 static func table_for(system: String) -> Dictionary:
 	if tables.has(system): return tables[system]
 	var table: Dictionary = {}
-	match system:
-		"gamecube", "wii":
+	match names_source(system):
+		"gametdb":
 			# Dolphin ships GameTDB's titles, "GALE01 = Super Smash Bros. Melee".
 			var titles := FileAccess.open(DolphinSupport.source_directory().path_join("wiitdb-en.txt"), FileAccess.READ)
 			while titles != null and not titles.eof_reached():
 				var line := titles.get_line()
 				var split := line.find(" = ")
 				if split == 6: table[line.left(6)] = line.substr(9).strip_edges()
-		"psp":
+		"redump_csv":
 			# PPSSPP ships Redump's PSP list: Title, Region and Serial columns.
-			var spec: Dictionary = Registry.BASE.get("psp", {})
+			var spec: Dictionary = Registry.BASE.get(system, {})
 			var csv := FileAccess.open(CoreData.source_directory(spec).path_join("redump.csv"), FileAccess.READ) if spec.has("core_data") else null
 			if csv != null: csv.get_csv_line()
 			while csv != null and not csv.eof_reached():

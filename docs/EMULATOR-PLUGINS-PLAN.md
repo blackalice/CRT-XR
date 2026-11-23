@@ -61,6 +61,11 @@ core library to load.
   `user://saves`). Library: `short`, `icon`, `badge` (`["MAKER · ERA",
   "colour"]`), `regions`, `folders`, `discs`, `metadata` (`no_intro`,
   `no_intro_by_extension`, `game_db`: a name table in the plugin folder).
+  Behaviours the host has, by name: `detect` (content checks, below),
+  `identity` (`sha1`, `sha1_skip_copier_header`, `nintendo_id`, `ps2_serial`,
+  `psp_serial`), `metadata.names` (`game_db`, `gametdb`, `redump_csv`), `sram`
+  (`keep_tail`), `memory_card` (`per_game`), `sampled_hash`, `vmu`. A console
+  with `detect` may have no `extensions`.
   Unknown keys and wrong shapes are a diagnostic, so typos are caught.
 - **Cores** map a core name to a file per platform (`windows`, `linuxbsd`),
   inside the plugin folder. When the file is absent the host falls back to the
@@ -142,7 +147,7 @@ code; a new behaviour is added to the host first and then named.
 | `identity`: `nintendo_id`, `ps2_serial`, `psp_serial`, `snes_header` | how a game's id is read for names and art | GameCube, Wii, PS2, PSP, SNES |
 | `sram`: `keep_tail` | keep the core's erased tail of short battery saves | Genesis Plus GX consoles |
 | `memory_card`: `per_game` | one PS1 memory card shared by a game's discs | PS1 |
-| VMU screen | already detected from the core | Dreamcast: replace `system_id == "dreamcast"` with "core has a VMU" |
+| `vmu` | the Dreamcast VMU screen and its pause page | Dreamcast (a spec key rather than probing the core, so nothing changes) |
 
 Detection keeps its current order: extension first, then the named detectors
 the console lists. The ambiguous extensions (`.bin`, `.iso`, `.chd`) are only
@@ -184,7 +189,7 @@ a source archive and often settings:
 | Step | Change | Acceptance |
 |---|---|---|
 | **4. Table keys (done)** | The keys in table 1 are read everywhere the tables were; built-in values live in `DEFINITIONS` (shared option lists as `*_OPTIONS`), Vectrex's in its manifest with its name table in `plugins/vectrex`. `scripts/build-game-db.py` writes a plugin console's table into its plugin. Left in the host for later steps: icons (sprites and vector glyphs), the welcome showcase list, `INNER_EXTENSIONS`, experimental folder names and Dolphin's staging (step 9). Settings → Emulation now lists consoles in library order. | `tests/console_traits.gd` pastes the old tables and layout code and checks all 20 consoles get the same values (514 checks). |
-| 5. Named behaviours | Add `detect`, `identity`, `sram`, `memory_card` and the VMU change; built-in consoles list them in `DEFINITIONS`. Pure refactor. | `multicore`, `archives`, `disc_loading`, `playstation`, `gamecube`, `dreamcast`, `game_identity` unchanged. |
+| **5. Named behaviours (done)** | `detect` replaces the console checks in `identify()`: the host keeps the checks in a fixed order (`DETECTORS`: Nintendo discs, Sega CD and Mega Drive headers, PS1/PS2/PSP discs, EBOOTs) and runs only those some available console lists, opening a file once for all of them; plus `chd_folder`, `zip_disc`, `m3u`. `identity`, `metadata.names`, `sram`, `memory_card`, `sampled_hash` and `vmu` replace the other id checks. | `tests/console_traits.gd` checks every console's behaviours against the old code and that a check a console stops listing stops finding it; `multicore`, `archives`, `playstation`, `disc_loading`, `game_identity` unchanged (also with the experimental opt-ins). Pre-existing, not from this step: `dreamcast` and `gamecube` expect older option counts, and with the GameCube opt-in the Controls page logs script errors. |
 | 6. Simple cartridges | `atari2600`, `ngp`, `lynx`, `pcengine`, `gameboy`, `gba`, `nes`: one commit each. | Per plugin: identify, saves unchanged, deleting the folder removes only it, export carries the core; one real game boots on the Deck. |
 | 7. Shared and legacy cores | `sega` (four consoles, Sega CD BIOS), `snes` (save folder), `playstation`. | The same, plus a Sega CD `.chd` and a multi-disc PS1 game on the Deck. |
 | 8. Hardware cores | `n64`, `dreamcast` (VMU screen still shows). | Same; frame-time traces unchanged. |

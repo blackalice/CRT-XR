@@ -874,7 +874,7 @@ func category_pages(category: int) -> Array:
 			info[0]["section"] = "ABOUT THIS GAME"
 			result.append(page("Play",[input_delay,separate_preview,rewind,game_fps]+info))
 			# Last, so the other tabs keep their places whether or not a Dreamcast game is loaded.
-			if h.emulator.loaded and h.emulator.system_id == "dreamcast": result.append(vmu_page())
+			if h.emulator.loaded and h.emulator.has_vmu(): result.append(vmu_page())
 			return result
 		5:
 			return [saved_setups_page()]

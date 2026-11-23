@@ -75,7 +75,7 @@ func update_lcd(pixels: PackedByteArray) -> void:
  apply_layout()
 
 func tick(delta: float, session: Node) -> void:
- var playing: bool = session.loaded and session.system_id == "dreamcast"
+ var playing: bool = session.loaded and session.has_vmu()
  if not playing:
   if active or not last_pixels.is_empty(): clear()
   return

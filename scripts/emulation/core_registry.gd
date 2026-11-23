@@ -78,8 +78,9 @@ const DEFINITIONS := {
 		"wide_tv":true,
 		"discs":true,
 		"layout":{"buttons": {"south": "a", "west": "b", "east": "x", "north": "y", "l2": "l2", "r2": "r2", "r1": "r", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
+		"detect":["gamecube_disc", "m3u"], "identity":"nintendo_id",
 		"badge":["NINTENDO · GAMECUBE", "b0a6e8"],
-		"metadata":{"no_intro": "Nintendo - GameCube"}},
+		"metadata":{"names": "gametdb", "no_intro": "Nintendo - GameCube"}},
 	# The same Dolphin core and defaults. Port 1 is a Wii Remote with a Classic
 	# Controller (RETRO_DEVICE_SUBCLASS(JOYPAD, 4)): its buttons and sticks match a
 	# modern pad. Wii widescreen stays off: the picture is for a 4:3 CRT.
@@ -90,8 +91,9 @@ const DEFINITIONS := {
 			"dolphin_osd_enabled":"disabled", "dolphin_widescreen":"disabled", "dolphin_wiimote_default_device":"frontend"},
 		"buttons":[["b", "b"], ["a", "a"], ["y", "y"], ["x", "x"], ["l", "ZL"], ["r", "ZR"], ["l2", "L"], ["r2", "R"], ["select", "−"], ["start", "+"]], "core_options":GAMECUBE_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
 		"discs":true,
+		"detect":["wii_disc", "m3u"], "identity":"nintendo_id",
 		"badge":["NINTENDO · WII", "c9d3dc"],
-		"metadata":{"no_intro": "Nintendo - Wii"}},
+		"metadata":{"names": "gametdb", "no_intro": "Nintendo - Wii"}},
 	# Experimental (CRT_XR_EXPERIMENTAL_PS2): LRPS2, a libretro PCSX2, on OpenGL 3.3
 	# at native resolution. It needs a real BIOS: the first of "bios_any" found is
 	# staged into its pcsx2/bios folder and chosen with "bios_option". Fast boot
@@ -111,6 +113,7 @@ const DEFINITIONS := {
 		"discs":true,
 		"bios_folder":"pcsx2/bios",
 		"layout_add":{"l3": "l3"},
+		"detect":["ps2_disc", "chd_folder", "m3u"], "identity":"ps2_serial",
 		"badge":["SONY · 128-BIT DVD", "8fa3d6"],
 		"metadata":{"no_intro": "Sony - PlayStation 2", "game_db": "ps2.tsv.gz"}},
 	# Experimental (CRT_XR_EXPERIMENTAL_PSP): PPSSPP v1.20.4 on OpenGL at the
@@ -124,13 +127,15 @@ const DEFINITIONS := {
 			"ppsspp_auto_frameskip":"disabled", "ppsspp_language":"English"},
 		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":PSP_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
 		"wide_tv":true,
+		"detect":["psp_disc", "psp_eboot", "chd_folder"], "identity":"psp_serial",
 		"badge":["SONY · HANDHELD", "b4b8c4"],
-		"metadata":{"no_intro": "Sony - PlayStation Portable"}},
+		"metadata":{"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}},
 	"snes": {"name":"SNES", "core":"snes9x", "extensions":["sfc","smc","swc","fig"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["y", "Y"], ["x", "X"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":SNES_OPTIONS,
 		"save_folder":"user://saves",
 		"regions":{"ntsc": {"icon": "snes_ntsc"}, "japan": {"name": "Super Famicom", "short": "SFC"}},
 		"folders":["nintendosuperfamicom", "sfc", "snes", "superfamicom", "supernes", "supernintendo", "supernintendoentertainmentsystem"],
+		"identity":"sha1_skip_copier_header",
 		"badge":["NINTENDO · 16-BIT", "ba9fdb"],
 		"metadata":{"no_intro": "Nintendo - Super Nintendo Entertainment System", "game_db": "snes.tsv.gz"}},
 	"nes": {"name":"NES", "core":"nestopia", "extensions":["nes","unf","unif"], "aspect":4.0/3.0,
@@ -143,17 +148,20 @@ const DEFINITIONS := {
 		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
 		"regions":{"pal": {"icon": "megadrive_eu"}, "japan": {"icon": "megadrive_eu"}, "ntsc": {"name": "Genesis", "short": "GEN", "icon": "megadrive"}},
 		"folders":["gen", "genesis", "md", "megadrive", "segagenesis", "segamegadrive"],
+		"detect":["sega_header"], "sram":"keep_tail",
 		"badge":["SEGA · 16-BIT", "8ebfdc"],
 		"metadata":{"no_intro": "Sega - Mega Drive - Genesis", "game_db": "megadrive.tsv.gz"}},
 	"mastersystem": {"name":"Master System", "short":"SMS", "core":"genesis_plus_gx", "extensions":["sms"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Pause"]], "core_options":MEGADRIVE_OPTIONS,
 		"regions":{"japan": {"name": "Mark III", "short": "Mark III", "icon": "mastersystem_jp"}},
 		"folders":["mastersystem", "segamastersystem", "sms"],
+		"sram":"keep_tail",
 		"badge":["SEGA · 8-BIT", "9ac4ab"],
 		"metadata":{"no_intro": "Sega - Master System - Mark III", "game_db": "mastersystem.tsv.gz"}},
 	"gamegear": {"name":"Game Gear", "short":"GG", "core":"genesis_plus_gx", "extensions":["gg"], "aspect":10.0/9.0,
 		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
 		"folders":["gamegear", "gg", "segagamegear"],
+		"sram":"keep_tail",
 		"badge":["SEGA · HANDHELD", "d4bb7d"],
 		"metadata":{"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}},
 	"gameboy": {"name":"Game Boy / Color", "short":"GB/GBC", "core":"gambatte", "extensions":["gb","gbc"], "aspect":10.0/9.0,
@@ -179,6 +187,7 @@ const DEFINITIONS := {
 		"bios_note":"Sega CD needs the BIOS matching the disc region.",
 		"regions":{"pal": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "japan": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "ntsc": {"name": "Sega CD", "short": "Sega CD"}},
 		"folders":["megacd", "segacd"],
+		"detect":["sega_cd_header", "chd_folder"], "sram":"keep_tail",
 		"badge":["SEGA · CD ADD-ON", "7fb6dd"],
 		"metadata":{"no_intro": "Sega - Mega-CD - Sega CD"}},
 	"atari2600": {"name":"Atari 2600", "short":"2600", "core":"stella", "extensions":["a26"], "aspect":4.0/3.0,
@@ -209,6 +218,7 @@ const DEFINITIONS := {
 		"folders":["playstation", "playstation1", "ps1", "psone", "psx", "sonyplaystation"],
 		"layout_add":{"l3": "l3"},
 		"presets":[["dpad_stick", "D-pad on left stick", "For games without analog support: the left stick works the D-pad.", {"buttons": {"ls_up": "up", "ls_down": "down", "ls_left": "left", "ls_right": "right"}, "left_stick": "buttons", "right_stick": "buttons"}]],
+		"detect":["psx_disc", "psx_eboot", "chd_folder", "zip_disc", "m3u"], "memory_card":"per_game", "sampled_hash":true,
 		"badge":["SONY · 32-BIT CD", "a9b6cf"],
 		"metadata":{"no_intro": "Sony - PlayStation"}},
 	"dreamcast": {"name":"Dreamcast", "short":"DC", "core":"flycast", "extensions":["gdi","cdi"], "aspect":4.0/3.0,
@@ -222,6 +232,7 @@ const DEFINITIONS := {
 		"regions":{"pal": {"icon": "dreamcast_blue"}, "ntsc": {"icon": "dreamcast_blue"}},
 		"folders":["dc", "dreamcast", "segadreamcast"],
 		"layout_remove":["l1", "r1", "back"],
+		"detect":["chd_folder", "m3u"], "vmu":true,
 		"badge":["SEGA · 128-BIT", "c3cbd9"],
 		"metadata":{"no_intro": "Sega - Dreamcast"}},
 	# GLideN64 at the console's own 320x240, so the CRT draws native lines. The
@@ -379,44 +390,87 @@ static func game_db_path(system: String) -> String:
 	var file := str(spec.get("metadata", {}).get("game_db", ""))
 	return "" if file.is_empty() else GAME_DB.path_join(file)
 
+## Content checks the host knows, in the order they run, with the extensions
+## each reads. A console lists the ones that mean it ("detect"); a check no
+## console lists is skipped, so removing a console's plugin changes nothing for
+## the others. Besides these, "chd_folder" (a .chd in the console's folder),
+## "zip_disc" (a zipped disc in its folder) and "m3u" (playlists of its discs).
+const DETECTORS := [
+	["gamecube_disc", ["iso", "gcm", "rvz", "wia", "wbfs"]],
+	["wii_disc", ["iso", "gcm", "rvz", "wia", "wbfs"]],
+	["sega_cd_header", ["bin"]],
+	["sega_header", ["bin", "md"]],
+	["psx_disc", ["bin", "iso"]],
+	["ps2_disc", ["iso"]],
+	["psp_disc", ["iso"]],
+	["psx_eboot", ["pbp"]],
+	["psp_eboot", ["pbp"]],
+]
+const FOLDER_DETECTORS := ["chd_folder", "zip_disc", "m3u"]
+## Extensions never claimed by "extensions" alone: .md also means Markdown.
+const NEEDS_DETECTOR := ["md"]
+## The checks a cue sheet's first image goes through.
+const DISC_IMAGE_DETECTORS := ["sega_cd_header", "psx_disc", "ps2_disc", "psp_disc"]
+
+## The console that lists a check, or "" (none, or switched off).
+static func detected_by(detector: String) -> String:
+	for system in SYSTEMS:
+		if detector in SYSTEMS[system].get("detect", []) and not SYSTEMS[system].get("switched_off", false): return system
+	return ""
+
+## Whether `system` is identified by `detector` (and is available).
+static func detects(system: String, detector: String) -> bool:
+	return SYSTEMS.has(system) and detector in SYSTEMS[system].get("detect", []) and not SYSTEMS[system].get("switched_off", false)
+
+## Runs one content check. `file` is the open file, shared by the checks (on a
+## network share each open costs a round trip); some checks read by path.
+static func check_content(detector: String, path: String, file: FileAccess, extension: String) -> bool:
+	match detector:
+		"gamecube_disc", "wii_disc": return nintendo_disc(path) == detector.trim_suffix("_disc")
+		"sega_cd_header", "sega_header":
+			if file == null: return false
+			file.seek(0)
+			return header_system(file.get_buffer(0x110), extension) == ("segacd" if detector == "sega_cd_header" else "megadrive")
+		"psx_disc": return psx_disc(file)
+		"ps2_disc": return ps2_disc(file)
+		"psp_disc": return psp_disc(file)
+		"psx_eboot": return psx_eboot(path)
+		"psp_eboot": return psp_eboot(path)
+	return false
+
+## Checks that read the open file rather than the path.
+const FILE_DETECTORS := ["sega_cd_header", "sega_header", "psx_disc", "ps2_disc", "psp_disc"]
+
+## The console a file's contents say, trying the checks in order; `only` limits
+## them (and ignores the extension), as for a cue sheet's image.
+static func content_system(path: String, extension: String, only: Array = []) -> String:
+	var file: FileAccess = null
+	for entry in DETECTORS:
+		var detector: String = entry[0]
+		var applies: bool = detector in only if not only.is_empty() else extension in entry[1]
+		if not applies: continue
+		var system := detected_by(detector)
+		if system.is_empty(): continue
+		if file == null and detector in FILE_DETECTORS: file = FileAccess.open(path, FileAccess.READ)
+		if check_content(detector, path, file, extension): return system
+	return ""
+
 static func identify(path: String) -> String:
 	var extension := path.get_extension().to_lower()
-	if extension in ["iso", "gcm", "rvz", "wia", "wbfs"]:
-		var console := nintendo_disc(path)
-		if not console.is_empty(): return console if SYSTEMS.has(console) else ""
 	if extension == "cue": return disc_identify(path)
 	if extension == "m3u": return playlist_identify(path)
-	if extension == "pbp":
-		if psx_eboot(path): return "psx"
-		return "psp" if SYSTEMS.has("psp") and psp_eboot(path) else ""
 	if extension == "zip": return archive_game(path).get("system", "")
 	# A CHD's sectors are compressed, so its console folder says what it holds.
 	if extension == "chd":
 		var folder := folder_system(path)
-		return folder if folder in ["segacd", "psx", "dreamcast", "ps2", "psp"] else ""
+		return folder if detects(folder, "chd_folder") else ""
 	var system := extension_system(extension)
 	if not system.is_empty(): return system
-	# .md also means Markdown, so do not list arbitrary documentation as ROMs.
-	if extension in ["bin", "md"]:
-		var file := FileAccess.open(path, FileAccess.READ)
-		if file != null:
-			system = header_system(file.get_buffer(0x110), extension)
-			if system.is_empty() and extension == "bin" and psx_disc(file): system = "psx"
-			return system
-	if extension == "iso": return sony_disc(FileAccess.open(path, FileAccess.READ))
-	return ""
-
-## PlayStation, PlayStation 2 or PSP from an ISO's volume, or "" (also when that
-## console is not enabled).
-static func sony_disc(file: FileAccess) -> String:
-	if psx_disc(file): return "psx"
-	if SYSTEMS.has("ps2") and ps2_disc(file): return "ps2"
-	if SYSTEMS.has("psp") and psp_disc(file): return "psp"
-	return ""
+	return content_system(path, extension)
 
 static func extension_system(extension: String) -> String:
 	for system in SYSTEMS:
-		if extension != "md" and extension in SYSTEMS[system].extensions and not SYSTEMS[system].get("switched_off", false): return system
+		if not extension in NEEDS_DETECTOR and extension in SYSTEMS[system].extensions and not SYSTEMS[system].get("switched_off", false): return system
 	return ""
 
 ## Mega Drive or Sega CD from the header at 0x100, for .bin and .md files.
@@ -456,9 +510,9 @@ static func archive_game(path: String) -> Dictionary:
 	for entry in Archive.entries(path):
 		var extension: String = entry.name.get_extension().to_lower()
 		var system := extension_system(extension)
-		if system.is_empty() and extension in ["bin", "md"] and entry.size <= Archive.HEADER_LIMIT:
-			system = header_system(Archive.read(path, entry.name).slice(0, 0x110), extension)
-			if system == "segacd": system = ""
+		# A Mega Drive cartridge by its header; discs are not read from ZIPs.
+		if system.is_empty() and extension in ["bin", "md"] and entry.size <= Archive.HEADER_LIMIT and not detected_by("sega_header").is_empty():
+			if header_system(Archive.read(path, entry.name).slice(0, 0x110), extension) == "megadrive": system = detected_by("sega_header")
 		if not system.is_empty() and entry.size <= Archive.PLAY_LIMIT:
 			# The CRC lets the library name the game without reading the ZIP again.
 			game = {"system": system, "entry": entry.name, "size": entry.size, "crc": entry.crc}
@@ -470,14 +524,15 @@ static func archive_game(path: String) -> Dictionary:
 ## A disc in a ZIP, judged by its folder like a CHD: its tracks are compressed.
 ## The cue leads; a ZIP holding just one image plays that image.
 static func archived_disc(path: String) -> Dictionary:
-	if folder_system(path) != "psx": return {}
+	var console := folder_system(path)
+	if not detects(console, "zip_disc"): return {}
 	var items := Archive.entries(path)
 	var total := 0
 	for item in items: total += item.size
 	for wanted in ["cue", "pbp", "iso", "bin"]:
 		for item in items:
 			if item.name.get_extension().to_lower() == wanted and (wanted == "cue" or items.size() == 1):
-				return {"system": "psx", "entry": item.name, "size": total, "disc": true}
+				return {"system": console, "entry": item.name, "size": total, "disc": true}
 	return {}
 
 ## Hashes of plain files by path, with the size and modified time they were
@@ -500,7 +555,7 @@ static func content_hash(path: String) -> String:
 		return hashing.finish().hex_encode()
 	# PlayStation images run to hundreds of megabytes: their opening megabyte holds
 	# the volume and boot data that tell discs apart, and the size goes in too.
-	if extension in ["pbp", "iso", "cdi", "gcm", "rvz", "wia", "wbfs", "cso"] or (extension == "bin" and FileAccess.get_size(path) > LARGE_IMAGE and identify(path) == "psx"):
+	if extension in ["pbp", "iso", "cdi", "gcm", "rvz", "wia", "wbfs", "cso"] or (extension == "bin" and FileAccess.get_size(path) > LARGE_IMAGE and SYSTEMS.get(identify(path), {}).get("sampled_hash", false)):
 		var image := FileAccess.open(path, FileAccess.READ)
 		if image == null: return ""
 		var sampled := HashingContext.new()
@@ -570,10 +625,8 @@ static func disc_identify(cue_path: String) -> String:
 	var files := cue_files(cue_path)
 	if files.is_empty(): return ""
 	# The first image (the data track) decides.
-	var image := FileAccess.open(files[0], FileAccess.READ)
-	if image == null: return ""
-	if tag_at(image.get_buffer(0x110), 0x100, "SEGADISCSYSTEM"): return "segacd"
-	return sony_disc(image)
+	if not FileAccess.file_exists(files[0]): return ""
+	return content_system(files[0], "bin", DISC_IMAGE_DETECTORS)
 
 ## The discs an .m3u playlist lists, as full paths; comments and blank lines skipped.
 static func playlist_files(m3u_path: String) -> Array[String]:
@@ -591,7 +644,7 @@ static func playlist_identify(m3u_path: String) -> String:
 	var system := identify(files[0])
 	for file in files:
 		if file.get_extension().to_lower() in ["m3u", "zip"] or identify(file) != system: return ""
-	return system if system in ["psx", "dreamcast", "gamecube", "wii", "ps2"] else ""
+	return system if detects(system, "m3u") else ""
 
 ## Files a cue sheet or playlist among paths already stands for, so a game appears
 ## once rather than as its cue, its tracks and each disc of its playlist.

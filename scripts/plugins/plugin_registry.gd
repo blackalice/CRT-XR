@@ -14,7 +14,15 @@ const CODE_CAPABILITIES := ["video_source"]
 const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "controller", "analog", "triggers",
 	"preview", "hardware", "context_first", "options", "bios_any", "bios_optional", "bios_option", "core_data", "folders",
 	"speed", "buttons", "layout", "layout_remove", "layout_add", "presets", "core_options", "loading", "wide_tv", "discs",
-	"bios_folder", "bios_note", "save_folder", "regions", "badge", "metadata"]
+	"bios_folder", "bios_note", "save_folder", "regions", "badge", "metadata",
+	"detect", "identity", "sram", "memory_card", "sampled_hash", "vmu"]
+## Behaviours the host has, which a console switches on by name. DETECTORS must
+## match core_registry.gd's DETECTORS and FOLDER_DETECTORS (tests/console_traits.gd checks).
+const DETECTORS := ["gamecube_disc", "wii_disc", "sega_cd_header", "sega_header", "psx_disc", "ps2_disc", "psp_disc",
+	"psx_eboot", "psp_eboot", "chd_folder", "zip_disc", "m3u"]
+const BEHAVIOURS := {"identity": ["sha1", "sha1_skip_copier_header", "nintendo_id", "psp_serial", "ps2_serial"],
+	"sram": ["keep_tail"], "memory_card": ["per_game"]}
+const NAME_SOURCES := ["game_db", "gametdb", "redump_csv"]
 ## Libretro button names a console's "buttons" and layouts may use.
 const BUTTON_NAMES := ["b", "y", "select", "start", "up", "down", "left", "right", "a", "x", "l", "r", "l2", "r2", "l3", "r3"]
 const SYSTEM_PATTERN := "^[a-z0-9_]{2,32}$"
@@ -122,7 +130,7 @@ static func is_list_of(value, check: Callable) -> bool: return value is Array an
 
 ## "" when a console's optional keys (docs/EMULATOR-PLUGINS-PLAN.md) have the right shape.
 static func validate_traits(spec: Dictionary) -> String:
-	for key in ["speed", "wide_tv", "discs", "analog", "triggers", "preview", "hardware", "context_first"]:
+	for key in ["speed", "wide_tv", "discs", "analog", "triggers", "preview", "hardware", "context_first", "sampled_hash", "vmu"]:
 		if spec.has(key) and not spec[key] is bool: return "“%s” must be true or false" % key
 	var named := func(value): return value is String and str(value) in BUTTON_NAMES
 	var button_map := func(value): return value is Dictionary and value.values().all(named)
@@ -131,6 +139,9 @@ static func validate_traits(spec: Dictionary) -> String:
 	if spec.has("layout") and not (spec.layout is Dictionary and button_map.call(spec.layout.get("buttons")) and is_text(spec.layout.get("left_stick")) and is_text(spec.layout.get("right_stick"))):
 		return "“layout” needs “buttons” (input: button), “left_stick” and “right_stick”"
 	if spec.has("layout_remove") and not is_list_of(spec.layout_remove, is_text): return "“layout_remove” must list inputs"
+	if spec.has("detect") and not is_list_of(spec.detect, func(d): return d is String and str(d) in DETECTORS): return "“detect” must list checks the host has: " + ", ".join(DETECTORS)
+	for key in BEHAVIOURS:
+		if spec.has(key) and not str(spec[key]) in BEHAVIOURS[key]: return "“%s” must be one of %s" % [key, ", ".join(BEHAVIOURS[key])]
 	if spec.has("layout_add") and not button_map.call(spec.layout_add): return "“layout_add” must map inputs to buttons"
 	if spec.has("presets") and not is_list_of(spec.presets, func(e): return e is Array and e.size() == 4 and e.slice(0, 3).all(is_text) and e[3] is Dictionary and button_map.call(e[3].get("buttons", {}))):
 		return "“presets” must list [id, name, help, changes]"
@@ -148,6 +159,7 @@ static func validate_traits(spec: Dictionary) -> String:
 		var metadata = spec.metadata
 		if not metadata is Dictionary: return "“metadata” must be an object"
 		if metadata.has("game_db") and not (metadata.game_db is String and str(metadata.game_db).is_valid_filename()): return "“metadata.game_db” must be a file in the plugin folder"
+		if metadata.has("names") and not str(metadata.names) in NAME_SOURCES: return "“metadata.names” must be one of " + ", ".join(NAME_SOURCES)
 		for key in ["no_intro"]:
 			if metadata.has(key) and not metadata[key] is String: return "“metadata.%s” must be text" % key
 		if metadata.has("no_intro_by_extension") and not (metadata.no_intro_by_extension is Dictionary and metadata.no_intro_by_extension.values().all(is_text)): return "“metadata.no_intro_by_extension” must map extensions to names"
@@ -169,9 +181,10 @@ static func validate_emulator(manifest: Dictionary) -> String:
 			if str(key) not in SYSTEM_KEYS: return "console “%s” has an unknown key “%s”" % [id, key]
 		if not spec.get("name") is String or str(spec.name).strip_edges().is_empty(): return "console “%s” needs a “name”" % id
 		if not spec.get("core") is String or pattern.search(str(spec.core)) == null: return "console “%s” needs a “core” (lower-case letters, digits or _)" % id
-		# Plugins cannot run detection code yet, so a console is found by its extensions.
-		if not spec.get("extensions") is Array or spec.extensions.is_empty() or not spec.extensions.all(func(e): return e is String and extension.search(str(e)) != null):
-			return "console “%s” needs “extensions”, a list of lower-case file extensions without dots" % id
+		# A console is found by its extensions, or by checks the host has ("detect").
+		var detected: bool = spec.get("detect") is Array and not spec.detect.is_empty()
+		if not spec.get("extensions") is Array or (spec.extensions.is_empty() and not detected) or not spec.extensions.all(func(e): return e is String and extension.search(str(e)) != null):
+			return "console “%s” needs “extensions”, a list of lower-case file extensions without dots, or “detect”" % id
 		if not (spec.get("aspect") is float or spec.get("aspect") is int) or float(spec.aspect) <= 0.0: return "console “%s” needs a positive “aspect”" % id
 		for list_key in ["folders", "bios_any", "bios_optional"]:
 			if spec.has(list_key) and not (spec[list_key] is Array and spec[list_key].all(func(v): return v is String and not str(v).is_empty())):

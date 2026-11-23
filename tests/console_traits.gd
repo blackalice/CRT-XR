@@ -226,4 +226,31 @@ func run() -> void:
 	var before: Array = CORE_SYSTEMS.duplicate()
 	before.sort()
 	check(listed == before, "The consoles with a settings page are unchanged: %s" % [listed])
+
+	# Step 5: console-specific code became named behaviours; who gets which is unchanged.
+	const PluginRegistry = preload("res://scripts/plugins/plugin_registry.gd")
+	var known: Array = Registry.DETECTORS.map(func(entry): return entry[0]) + Registry.FOLDER_DETECTORS
+	check(known == PluginRegistry.DETECTORS, "Plugin manifests accept exactly the host's detectors")
+	var identities := {"gamecube": "nintendo_id", "wii": "nintendo_id", "psp": "psp_serial", "ps2": "ps2_serial", "snes": "sha1_skip_copier_header"}
+	var names := {"gamecube": "gametdb", "wii": "gametdb", "psp": "redump_csv"}
+	for system in systems:
+		var spec: Dictionary = Registry.BASE[system]
+		same(system, "keeps the core's save tail", spec.get("sram", "") == "keep_tail", spec.core == "genesis_plus_gx")
+		same(system, "one memory card per game", spec.get("memory_card", "") == "per_game", system == "psx")
+		same(system, "memory-unit screen", bool(spec.get("vmu", false)), system == "dreamcast")
+		same(system, "sampled hash of large images", bool(spec.get("sampled_hash", false)), system == "psx")
+		same(system, "identity", Identity.identity(system), str(identities.get(system, "sha1")))
+		same(system, "serial identity", Identity.by_serial(system), system in ["gamecube", "wii", "psp", "ps2"])
+		same(system, "name source", Identity.names_source(system), str(names.get(system, "game_db")))
+		same(system, "CHD by folder", "chd_folder" in spec.get("detect", []), system in ["segacd", "psx", "dreamcast", "ps2", "psp"])
+		same(system, "playlists", "m3u" in spec.get("detect", []), system in ["psx", "dreamcast", "gamecube", "wii", "ps2"])
+		same(system, "zipped discs", "zip_disc" in spec.get("detect", []), system == "psx")
+	check(Registry.identify("C:/roms/psx/Game.chd") == "psx" and Registry.identify("C:/roms/segacd/Game.chd") == "segacd", "CHDs are identified by their folder")
+	# A console that stops listing a check stops being found by it, and nothing else takes its place.
+	var psx: Dictionary = Registry.SYSTEMS.psx
+	var kept: Array = psx.detect.duplicate()
+	psx.detect.erase("chd_folder")
+	check(Registry.identify("C:/roms/psx/Game.chd").is_empty(), "Without “chd_folder”, a PlayStation-folder CHD is not identified")
+	psx.detect = kept
+	check(Registry.identify("C:/roms/psx/Game.chd") == "psx", "With it back, it is")
 	quit(1 if failures > 0 else 0)
