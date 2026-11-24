@@ -253,7 +253,8 @@ func run() -> void:
 		var now: Dictionary = Registry.BASE.get(system, {}).duplicate(true)
 		for added in ["plugin", "core_file", "game_db_path"]: now.erase(added)
 		check(not Registry.DEFINITIONS.has(system) and str(Registry.BASE.get(system, {}).get("plugin", "")) != "", "%s comes from its plugin" % system)
-		same(system, "spec after the move", now, moved[system])
+		# Through JSON, as the snapshot was: numbers compare by value (a controller id is an int at run time).
+		same(system, "spec after the move", JSON.parse_string(JSON.stringify(now, "", false, true)), moved[system])
 	var other_names := {"snes": ["Super Nintendo", "Super NES"], "nes": ["Nintendo Entertainment System"], "megadrive": ["Mega Drive", "Genesis"], "psx": ["PlayStation"], "n64": ["Nintendo 64"], "gameboy": ["Game Boy"], "gba": ["Game Boy Advance"], "pcengine": ["TurboGrafx", "PC Engine"], "mastersystem": ["Master System"], "gamegear": ["Game Gear"], "segacd": ["Sega CD", "Mega-CD"]}
 	for system in systems:
 		same(system, "other names", Registry.BASE[system].get("other_names", []), other_names.get(system, []))

@@ -47,6 +47,7 @@ func run() -> void:
 	write(root + "/toaster/toastcore_libretro.so", "not a real core")
 	plugin(root, "borrowed", {"borrowed": {"name": "Borrowed", "core": "snes9x", "extensions": ["brw"], "aspect": 4.0 / 3.0}})
 	plugin(root, "clash", {"snes": {"name": "Not SNES", "core": "other", "extensions": ["xxx"], "aspect": 1},
+		"n64": {"name": "Not N64", "core": "other", "extensions": ["xxy"], "aspect": 1},
 		"clashy": {"name": "Clashy", "core": "clashcore", "extensions": ["sfc", "cly"], "aspect": 1, "folders": ["megadrive", "gamecube"]}})
 	plugin(root, "switchedoff", {"offsys": {"name": "Off", "core": "offcore", "extensions": ["off"], "aspect": 1}})
 	plugin(root, "nocore", {"nocoresys": {"name": "No core", "extensions": ["ncs"], "aspect": 1}})
@@ -77,7 +78,9 @@ func run() -> void:
 	var shipped := base + "/shipped"
 	plugin(shipped, "zeta", {"zetasys": {"name": "Zeta", "core": "zetacore", "extensions": ["zet"], "aspect": 1, "folders": ["shared folder"]}})
 	plugin(root, "alpha", {"alphasys": {"name": "Alpha", "core": "alphacore", "extensions": ["alp"], "aspect": 1, "folders": ["shared folder"]}})
-	Registry.reload_systems([{"path": shipped, "origin": "installed"}, {"path": root, "origin": "user"}])
+	# The bundled plugins (SNES, Sega...) are there too, as for a player.
+	var bundled := {"path": "res://plugins", "origin": "bundled"}
+	Registry.reload_systems([bundled, {"path": shipped, "origin": "installed"}, {"path": root, "origin": "user"}])
 	var report := "\n".join(Registry.plugin_diagnostics)
 	check(Folders.system("shared folder") == "zetasys" and report.contains("Alpha: a “shared folder” folder already means Zeta"), "A shipped plugin keeps a folder name a player's plugin also claims: %s" % Folders.system("shared folder"))
 	check(Registry.SYSTEMS.has("toaster") and Registry.SYSTEMS.toaster.name == "Toaster" and Registry.SYSTEMS.toaster.short == "TST", "A plugin console joins the registry")
@@ -90,8 +93,8 @@ func run() -> void:
 	check(Registry.core_path("borrowed").replace("\\", "/").contains("cores/snes9x_libretro."), "A plugin without its own binary uses the application's core")
 	check(Registry.save_directory("toaster") == "user://saves/toaster/toastcore", "A plugin console saves under its id and core, like built-in consoles")
 	check(Registry.save_directory("snes") == "user://saves" and Registry.save_directory("megadrive") == "user://saves/megadrive/genesis_plus_gx", "Built-in save folders are unchanged")
-	check(Registry.SYSTEMS.snes.name == built_in_snes.name and Registry.SYSTEMS.snes.core == "snes9x", "A plugin cannot replace a built-in console")
-	check(report.contains("“snes” is already provided by CRT XR"), "Replacing a built-in console is reported")
+	check(Registry.SYSTEMS.snes.name == built_in_snes.name and Registry.SYSTEMS.snes.core == "snes9x" and Registry.SYSTEMS.n64.core == "mupen64plus_next", "A plugin cannot replace a console CRT XR or a shipped plugin provides")
+	check(report.contains("“snes” is already provided by SNES") and report.contains("“n64” is already provided by CRT XR"), "Replacing one is reported, naming who provides it")
 	check(Registry.SYSTEMS.has("clashy") and Registry.SYSTEMS.clashy.extensions == ["cly"] and Registry.extension_system("sfc") == "snes", "A claimed extension stays with its console; the rest are kept")
 	check(report.contains(".sfc files already mean SNES"), "A claimed extension is reported")
 	check(Folders.system("megadrive") == "megadrive" and report.contains("“megadrive” folder already means Mega Drive"), "A built-in folder name stays with its console, and says so")
@@ -119,7 +122,7 @@ func run() -> void:
 
 	OS.move_to_trash(ProjectSettings.globalize_path(root))
 	DirAccess.make_dir_recursive_absolute(root)
-	Registry.reload_systems([{"path": root, "origin": "user"}])
+	Registry.reload_systems([bundled, {"path": root, "origin": "user"}])
 	check(not Registry.SYSTEMS.has("toaster") and Folders.system("Bread Box").is_empty() and Registry.identify(library + "/game.tst").is_empty(), "Removing the plugin folder removes the console")
 	check(Registry.SYSTEMS.keys().size() == Registry.available_systems().size() and Registry.SYSTEMS.has("snes"), "Built-in consoles are all still there")
 

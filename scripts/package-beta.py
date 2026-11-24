@@ -77,7 +77,7 @@ if desktop:
 # them: shipped beside the app, read-only, shown only while a library is empty.
 if (ROOT/"demo"/"demo.json").is_file() and not (app/"demo").exists():
  shutil.copytree(ROOT/"demo",app/"demo")
-for core in ["snes9x","genesis_plus_gx","pcsx_rearmed","mupen64plus_next","flycast"]:assert (app/"cores"/(core+"_libretro."+("dll" if platform=="windows" else "so"))).is_file(),f"Missing packaged core: {core}"
+for core in ["mupen64plus_next","flycast"]:assert (app/"cores"/(core+"_libretro."+("dll" if platform=="windows" else "so"))).is_file(),f"Missing packaged core: {core}"
 # Emulator plugins ship their own core, licence, source and build record (scripts/stage-plugin-cores.py).
 for manifest in sorted((ROOT/"plugins").glob("*/plugin.json")):assert (app/"plugins"/manifest.parent.name/"plugin.json").is_file(),f"Missing packaged plugin: {manifest.parent.name}"
 for manifest in sorted((app/"plugins").glob("*/plugin.json")):

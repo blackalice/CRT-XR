@@ -22,10 +22,13 @@ BIOS, commercial ROMs or third-party game artwork are supplied.
 
 Consoles that are emulator plugins ship their core inside the plugin's folder:
 `plugins/<id>/` holds the core, its licence (as listed below), its source archive
-under `sources/` and its build record (`core-builds.json`). Today: Atari 2600
-(Stella), Neo Geo Pocket (Beetle NeoPop), Atari Lynx (Beetle Lynx), PC Engine
-(Beetle PCE Fast), Game Boy (Gambatte), Game Boy Advance (mGBA), NES (Nestopia)
-and Vectrex (vecx). Every licence also stays in `cores/`.
+under `sources/` and its build record (`core-builds.json`). Today: SNES
+(Snes9x), Sega (Genesis Plus GX, with its libchdr, LZMA SDK, zlib and zstd
+notices), PlayStation (PCSX ReARMed, with its Lightrec, GNU Lightning, libchdr,
+LZMA and mman-win32 notices), Atari 2600 (Stella), Neo Geo Pocket (Beetle
+NeoPop), Atari Lynx (Beetle Lynx), PC Engine (Beetle PCE Fast), Game Boy
+(Gambatte), Game Boy Advance (mGBA), NES (Nestopia) and Vectrex (vecx). Every
+licence also stays in `cores/`.
 
 * Godot C++ bindings, MIT license. Source commit:
   [e83fd090](https://github.com/godotengine/godot-cpp/tree/e83fd0904c13356ed1d4c3d09f8bb9132bdc6b77).

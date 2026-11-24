@@ -77,7 +77,7 @@ if ((Test-Path -LiteralPath $cabinet) -or (Test-Path -LiteralPath (Join-Path $pr
         Copy-Item -LiteralPath (Join-Path $ao 'bake.json') -Destination (Join-Path $assetOut 'ao')
     }
 }
-$allCores = @('snes9x','genesis_plus_gx','pcsx_rearmed','mupen64plus_next','flycast')
+$allCores = @('mupen64plus_next','flycast')
 foreach ($coreName in $allCores) {
     $core = Join-Path $root "cores/${coreName}_libretro.so"
     if (-not (Test-Path -LiteralPath $core)) { throw "Missing emulator core: $coreName" }

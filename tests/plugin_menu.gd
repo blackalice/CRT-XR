@@ -137,6 +137,11 @@ func run() -> void:
 	check(not header.is_empty() and str(header[0].help).contains("From the NES plugin"), "Console settings say which plugin a console comes from")
 	var about: String = menu.plugin_settings.about_text(hub.registry.plugins.nes)
 	check(about.contains("nestopia") and about.contains("Nestopia-LICENSE.txt") and about.contains("NES: .nes"), "About names its emulator, licence and what it plays")
+	# A plugin with several consoles: a section for each, and rows named by console.
+	var sega_rows: Array = page_rows.call("sega")
+	var sections: Array = sega_rows.filter(func(row): return row.has("section")).map(func(row): return row.section)
+	check(sections == ["PLUGIN", "MEGA DRIVE", "MASTER SYSTEM", "GAME GEAR", "MEGA-CD"], "The Sega page has a section per console, in the region's names: %s" % [sections])
+	check(row_of.call(sega_rows, "core.tv.megadrive").get("label", "") == "MD · TV for this console" and not row_of.call(sega_rows, "plugin_page.bios:segacd").is_empty(), "Its rows carry the console's short name, and Sega CD shows its BIOS")
 	var lynx_rows: Array = page_rows.call("lynx")
 	var bios: Dictionary = row_of.call(lynx_rows, "plugin_page.bios:atarilynx")
 	check(not bios.is_empty() and bios.value in ["Found", "Needed"] and str(bios.help).contains("lynxboot.img"), "A console that needs a BIOS shows whether it was found")

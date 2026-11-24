@@ -451,5 +451,670 @@
    "no_intro": "Nintendo - Nintendo Entertainment System",
    "game_db": "nes.tsv.gz"
   }
+ },
+ "snes": {
+  "order": 50,
+  "name": "SNES",
+  "core": "snes9x",
+  "extensions": [
+   "sfc",
+   "smc",
+   "swc",
+   "fig"
+  ],
+  "aspect": 1.3333333333333333,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "B"
+   ],
+   [
+    "a",
+    "A"
+   ],
+   [
+    "y",
+    "Y"
+   ],
+   [
+    "x",
+    "X"
+   ],
+   [
+    "l",
+    "L"
+   ],
+   [
+    "r",
+    "R"
+   ],
+   [
+    "select",
+    "Select"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "snes9x_region",
+    "Region",
+    [
+     "Automatic",
+     "NTSC",
+     "PAL"
+    ],
+    [
+     "",
+     "ntsc",
+     "pal"
+    ],
+    "Incorrect regions can change game speed.",
+    "Automatic"
+   ],
+   [
+    "snes9x_reduce_sprite_flicker",
+    "Reduce sprite flicker",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Can cause visual glitches in some games.",
+    "Off"
+   ]
+  ],
+  "save_folder": "user://saves",
+  "regions": {
+   "ntsc": {
+    "icon": "snes_ntsc"
+   },
+   "japan": {
+    "name": "Super Famicom",
+    "short": "SFC"
+   }
+  },
+  "folders": [
+   "nintendosuperfamicom",
+   "sfc",
+   "snes",
+   "superfamicom",
+   "supernes",
+   "supernintendo",
+   "supernintendoentertainmentsystem"
+  ],
+  "identity": "sha1_skip_copier_header",
+  "other_names": [
+   "Super Nintendo",
+   "Super NES"
+  ],
+  "badge": [
+   "NINTENDO · 16-BIT",
+   "ba9fdb"
+  ],
+  "metadata": {
+   "no_intro": "Nintendo - Super Nintendo Entertainment System",
+   "game_db": "snes.tsv.gz"
+  }
+ },
+ "megadrive": {
+  "order": 70,
+  "name": "Mega Drive",
+  "short": "MD",
+  "core": "genesis_plus_gx",
+  "extensions": [
+   "md",
+   "gen",
+   "smd"
+  ],
+  "aspect": 1.3333333333333333,
+  "speed": true,
+  "buttons": [
+   [
+    "y",
+    "A"
+   ],
+   [
+    "b",
+    "B"
+   ],
+   [
+    "a",
+    "C"
+   ],
+   [
+    "l",
+    "X"
+   ],
+   [
+    "x",
+    "Y"
+   ],
+   [
+    "r",
+    "Z"
+   ],
+   [
+    "select",
+    "Mode"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "genesis_plus_gx_region_detect",
+    "Region",
+    [
+     "Automatic",
+     "USA",
+     "Europe",
+     "Japan"
+    ],
+    [
+     "",
+     "ntsc-u",
+     "pal",
+     "ntsc-j"
+    ],
+    "Incorrect regions can change game speed.",
+    "Automatic"
+   ],
+   [
+    "genesis_plus_gx_no_sprite_limit",
+    "Remove sprite limit",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Can cause visual glitches.",
+    "Off"
+   ]
+  ],
+  "regions": {
+   "pal": {
+    "icon": "megadrive_eu"
+   },
+   "japan": {
+    "icon": "megadrive_eu"
+   },
+   "ntsc": {
+    "name": "Genesis",
+    "short": "GEN",
+    "icon": "megadrive"
+   }
+  },
+  "folders": [
+   "gen",
+   "genesis",
+   "md",
+   "megadrive",
+   "segagenesis",
+   "segamegadrive"
+  ],
+  "detect": [
+   "sega_header"
+  ],
+  "sram": "keep_tail",
+  "other_names": [
+   "Mega Drive",
+   "Genesis"
+  ],
+  "badge": [
+   "SEGA · 16-BIT",
+   "8ebfdc"
+  ],
+  "metadata": {
+   "no_intro": "Sega - Mega Drive - Genesis",
+   "game_db": "megadrive.tsv.gz"
+  }
+ },
+ "mastersystem": {
+  "order": 80,
+  "name": "Master System",
+  "short": "SMS",
+  "core": "genesis_plus_gx",
+  "extensions": [
+   "sms"
+  ],
+  "aspect": 1.3333333333333333,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "Button 1"
+   ],
+   [
+    "a",
+    "Button 2"
+   ],
+   [
+    "start",
+    "Pause"
+   ]
+  ],
+  "core_options": [
+   [
+    "genesis_plus_gx_region_detect",
+    "Region",
+    [
+     "Automatic",
+     "USA",
+     "Europe",
+     "Japan"
+    ],
+    [
+     "",
+     "ntsc-u",
+     "pal",
+     "ntsc-j"
+    ],
+    "Incorrect regions can change game speed.",
+    "Automatic"
+   ],
+   [
+    "genesis_plus_gx_no_sprite_limit",
+    "Remove sprite limit",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Can cause visual glitches.",
+    "Off"
+   ]
+  ],
+  "regions": {
+   "japan": {
+    "name": "Mark III",
+    "short": "Mark III",
+    "icon": "mastersystem_jp"
+   }
+  },
+  "folders": [
+   "mastersystem",
+   "segamastersystem",
+   "sms"
+  ],
+  "sram": "keep_tail",
+  "other_names": [
+   "Master System"
+  ],
+  "badge": [
+   "SEGA · 8-BIT",
+   "9ac4ab"
+  ],
+  "metadata": {
+   "no_intro": "Sega - Master System - Mark III",
+   "game_db": "mastersystem.tsv.gz"
+  }
+ },
+ "gamegear": {
+  "order": 90,
+  "name": "Game Gear",
+  "short": "GG",
+  "core": "genesis_plus_gx",
+  "extensions": [
+   "gg"
+  ],
+  "aspect": 1.1111111111111112,
+  "speed": true,
+  "buttons": [
+   [
+    "b",
+    "Button 1"
+   ],
+   [
+    "a",
+    "Button 2"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "genesis_plus_gx_region_detect",
+    "Region",
+    [
+     "Automatic",
+     "USA",
+     "Europe",
+     "Japan"
+    ],
+    [
+     "",
+     "ntsc-u",
+     "pal",
+     "ntsc-j"
+    ],
+    "Incorrect regions can change game speed.",
+    "Automatic"
+   ],
+   [
+    "genesis_plus_gx_no_sprite_limit",
+    "Remove sprite limit",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Can cause visual glitches.",
+    "Off"
+   ]
+  ],
+  "folders": [
+   "gamegear",
+   "gg",
+   "segagamegear"
+  ],
+  "sram": "keep_tail",
+  "other_names": [
+   "Game Gear"
+  ],
+  "badge": [
+   "SEGA · HANDHELD",
+   "d4bb7d"
+  ],
+  "metadata": {
+   "no_intro": "Sega - Game Gear",
+   "game_db": "gamegear.tsv.gz"
+  }
+ },
+ "segacd": {
+  "order": 130,
+  "name": "Sega CD / Mega-CD",
+  "short": "Sega CD",
+  "core": "genesis_plus_gx",
+  "extensions": [],
+  "aspect": 1.3333333333333333,
+  "bios_any": [
+   "bios_CD_U.bin",
+   "bios_CD_E.bin",
+   "bios_CD_J.bin"
+  ],
+  "speed": true,
+  "buttons": [
+   [
+    "y",
+    "A"
+   ],
+   [
+    "b",
+    "B"
+   ],
+   [
+    "a",
+    "C"
+   ],
+   [
+    "l",
+    "X"
+   ],
+   [
+    "x",
+    "Y"
+   ],
+   [
+    "r",
+    "Z"
+   ],
+   [
+    "select",
+    "Mode"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "genesis_plus_gx_region_detect",
+    "Region",
+    [
+     "Automatic",
+     "USA",
+     "Europe",
+     "Japan"
+    ],
+    [
+     "",
+     "ntsc-u",
+     "pal",
+     "ntsc-j"
+    ],
+    "Incorrect regions can change game speed.",
+    "Automatic"
+   ],
+   [
+    "genesis_plus_gx_no_sprite_limit",
+    "Remove sprite limit",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Can cause visual glitches.",
+    "Off"
+   ]
+  ],
+  "loading": {
+   "card": true
+  },
+  "discs": true,
+  "bios_note": "Sega CD needs the BIOS matching the disc region.",
+  "regions": {
+   "pal": {
+    "name": "Mega-CD",
+    "short": "Mega-CD",
+    "icon": "megacd"
+   },
+   "japan": {
+    "name": "Mega-CD",
+    "short": "Mega-CD",
+    "icon": "megacd"
+   },
+   "ntsc": {
+    "name": "Sega CD",
+    "short": "Sega CD"
+   }
+  },
+  "folders": [
+   "megacd",
+   "segacd"
+  ],
+  "detect": [
+   "sega_cd_header",
+   "chd_folder"
+  ],
+  "sram": "keep_tail",
+  "other_names": [
+   "Sega CD",
+   "Mega-CD"
+  ],
+  "badge": [
+   "SEGA · CD ADD-ON",
+   "7fb6dd"
+  ],
+  "metadata": {
+   "no_intro": "Sega - Mega-CD - Sega CD"
+  }
+ },
+ "psx": {
+  "order": 180,
+  "name": "PlayStation",
+  "short": "PS1",
+  "core": "pcsx_rearmed",
+  "extensions": [],
+  "aspect": 1.3333333333333333,
+  "controller": 517,
+  "analog": true,
+  "triggers": true,
+  "preview": false,
+  "bios_optional": [
+   "scph5501.bin",
+   "scph5500.bin",
+   "scph5502.bin",
+   "scph1001.bin",
+   "scph7001.bin",
+   "scph101.bin",
+   "psxonpsp660.bin",
+   "ps1_rom.bin"
+  ],
+  "buttons": [
+   [
+    "b",
+    "Cross"
+   ],
+   [
+    "a",
+    "Circle"
+   ],
+   [
+    "y",
+    "Square"
+   ],
+   [
+    "x",
+    "Triangle"
+   ],
+   [
+    "l",
+    "L1"
+   ],
+   [
+    "r",
+    "R1"
+   ],
+   [
+    "l2",
+    "L2"
+   ],
+   [
+    "r2",
+    "R2"
+   ],
+   [
+    "l3",
+    "L3"
+   ],
+   [
+    "r3",
+    "R3"
+   ],
+   [
+    "select",
+    "Select"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "pcsx_rearmed_dithering",
+    "Dithering",
+    [
+     "Default",
+     "Off",
+     "On",
+     "Force"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled",
+     "force"
+    ],
+    "Controls the PlayStation colour dithering pattern.",
+    "On"
+   ]
+  ],
+  "loading": {
+   "card": true
+  },
+  "discs": true,
+  "bios_note": "A real BIOS can improve compatibility.",
+  "folders": [
+   "playstation",
+   "playstation1",
+   "ps1",
+   "psone",
+   "psx",
+   "sonyplaystation"
+  ],
+  "layout_add": {
+   "l3": "l3"
+  },
+  "presets": [
+   [
+    "dpad_stick",
+    "D-pad on left stick",
+    "For games without analog support: the left stick works the D-pad.",
+    {
+     "buttons": {
+      "ls_up": "up",
+      "ls_down": "down",
+      "ls_left": "left",
+      "ls_right": "right"
+     },
+     "left_stick": "buttons",
+     "right_stick": "buttons"
+    }
+   ]
+  ],
+  "detect": [
+   "psx_disc",
+   "psx_eboot",
+   "chd_folder",
+   "zip_disc",
+   "m3u"
+  ],
+  "memory_card": "per_game",
+  "sampled_hash": true,
+  "other_names": [
+   "PlayStation"
+  ],
+  "badge": [
+   "SONY · 32-BIT CD",
+   "a9b6cf"
+  ],
+  "metadata": {
+   "no_intro": "Sony - PlayStation"
+  }
  }
 }
