@@ -25,12 +25,6 @@ const GAMECUBE_OPTIONS := [
 	["dolphin_immediate_xfb", "Immediate frame output", ["Default", "Off", "On"], ["", "disabled", "enabled"], "On shows each frame about one frame sooner. Some games then flicker or show glitches."],
 	["dolphin_dsp_hle", "Audio emulation", ["Default", "HLE (fast)", "LLE (accurate)"], ["", "enabled", "disabled"], "LLE costs more performance and may help games with audio problems.", "HLE (fast)"],
 ]
-const DREAMCAST_OPTIONS := [
-	["reicast_widescreen_hack", "Force widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Draws beyond the original 4:3 picture. Some games reveal missing scenery or incorrect effects. TV selection stays separate.", "Off"],
-	["reicast_internal_resolution", "Internal resolution", ["Default", "960×720"], ["", "960x720"], "Default is 640×480. Higher resolutions cost more performance.", "640×480"],
-	["reicast_alpha_sorting", "Transparency", ["Default", "Fast", "Accurate"], ["", "per-strip (fast, least accurate)", "per-triangle (normal)"], "Fast sorting can cause visual glitches.", "Accurate"],
-	["reicast_enable_dsp", "Audio DSP", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Accurate audio effects cost more performance.", "On"],
-]
 const PS2_OPTIONS := [
 	["pcsx2_widescreen_hint", "Widescreen patch", ["Default", "Off", "16:9"], ["", "disabled", "enabled (16:9)"], "Applies a patch only if the emulator has one for this game. Select 16:9 under Picture aspect ratio if the game remains anamorphic.", "Off"],
 	["pcsx2_ee_cycle_rate", "EE cycle rate", ["Default", "75% (underclock)", "60% (underclock)"], ["", "75% (Underclock)", "60% (Underclock)"], "Underclocking the Emotion Engine smooths heavy games such as Burnout 3. A game that needs every cycle can slow down instead.", "100%"],
@@ -104,20 +98,6 @@ const DEFINITIONS := {
 		"detect":["psp_disc", "psp_eboot", "chd_folder"], "identity":"psp_serial",
 		"badge":["SONY · HANDHELD", "b4b8c4"],
 		"metadata":{"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}},
-	"dreamcast": {"order":190, "name":"Dreamcast", "short":"DC", "core":"flycast", "extensions":["gdi","cdi"], "aspect":4.0/3.0,
-		"analog":true, "triggers":true, "preview":false, "hardware":true,
-		"bios_optional":["dc_boot.bin"],
-		"options":{"reicast_internal_resolution":"640x480", "reicast_alpha_sorting":"per-triangle (normal)",
-			"reicast_threaded_rendering":"disabled", "reicast_vblank_pacing":"enabled"},
-		"buttons":[["b", "A"], ["a", "B"], ["y", "X"], ["x", "Y"], ["l2", "L"], ["r2", "R"], ["start", "Start"]], "core_options":DREAMCAST_OPTIONS, "loading":{"card": true},
-		"discs":true,
-		"bios_folder":"dc",
-		"regions":{"pal": {"icon": "dreamcast_blue"}, "ntsc": {"icon": "dreamcast_blue"}},
-		"folders":["dc", "dreamcast", "segadreamcast"],
-		"layout_remove":["l1", "r1", "back"],
-		"detect":["chd_folder", "m3u"], "vmu":true,
-		"badge":["SEGA · 128-BIT", "c3cbd9"],
-		"metadata":{"no_intro": "Sega - Dreamcast"}},
 }
 
 ## Where the console collection comes from: names and icons follow it. PAL is the base

@@ -1,0 +1,44 @@
+{
+	"id": "dreamcast",
+	"name": "Dreamcast",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Dreamcast games, with the Flycast core (OpenGL) and the VMU screen",
+	"capabilities": ["emulator"],
+	"systems": {
+		"dreamcast": {
+			"name": "Dreamcast",
+			"short": "DC",
+			"core": "flycast",
+			"extensions": ["gdi", "cdi"],
+			"aspect": 1.3333333333333333,
+			"order": 190,
+			"analog": true,
+			"triggers": true,
+			"preview": false,
+			"hardware": true,
+			"options": {"reicast_internal_resolution": "640x480", "reicast_alpha_sorting": "per-triangle (normal)", "reicast_threaded_rendering": "disabled", "reicast_vblank_pacing": "enabled"},
+			"detect": ["chd_folder", "m3u"],
+			"discs": true,
+			"loading": {"card": true},
+			"bios_optional": ["dc_boot.bin"],
+			"buttons": [["b", "A"], ["a", "B"], ["y", "X"], ["x", "Y"], ["l2", "L"], ["r2", "R"], ["start", "Start"]],
+			"layout_remove": ["l1", "r1", "back"],
+			"bios_folder": "dc",
+			"vmu": true,
+			"core_options": [
+				["reicast_widescreen_hack", "Force widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Draws beyond the original 4:3 picture. Some games reveal missing scenery or incorrect effects. TV selection stays separate.", "Off"],
+				["reicast_internal_resolution", "Internal resolution", ["Default", "960×720"], ["", "960x720"], "Default is 640×480. Higher resolutions cost more performance.", "640×480"],
+				["reicast_alpha_sorting", "Transparency", ["Default", "Fast", "Accurate"], ["", "per-strip (fast, least accurate)", "per-triangle (normal)"], "Fast sorting can cause visual glitches.", "Accurate"],
+				["reicast_enable_dsp", "Audio DSP", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Accurate audio effects cost more performance.", "On"]
+			],
+			"regions": {"pal": {"icon": "dreamcast_blue"}, "ntsc": {"icon": "dreamcast_blue"}},
+			"folders": ["dc", "dreamcast", "segadreamcast"],
+			"badge": ["SEGA · 128-BIT", "c3cbd9"],
+			"metadata": {"no_intro": "Sega - Dreamcast"}
+		}
+	},
+	"cores": {
+		"flycast": {"windows": "flycast_libretro.dll", "linuxbsd": "flycast_libretro.so", "licenses": ["Flycast-LICENSE.txt", "Flycast-libchdr-LICENSE.txt", "Flycast-Asio-LICENSE.txt", "Flycast-Xbyak-LICENSE.txt", "Flycast-tinygettext-LICENSE.txt"]}
+	}
+}
