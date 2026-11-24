@@ -15,39 +15,10 @@ const Folders = preload("res://scripts/content/console_folders.gd")
 const PluginRegistry = preload("res://scripts/plugins/plugin_registry.gd")
 ## Per-console settings shown in Settings → Emulation: [option, label, choices,
 ## values, help, default label]. Consoles on one core share a list.
-const PS2_OPTIONS := [
-	["pcsx2_widescreen_hint", "Widescreen patch", ["Default", "Off", "16:9"], ["", "disabled", "enabled (16:9)"], "Applies a patch only if the emulator has one for this game. Select 16:9 under Picture aspect ratio if the game remains anamorphic.", "Off"],
-	["pcsx2_ee_cycle_rate", "EE cycle rate", ["Default", "75% (underclock)", "60% (underclock)"], ["", "75% (Underclock)", "60% (Underclock)"], "Underclocking the Emotion Engine smooths heavy games such as Burnout 3. A game that needs every cycle can slow down instead.", "100%"],
-	["pcsx2_upscale_multiplier", "Internal resolution", ["Default", "2× native"], ["", "2x"], "Default is native resolution. Higher resolutions cost more performance and change the CRT appearance.", "Native"],
-	["pcsx2_renderer", "Renderer", ["Default", "Software"], ["", "Software (HW)"], "Software draws on the processor: slower, but free of the graphics-card renderer's glitches. Use it for a game that flashes or shows wrong colours.", "Hardware"],
-	["pcsx2_deinterlace_mode", "Deinterlacing", ["Default", "Off", "Bob", "Blend", "Adaptive"], ["", "Off", "Bob TFF", "Blend TFF", "Adaptive TFF"], "How the two halves of an interlaced picture are combined. Try another if a game shows flickering lines or black stripes.", "Automatic"],
-]
 const PSP_OPTIONS := [
 	["ppsspp_internal_resolution", "Internal resolution", ["Default", "960×544"], ["", "960x544"], "Default is the PSP's 480×272. Higher resolutions cost more performance.", "480×272"],
 ]
 const DEFINITIONS := {
-	# Experimental (CRT_XR_EXPERIMENTAL_PS2): LRPS2, a libretro PCSX2, on OpenGL 3.3
-	# at native resolution. It needs a real BIOS: the first of "bios_any" found is
-	# staged into its pcsx2/bios folder and chosen with "bios_option". Fast boot
-	# skips the BIOS logo; MTVU runs VU1 on a thread of its own (the Deck has four
-	# cores; the x86 default leaves it off).
-	"ps2": {"order":30, "name":"PlayStation 2", "short":"PS2", "core":"pcsx2", "extensions":[], "aspect":4.0/3.0,
-		# LRPS2 takes the plain joypad as a DualShock 2 (pcsx2/PAD/PAD.cpp); any
-		# other device, the PS1 DualShock subclass included, leaves the port empty.
-		"controller":1, "analog":true, "triggers":true, "preview":false, "hardware":true,
-		"bios_any":["scph39001.bin","scph70012.bin","scph77001.bin","scph90001.bin","SCPH-70004_BIOS_V12_PAL_200.BIN",
-			"scph70004.bin","scph50004.bin","scph30004.bin","scph10000.bin"],
-		"bios_option":"pcsx2_bios", "context_first":true,
-		"options":{"pcsx2_renderer":"OpenGL", "pcsx2_upscale_multiplier":"1x (Native)", "pcsx2_fastboot":"enabled",
-			"pcsx2_mtvu":"enabled"},
-		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L1"], ["r", "R1"], ["l2", "L2"], ["r2", "R2"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]], "core_options":PS2_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
-		"wide_tv":true,
-		"discs":true,
-		"bios_folder":"pcsx2/bios",
-		"layout_add":{"l3": "l3"},
-		"detect":["ps2_disc", "chd_folder", "m3u"], "identity":"ps2_serial",
-		"badge":["SONY · 128-BIT DVD", "8fa3d6"],
-		"metadata":{"no_intro": "Sony - PlayStation 2", "game_db": "ps2.tsv.gz"}},
 	# Experimental (CRT_XR_EXPERIMENTAL_PSP): PPSSPP v1.20.4 on OpenGL at the
 	# handheld's 480x272, uncropped, without duplicated frames (so the frame rate
 	# is the game's). Its assets are staged as <system>/PPSSPP.

@@ -1,0 +1,49 @@
+{
+	"id": "ps2",
+	"name": "PlayStation 2",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "PlayStation 2 games, with the LRPS2 core (needs a PS2 BIOS; Linux and Steam Deck)",
+	"capabilities": ["emulator"],
+	"platforms": ["linuxbsd"],
+	"systems": {
+		"ps2": {
+			"name": "PlayStation 2",
+			"short": "PS2",
+			"core": "pcsx2",
+			"extensions": [],
+			"aspect": 1.3333333333333333,
+			"order": 30,
+			"controller": 1,
+			"analog": true,
+			"triggers": true,
+			"preview": false,
+			"hardware": true,
+			"context_first": true,
+			"options": {"pcsx2_renderer": "OpenGL", "pcsx2_upscale_multiplier": "1x (Native)", "pcsx2_fastboot": "enabled", "pcsx2_mtvu": "enabled"},
+			"wide_tv": true,
+			"detect": ["ps2_disc", "chd_folder", "m3u"],
+			"identity": "ps2_serial",
+			"discs": true,
+			"loading": {"card": true, "hold_ms": 3000},
+			"bios_any": ["scph39001.bin", "scph70012.bin", "scph77001.bin", "scph90001.bin", "SCPH-70004_BIOS_V12_PAL_200.BIN", "scph70004.bin", "scph50004.bin", "scph30004.bin", "scph10000.bin"],
+			"bios_option": "pcsx2_bios",
+			"bios_folder": "pcsx2/bios",
+			"buttons": [["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L1"], ["r", "R1"], ["l2", "L2"], ["r2", "R2"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]],
+			"layout_add": {"l3": "l3"},
+			"core_options": [
+				["pcsx2_widescreen_hint", "Widescreen patch", ["Default", "Off", "16:9"], ["", "disabled", "enabled (16:9)"], "Applies a patch only if the emulator has one for this game. Select 16:9 under Picture aspect ratio if the game remains anamorphic.", "Off"],
+				["pcsx2_ee_cycle_rate", "EE cycle rate", ["Default", "75% (underclock)", "60% (underclock)"], ["", "75% (Underclock)", "60% (Underclock)"], "Underclocking the Emotion Engine smooths heavy games such as Burnout 3. A game that needs every cycle can slow down instead.", "100%"],
+				["pcsx2_upscale_multiplier", "Internal resolution", ["Default", "2× native"], ["", "2x"], "Default is native resolution. Higher resolutions cost more performance and change the CRT appearance.", "Native"],
+				["pcsx2_renderer", "Renderer", ["Default", "Software"], ["", "Software (HW)"], "Software draws on the processor: slower, but free of the graphics-card renderer's glitches. Use it for a game that flashes or shows wrong colours.", "Hardware"],
+				["pcsx2_deinterlace_mode", "Deinterlacing", ["Default", "Off", "Bob", "Blend", "Adaptive"], ["", "Off", "Bob TFF", "Blend TFF", "Adaptive TFF"], "How the two halves of an interlaced picture are combined. Try another if a game shows flickering lines or black stripes.", "Automatic"]
+			],
+			"folders": ["ps2", "playstation2", "sonyplaystation2"],
+			"badge": ["SONY · 128-BIT DVD", "8fa3d6"],
+			"metadata": {"no_intro": "Sony - PlayStation 2", "game_db": "ps2.tsv.gz"}
+		}
+	},
+	"cores": {
+		"pcsx2": {"linuxbsd": "pcsx2_libretro.so", "licenses": ["LRPS2-LICENSE.txt"], "build_record": "lrps2-test-build.json"}
+	}
+}
