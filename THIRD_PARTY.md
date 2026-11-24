@@ -27,8 +27,10 @@ under `sources/` and its build record (`core-builds.json`). Today: SNES
 notices), PlayStation (PCSX ReARMed, with its Lightrec, GNU Lightning, libchdr,
 LZMA and mman-win32 notices), Atari 2600 (Stella), Neo Geo Pocket (Beetle
 NeoPop), Atari Lynx (Beetle Lynx), PC Engine (Beetle PCE Fast), Game Boy
-(Gambatte), Game Boy Advance (mGBA), NES (Nestopia) and Vectrex (vecx). Every
-licence also stays in `cores/`.
+(Gambatte), Game Boy Advance (mGBA), NES (Nestopia), Vectrex (vecx), Nintendo
+64 (Mupen64Plus-Next, with its core, RSP and GLideN64 notices) and Dreamcast
+(Flycast, with its libchdr, Asio, Xbyak and tinygettext notices and the VMU
+patch). Every licence also stays in `cores/`.
 
 * Godot C++ bindings, MIT license. Source commit:
   [e83fd090](https://github.com/godotengine/godot-cpp/tree/e83fd0904c13356ed1d4c3d09f8bb9132bdc6b77).

@@ -94,7 +94,7 @@ func run() -> void:
 	check(Registry.save_directory("toaster") == "user://saves/toaster/toastcore", "A plugin console saves under its id and core, like built-in consoles")
 	check(Registry.save_directory("snes") == "user://saves" and Registry.save_directory("megadrive") == "user://saves/megadrive/genesis_plus_gx", "Built-in save folders are unchanged")
 	check(Registry.SYSTEMS.snes.name == built_in_snes.name and Registry.SYSTEMS.snes.core == "snes9x" and Registry.SYSTEMS.n64.core == "mupen64plus_next", "A plugin cannot replace a console CRT XR or a shipped plugin provides")
-	check(report.contains("“snes” is already provided by SNES") and report.contains("“n64” is already provided by CRT XR"), "Replacing one is reported, naming who provides it")
+	check(report.contains("“snes” is already provided by SNES") and report.contains("“n64” is already provided by Nintendo 64"), "Replacing one is reported, naming who provides it")
 	check(Registry.SYSTEMS.has("clashy") and Registry.SYSTEMS.clashy.extensions == ["cly"] and Registry.extension_system("sfc") == "snes", "A claimed extension stays with its console; the rest are kept")
 	check(report.contains(".sfc files already mean SNES"), "A claimed extension is reported")
 	check(Folders.system("megadrive") == "megadrive" and report.contains("“megadrive” folder already means Mega Drive"), "A built-in folder name stays with its console, and says so")

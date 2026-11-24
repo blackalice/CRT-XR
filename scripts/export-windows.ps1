@@ -13,9 +13,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Windows export failed.' }
 & python (Join-Path $root 'scripts/set-windows-dpi.py') (Join-Path $out 'CRT-XR.exe')
 if ($LASTEXITCODE -ne 0) { throw 'Windows DPI manifest update failed.' }
 New-Item -ItemType Directory -Force (Join-Path $out 'cores'), (Join-Path $out 'assets'), (Join-Path $out 'licenses/shaders') | Out-Null
-foreach ($core in @('mupen64plus_next','flycast')) {
-    Copy-Item -LiteralPath (Join-Path $root "cores/${core}_libretro.dll") -Destination (Join-Path $out 'cores')
-}
+# Every console's core ships inside its emulator plugin (scripts/stage-plugin-cores.py,
+# below); cores/ keeps the licences, sources and build record for all of them.
 Copy-Item -Path (Join-Path $root 'cores/*LICENSE*') -Destination (Join-Path $out 'cores')
 Copy-Item -LiteralPath (Join-Path $root 'cores/sources') -Destination (Join-Path $out 'cores') -Recurse -Force
 Copy-Item -LiteralPath (Join-Path $root 'cores/core-builds.json') -Destination (Join-Path $out 'cores')

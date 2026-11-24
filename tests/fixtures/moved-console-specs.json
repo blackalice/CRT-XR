@@ -1116,5 +1116,308 @@
   "metadata": {
    "no_intro": "Sony - PlayStation"
   }
+ },
+ "n64": {
+  "order": 200,
+  "name": "Nintendo 64",
+  "short": "N64",
+  "core": "mupen64plus_next",
+  "extensions": [
+   "z64",
+   "n64",
+   "v64"
+  ],
+  "aspect": 1.3333333333333333,
+  "analog": true,
+  "triggers": true,
+  "preview": false,
+  "hardware": true,
+  "options": {
+   "mupen64plus-rdp-plugin": "gliden64",
+   "mupen64plus-43screensize": "320x240",
+   "mupen64plus-aspect": "4:3",
+   "mupen64plus-astick-deadzone": "0",
+   "mupen64plus-cpucore": "dynamic_recompiler",
+   "mupen64plus-alt-map": "True"
+  },
+  "buttons": [
+   [
+    "b",
+    "A"
+   ],
+   [
+    "y",
+    "B"
+   ],
+   [
+    "l2",
+    "Z"
+   ],
+   [
+    "r2",
+    "R"
+   ],
+   [
+    "select",
+    "L"
+   ],
+   [
+    "x",
+    "C-Up"
+   ],
+   [
+    "a",
+    "C-Down"
+   ],
+   [
+    "l",
+    "C-Left"
+   ],
+   [
+    "r",
+    "C-Right"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "mupen64plus-43screensize",
+    "Internal resolution",
+    [
+     "Default",
+     "640×480",
+     "960×720"
+    ],
+    [
+     "",
+     "640x480",
+     "960x720"
+    ],
+    "Higher resolutions cost more performance and change the CRT appearance.",
+    "Default"
+   ]
+  ],
+  "folders": [
+   "n64",
+   "nintendo64"
+  ],
+  "layout": {
+   "buttons": {
+    "south": "b",
+    "west": "y",
+    "east": "a",
+    "north": "x",
+    "l1": "select",
+    "back": "select",
+    "r1": "r2",
+    "r2": "r2",
+    "l2": "l2",
+    "start": "start",
+    "up": "up",
+    "down": "down",
+    "left": "left",
+    "right": "right"
+   },
+   "left_stick": "analog",
+   "right_stick": "analog"
+  },
+  "presets": [
+   [
+    "smash",
+    "Smash Bros.",
+    "A and B on the bottom and left buttons, jump (C-Up, C-Down) on the top and right buttons, shield (Z) on L1 and L2, grab (R) on R1 and R2, taunt (L) on Back. The right stick does nothing.",
+    {
+     "buttons": {
+      "l1": "l2",
+      "back": "select"
+     },
+     "right_stick": "buttons"
+    }
+   ],
+   [
+    "twin_stick",
+    "Twin-stick shooter",
+    "For GoldenEye 007 and Perfect Dark: the left stick moves and strafes (C-buttons), the right stick aims (the N64 stick), R2 fires (Z) and L2 aims (R).",
+    {
+     "buttons": {
+      "r2": "l2",
+      "l2": "r2",
+      "ls_up": "x",
+      "ls_down": "a",
+      "ls_left": "l",
+      "ls_right": "r"
+     },
+     "left_stick": "buttons",
+     "right_stick": "left"
+    }
+   ]
+  ],
+  "other_names": [
+   "Nintendo 64"
+  ],
+  "badge": [
+   "NINTENDO · 64-BIT",
+   "8fcf9a"
+  ],
+  "metadata": {
+   "no_intro": "Nintendo - Nintendo 64",
+   "game_db": "n64.tsv.gz"
+  }
+ },
+ "dreamcast": {
+  "order": 190,
+  "name": "Dreamcast",
+  "short": "DC",
+  "core": "flycast",
+  "extensions": [
+   "gdi",
+   "cdi"
+  ],
+  "aspect": 1.3333333333333333,
+  "analog": true,
+  "triggers": true,
+  "preview": false,
+  "hardware": true,
+  "bios_optional": [
+   "dc_boot.bin"
+  ],
+  "options": {
+   "reicast_internal_resolution": "640x480",
+   "reicast_alpha_sorting": "per-triangle (normal)",
+   "reicast_threaded_rendering": "disabled",
+   "reicast_vblank_pacing": "enabled"
+  },
+  "buttons": [
+   [
+    "b",
+    "A"
+   ],
+   [
+    "a",
+    "B"
+   ],
+   [
+    "y",
+    "X"
+   ],
+   [
+    "x",
+    "Y"
+   ],
+   [
+    "l2",
+    "L"
+   ],
+   [
+    "r2",
+    "R"
+   ],
+   [
+    "start",
+    "Start"
+   ]
+  ],
+  "core_options": [
+   [
+    "reicast_widescreen_hack",
+    "Force widescreen",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Draws beyond the original 4:3 picture. Some games reveal missing scenery or incorrect effects. TV selection stays separate.",
+    "Off"
+   ],
+   [
+    "reicast_internal_resolution",
+    "Internal resolution",
+    [
+     "Default",
+     "960×720"
+    ],
+    [
+     "",
+     "960x720"
+    ],
+    "Default is 640×480. Higher resolutions cost more performance.",
+    "640×480"
+   ],
+   [
+    "reicast_alpha_sorting",
+    "Transparency",
+    [
+     "Default",
+     "Fast",
+     "Accurate"
+    ],
+    [
+     "",
+     "per-strip (fast, least accurate)",
+     "per-triangle (normal)"
+    ],
+    "Fast sorting can cause visual glitches.",
+    "Accurate"
+   ],
+   [
+    "reicast_enable_dsp",
+    "Audio DSP",
+    [
+     "Default",
+     "Off",
+     "On"
+    ],
+    [
+     "",
+     "disabled",
+     "enabled"
+    ],
+    "Accurate audio effects cost more performance.",
+    "On"
+   ]
+  ],
+  "loading": {
+   "card": true
+  },
+  "discs": true,
+  "bios_folder": "dc",
+  "regions": {
+   "pal": {
+    "icon": "dreamcast_blue"
+   },
+   "ntsc": {
+    "icon": "dreamcast_blue"
+   }
+  },
+  "folders": [
+   "dc",
+   "dreamcast",
+   "segadreamcast"
+  ],
+  "layout_remove": [
+   "l1",
+   "r1",
+   "back"
+  ],
+  "detect": [
+   "chd_folder",
+   "m3u"
+  ],
+  "vmu": true,
+  "badge": [
+   "SEGA · 128-BIT",
+   "c3cbd9"
+  ],
+  "metadata": {
+   "no_intro": "Sega - Dreamcast"
+  }
  }
 }

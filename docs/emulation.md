@@ -20,9 +20,9 @@ Steam Deck deployment and hardware validation follow separately.
 | Atari Lynx (plugin: `plugins/lynx`) | Beetle Lynx | `.lynx` |
 | Neo Geo Pocket / Color (plugin: `plugins/ngp`) | Beetle NeoPop | `.ngp`, `.ngpc` |
 | Vectrex (plugin: `plugins/vectrex`) | vecx | `.vec` |
-| Nintendo 64 | Mupen64Plus-Next (GLideN64) | `.z64`, `.n64`, `.v64` (any byte order), plain or alone in a ZIP |
+| Nintendo 64 (plugin: `plugins/n64`) | Mupen64Plus-Next (GLideN64) | `.z64`, `.n64`, `.v64` (any byte order), plain or alone in a ZIP |
 | PlayStation (plugin: `plugins/playstation`) | PCSX ReARMed | `.cue`, `.bin`/`.iso` with a PlayStation volume, PS1 `.pbp`, `.m3u` playlists; `.chd` or zipped discs in a PlayStation folder |
-| Dreamcast (development) | Flycast (OpenGL) | `.gdi`, `.cdi`, `.chd` in a Dreamcast folder, `.m3u` playlists |
+| Dreamcast (development; plugin: `plugins/dreamcast`) | Flycast (OpenGL) | `.gdi`, `.cdi`, `.chd` in a Dreamcast folder, `.m3u` playlists |
 
 Console names and menu icons follow **Games → Console settings → Console names & icons**
 (PAL, NTSC or Japan): for example Mega Drive / Genesis, Sega CD / Mega-CD and

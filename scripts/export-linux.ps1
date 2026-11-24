@@ -77,25 +77,16 @@ if ((Test-Path -LiteralPath $cabinet) -or (Test-Path -LiteralPath (Join-Path $pr
         Copy-Item -LiteralPath (Join-Path $ao 'bake.json') -Destination (Join-Path $assetOut 'ao')
     }
 }
-$allCores = @('mupen64plus_next','flycast')
-foreach ($coreName in $allCores) {
-    $core = Join-Path $root "cores/${coreName}_libretro.so"
-    if (-not (Test-Path -LiteralPath $core)) { throw "Missing emulator core: $coreName" }
-}
-if ($allCores.Count -gt 0) {
-    $coreOut = Join-Path $out 'cores'
-    New-Item -ItemType Directory -Force $coreOut | Out-Null
-    foreach ($coreName in $allCores) {
-        Copy-Item -LiteralPath (Join-Path $root "cores/${coreName}_libretro.so") -Destination $coreOut
-    }
-    Copy-Item -LiteralPath (Join-Path $root 'cores/sources') -Destination $coreOut -Recurse -Force
-    Copy-Item -LiteralPath (Join-Path $root 'cores/core-builds.json') -Destination $coreOut
-    Copy-Item -Path (Join-Path $root 'cores/*LICENSE*') -Destination $coreOut
-    Copy-Item -LiteralPath (Join-Path $root 'THIRD_PARTY.md') -Destination $out
-    Copy-Item -LiteralPath (Join-Path $root 'extensions/bin/godot-cpp-LICENSE.md') -Destination $out
-} else {
-    Write-Warning 'Snes9x core missing: build emulation dependencies to include gameplay.'
-}
+# Every console's core ships inside its emulator plugin (scripts/stage-plugin-cores.py,
+# above, fails the export when one is missing); cores/ keeps the licences, sources
+# and build record for all of them.
+$coreOut = Join-Path $out 'cores'
+New-Item -ItemType Directory -Force $coreOut | Out-Null
+Copy-Item -LiteralPath (Join-Path $root 'cores/sources') -Destination $coreOut -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $root 'cores/core-builds.json') -Destination $coreOut
+Copy-Item -Path (Join-Path $root 'cores/*LICENSE*') -Destination $coreOut
+Copy-Item -LiteralPath (Join-Path $root 'THIRD_PARTY.md') -Destination $out
+Copy-Item -LiteralPath (Join-Path $root 'extensions/bin/godot-cpp-LICENSE.md') -Destination $out
 $table = Join-Path $root 'build/wood-table'
 if (Test-Path -LiteralPath (Join-Path $table 'table.scn')) {
     New-Item -ItemType Directory -Force (Join-Path $out 'assets') | Out-Null
