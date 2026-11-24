@@ -1,14 +1,16 @@
-# Wii, PlayStation 2 and PSP (experimental)
+# Wii, PlayStation 2 and PSP
 
-Three consoles beyond GameCube, each behind a development opt-in like GameCube's
-(see `gamecube-integration.md`). Without the opt-in a console stays out of
-discovery, its folder names stay unsupported, and its settings do not appear.
+Three consoles beyond GameCube. Each ships as an emulator plugin in Linux and
+Steam Deck builds (no Windows build of these cores exists yet, so Windows builds
+leave them out). Removing a plugin's folder, or switching it off in Settings →
+Menu & access → Plugins, takes its consoles out of discovery, folders and
+settings. The old `CRT_XR_EXPERIMENTAL_*` variables no longer do anything.
 
-| Console | Opt-in | Core | Pinned source |
+| Console | Plugin | Core | Pinned source |
 |---|---|---|---|
-| Wii | `CRT_XR_EXPERIMENTAL_GAMECUBE=1` (shared) | Dolphin, the GameCube build | libretro/dolphin `b93001e` |
-| PlayStation 2 | `CRT_XR_EXPERIMENTAL_PS2=1` | LRPS2 (`pcsx2_libretro.so`) | libretro/ps2 `88098c4` + `lrps2-target-budget.patch`, `lrps2-recommended-blending.patch`, `lrps2-image-maps.patch`, `lrps2-vtlb-moved-map.patch` |
-| PSP | `CRT_XR_EXPERIMENTAL_PSP=1` | PPSSPP (`ppsspp_libretro.so`) | hrydgard/ppsspp `v1.20.4` + `ppsspp-unload-during-boot.patch` |
+| Wii | `plugins/dolphin` (with GameCube) | Dolphin, the GameCube build | libretro/dolphin `b93001e` |
+| PlayStation 2 | `plugins/ps2` | LRPS2 (`pcsx2_libretro.so`) | libretro/ps2 `88098c4` + `lrps2-target-budget.patch`, `lrps2-recommended-blending.patch`, `lrps2-image-maps.patch`, `lrps2-vtlb-moved-map.patch` |
+| PSP | `plugins/psp` | PPSSPP (`ppsspp_libretro.so`) | hrydgard/ppsspp `v1.20.4` + `ppsspp-unload-during-boot.patch` |
 
 Builds: `scripts/build-lrps2-deck.py` (in the Dolphin image) and
 `scripts/build-ppsspp-deck.py` (in `Dockerfile.ppsspp`). Each archives its source

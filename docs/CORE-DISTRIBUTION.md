@@ -77,4 +77,6 @@ The separate GameCube Deck test build uses `Dockerfile.dolphin` and
 all required dependency gitlinks; the test package retains Dolphin's COPYING,
 SPDX licence texts and the Sys data's embedded notices. This does not add an
 unbuilt Windows Dolphin entry to the validated release-core manifest. See
-`docs/gamecube-integration.md` for the opt-in/runtime contract.
+`docs/gamecube-integration.md` for the runtime contract. Dolphin, LRPS2 and PPSSPP
+now ship inside their plugins (Linux only) with their test-build records
+(`cores/*-test-build.json`), which `scripts/check-core-sources.py` accepts for plugins.

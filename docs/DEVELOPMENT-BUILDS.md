@@ -1,6 +1,6 @@
 # New in development builds
 
-Development builds add five consoles beyond the 15 systems in beta.15. GameCube, Wii, PlayStation 2 and PSP are experimental Steam Deck integrations. Each requires the matching Linux core and a development opt-in. Dreamcast uses Flycast and is also available in Windows development builds.
+Development builds add five consoles beyond the 15 systems in beta.15. GameCube, Wii, PlayStation 2 and PSP are Steam Deck and Linux integrations, shipped as the `dolphin`, `ps2` and `psp` emulator plugins with their cores (no Windows build of those cores exists yet). Dreamcast uses Flycast and is also available in Windows development builds.
 
 | Console | Core | Game folder | Setup and compatibility |
 |---|---|---|---|

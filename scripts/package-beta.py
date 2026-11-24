@@ -78,13 +78,17 @@ if desktop:
 if (ROOT/"demo"/"demo.json").is_file() and not (app/"demo").exists():
  shutil.copytree(ROOT/"demo",app/"demo")
 # Emulator plugins ship their own core, licence, source and build record (scripts/stage-plugin-cores.py).
-for manifest in sorted((ROOT/"plugins").glob("*/plugin.json")):assert (app/"plugins"/manifest.parent.name/"plugin.json").is_file(),f"Missing packaged plugin: {manifest.parent.name}"
+for manifest in sorted((ROOT/"plugins").glob("*/plugin.json")):
+ # Plugins built only for other platforms are left out (scripts/stage-plugin-cores.py).
+ built_for=json.loads(manifest.read_text(encoding="utf-8")).get("platforms",[])
+ if built_for and ("windows" if platform=="windows" else "linuxbsd") not in built_for:assert not (app/"plugins"/manifest.parent.name).exists(),f"Plugin for another platform packaged: {manifest.parent.name}"
+ else:assert (app/"plugins"/manifest.parent.name/"plugin.json").is_file(),f"Missing packaged plugin: {manifest.parent.name}"
 for manifest in sorted((app/"plugins").glob("*/plugin.json")):
  spec=json.loads(manifest.read_text(encoding="utf-8"))
  for core,files in spec.get("cores",{}).items():
   name=files.get("windows" if platform=="windows" else "linuxbsd")
   if not name: continue
-  for needed in [name,"core-builds.json"]+files.get("licenses",[]):assert (manifest.parent/needed).is_file(),f"Missing file in plugin {spec['id']}: {needed}"
+  for needed in [name,"core-builds.json"]+files.get("licenses",[]):assert (manifest.parent/needed).exists(),f"Missing file in plugin {spec['id']}: {needed}"
 top=sorted(p.name for p in folder.iterdir())
 expected={"linux":sorted(["Install CRT XR.desktop","HOW TO INSTALL.txt",PAYLOAD]),"windows":sorted(["CRT-XR.exe","CRT-XR.pck","crt_xr_libretro.windows.x86_64.dll","projectM-4.dll","HOW TO START.txt","cores","assets","tracking","docs","licenses","plugins"]+(["demo"] if (app/"demo").is_dir() else []))}[platform]
 assert top==expected,f"Unexpected top-level download contents: {top}"

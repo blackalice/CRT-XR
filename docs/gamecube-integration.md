@@ -1,11 +1,12 @@
 # GameCube integration (in development)
 
-The first integration slice is opt-in with `CRT_XR_EXPERIMENTAL_GAMECUBE=1`.
-Without it, GameCube discovery and settings remain absent from release builds.
-The Deck test release enables this flag in its launch wrapper and adds a Linux
-Dolphin core and system data. Standard cross-platform packages remain unchanged;
-there is no Windows Dolphin core yet. This is an experimental gameplay test,
-not a claim of full GameCube compatibility or consistent Deck performance.
+GameCube and Wii ship as the Dolphin emulator plugin, `plugins/dolphin`, in
+Linux and Steam Deck builds: the plugin folder carries the core, Dolphin's `Sys`
+data, licences, source and build record, and removing it (or switching it off
+in Settings → Menu & access → Plugins) removes both consoles. The old
+`CRT_XR_EXPERIMENTAL_GAMECUBE` variable no longer does anything. There is no
+Windows Dolphin core yet, so Windows builds leave the plugin out. This is not a
+claim of full GameCube compatibility or consistent Deck performance.
 
 Implemented: header-based ISO/GCM and RVZ/WIA discovery (including exclusion of
 Wii images), M3U grouping, the matching console icon, control stick and C-stick,
@@ -64,11 +65,11 @@ licences must accompany the eventual package. A console BIOS is not required.
 4. Benchmark real gameplay on the Deck with the CRT room enabled, including
    cold/warm shader cache runs. Compare synchronous and hybrid ubershaders;
    do not trade correctness for a presumed performance gain.
-5. Remove the development opt-in only after runtime and packaging checks pass.
+5. Done (step 9 of `EMULATOR-PLUGINS-PLAN.md`): the development opt-in became the plugin.
 
-Foundation checks: run Godot with `--headless --path . --script tests/gamecube.gd`
-once without the environment opt-in and once with it. The tests use generated
-header/data fixtures; they do not establish that Dolphin boots or renders.
+Foundation checks: `scripts/test-beta.py gamecube` (the runner reads Linux-only
+plugins on Windows too). The tests use generated header/data fixtures; they do
+not establish that Dolphin boots or renders.
 
 ## Deck test results (3 November 2026)
 

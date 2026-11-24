@@ -54,8 +54,6 @@ static func apply_region(id: String) -> void:
 static func available_systems() -> Dictionary:
 	BASE = in_order(merged_definitions())
 	var systems := BASE.duplicate(true)
-	for console in Folders.EXPERIMENTAL:
-		if not Folders.experimental_enabled(console): systems.erase(console)
 	return systems
 
 ## Consoles in library order ("order"; built-in and plugin consoles alike), so
@@ -148,8 +146,6 @@ static func merged_definitions() -> Dictionary:
 			for folder in [system] + Array(spec.get("folders", [])):
 				var key := Folders.key(str(folder))
 				var taken := str(aliases.get(key, ""))
-				for console in Folders.EXPERIMENTAL:
-					if key in Folders.EXPERIMENTAL[console]: taken = console
 				if taken.is_empty() or taken == system: aliases[key] = system
 				else: plugin_diagnostics.append("%s: a “%s” folder already means %s; kept that." % [record.name, folder, merged.get(taken, {}).get("name", taken)])
 			spec["plugin"] = record.name

@@ -135,7 +135,13 @@ func bios_row(system: String, prefix: String) -> Dictionary:
 	var value := "Found" if not found.is_empty() else ("Needed" if needed else "Optional")
 	var text: String = "\n".join(catalog.bios_lines(system)) + "\n## Where to put it\nThe bios folder next to your roms folder, or " + registry.preferred_bios_folder() + "."
 	return catalog.action("plugin_page.bios:" + system, prefix + "BIOS", func(): menu.open_help(str(spec.name) + " BIOS", text),
-		("%s needs one of: %s." % [spec.name, ", ".join(PackedStringArray(spec.bios_any))]) if needed else "Optional: a real BIOS can improve compatibility. Select for what was found and where to put one.", false, value)
+		bios_help(spec) if needed else "Optional: a real BIOS can improve compatibility. Select for what was found and where to put one.", false, value)
+
+## Names the BIOS files when they are few; otherwise how many, and the article lists them.
+func bios_help(spec: Dictionary) -> String:
+	var names: Array = spec.bios_any
+	if names.size() <= 3: return "%s needs one of: %s." % [spec.name, ", ".join(PackedStringArray(names))]
+	return "%s needs a BIOS: any of %d known files. Select for which were found and where to put one." % [spec.name, names.size()]
 
 ## Controls belong to a playing game; while one of this console plays, they open from here.
 func controls_row(system: String, title: String, prefix: String) -> Dictionary:

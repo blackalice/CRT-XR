@@ -381,17 +381,10 @@ func core_option_row(system: String, game: String, definition: Array) -> Diction
 		item["detail_getter"] = func(): return "From console" if CoreOptions.choice_index(system, game, definition) == 0 else "Game override"
 	return item
 
-## Consoles with settings ("core_options"), in library order; experimental
-## ones (listed only when their opt-in is on) come last.
+## Consoles with settings ("core_options"), in library order.
 func option_consoles() -> Array:
 	var Registry = host.emulator.Registry
-	var experimental: Array = Registry.Folders.EXPERIMENTAL.keys()
-	var result: Array = []
-	for late in [false, true]:
-		for system in Registry.SYSTEMS:
-			if (system in experimental) == late and not Registry.SYSTEMS[system].get("core_options", []).is_empty() and not Registry.is_switched_off(system):
-				result.append(system)
-	return result
+	return Registry.SYSTEMS.keys().filter(func(system): return not Registry.SYSTEMS[system].get("core_options", []).is_empty() and not Registry.is_switched_off(system))
 var expanded_core_console := ""
 var core_game_context := ""
 

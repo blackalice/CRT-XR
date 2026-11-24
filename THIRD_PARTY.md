@@ -30,7 +30,23 @@ NeoPop), Atari Lynx (Beetle Lynx), PC Engine (Beetle PCE Fast), Game Boy
 (Gambatte), Game Boy Advance (mGBA), NES (Nestopia), Vectrex (vecx), Nintendo
 64 (Mupen64Plus-Next, with its core, RSP and GLideN64 notices) and Dreamcast
 (Flycast, with its libchdr, Asio, Xbyak and tinygettext notices and the VMU
-patch). Every licence also stays in `cores/`.
+patch), and in Linux and Steam Deck builds Dolphin (GameCube and Wii, with its
+`Sys` data and `Dolphin-LICENSES/`), LRPS2 (PlayStation 2) and PPSSPP (PSP, with
+its assets). Every licence also stays in `cores/`.
+
+* LRPS2 (PlayStation 2; Linux and Steam Deck builds, `plugins/ps2`), a libretro
+  build of PCSX2, GPL version 3, the PCSX2 team and libretro contributors.
+  Source: https://github.com/libretro/ps2/tree/88098c430d1e20f7541e4160b9a17e1f90d83446
+  with the CRT XR patches in `cores/sources/lrps2-*.patch`. Full licence:
+  `cores/LRPS2-LICENSE.txt`. Build evidence: `cores/lrps2-test-build.json`. No
+  PlayStation 2 BIOS is included.
+* PPSSPP (PSP; Linux and Steam Deck builds, `plugins/psp`), GPL version 2 or
+  later, Henrik Rydgård and the PPSSPP contributors.
+  Source: https://github.com/hrydgard/ppsspp/tree/fa50bb1976065c4f8b1b47af227d367fe9771555
+  (v1.20.4) with `cores/sources/ppsspp-unload-during-boot.patch`. Licences:
+  `cores/PPSSPP-LICENSE.txt` (with the PSPSDK notice) and, for the FFmpeg it
+  links, `cores/PPSSPP-FFmpeg-LICENSE.txt` (LGPL version 2.1). Its assets ship in
+  the plugin (`ppsspp/PPSSPP`). Build evidence: `cores/ppsspp-test-build.json`.
 
 * Godot C++ bindings, MIT license. Source commit:
   [e83fd090](https://github.com/godotengine/godot-cpp/tree/e83fd0904c13356ed1d4c3d09f8bb9132bdc6b77).
@@ -110,7 +126,7 @@ patch). Every licence also stays in `cores/`.
   Glow, GLSL-FXAA (MIT) and readerwriterqueue (BSD) under the
   `cores/GLideN64-*-LICENSE` files.
 
-* Dolphin (experimental GameCube Deck build), the Dolphin and libretro contributors.
+* Dolphin (GameCube and Wii; Linux and Steam Deck builds, `plugins/dolphin`), the Dolphin and libretro contributors.
   Source: https://github.com/libretro/dolphin/tree/b93001ed50c8b34e6ead4eed713c2005a80386e4
   Upstream's `COPYING` describes the aggregate source as GPLv3-compatible;
   individual files and dependencies retain their SPDX/component licences.
@@ -164,7 +180,9 @@ nothing is downloaded at run time.
 * GameCube and Wii names: GameTDB (https://www.gametdb.com), as Dolphin ships it
   in its Sys data (`wiitdb-*.txt`). GameTDB asks software that uses it to link
   to it so players can add and correct entries.
-* PSP names: the Redump list PPSSPP ships as `redump.csv` in its assets.
+* PSP names: the Redump list PPSSPP ships as `redump.csv` in its assets. It is
+  left out of the packaged PSP plugin until the Redump data licence is confirmed;
+  there, PSP games are named by their file names.
 
 Titles and publisher names belong to their owners.
 

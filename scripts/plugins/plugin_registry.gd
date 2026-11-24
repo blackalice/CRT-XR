@@ -214,6 +214,10 @@ static func validate_emulator(manifest: Dictionary) -> String:
 			if platform == "licenses":
 				if not (cores[core].licenses is Array and cores[core].licenses.all(func(f): return f is String and str(f).is_valid_filename())): return "core “%s”: “licenses” must be a list of file names" % core
 				continue
+			# Its build record in cores/, when it is not in core-builds.json (exports copy it in).
+			if platform == "build_record":
+				if not (cores[core].build_record is String and str(cores[core].build_record).is_valid_filename()): return "core “%s”: “build_record” must be a file name" % core
+				continue
 			var file := str(cores[core][platform])
 			if file.is_empty() or "/" in file or "\\" in file or ".." in file or not file.is_valid_filename(): return "core “%s” for %s must be a file inside the plugin folder" % [core, platform]
 	return ""

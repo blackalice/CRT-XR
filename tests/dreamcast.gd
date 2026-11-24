@@ -46,7 +46,7 @@ func run() -> void:
  pad.set_menu_active(true)
  check(pad.read(layout).pressure == PackedInt32Array([0,0]), "Menu suppresses trigger pressure")
  check(not Registry.SYSTEMS.dreamcast.preview and Registry.SYSTEMS.dreamcast.options.reicast_internal_resolution == "640x480", "Deck defaults use native resolution without input preview")
- check(Options.definitions("dreamcast").size() == 3, "Dreamcast options use existing console/per-game settings")
+ check(Options.definitions("dreamcast").size() == 4, "Dreamcast options use existing console/per-game settings")
  var bios := ProjectSettings.globalize_path("user://fixtures/bios")
  DirAccess.make_dir_recursive_absolute(bios + "/dc")
  write(bios + "/dc/DC_BOOT.BIN", "test BIOS")

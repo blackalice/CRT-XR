@@ -12,19 +12,19 @@ func press(menu, button: int):
 	event.pressed=false; menu.handle(event); await settle()
 func run():
 	var path := ProjectSettings.globalize_path("user://library-cards-flycast-timing")
-	for folder in ["snes/Europe","snes/Ports","Nintendo Entertainment System","Genesis","Master System","Game Gear","PS2/deep","n64/collection","saturn","arcade","Handpicked classics"]:
+	for folder in ["snes/Europe","snes/Ports","Nintendo Entertainment System","Genesis","Master System","Game Gear","3DO/deep","n64/collection","saturn","arcade","Handpicked classics"]:
 		DirAccess.make_dir_recursive_absolute(path.path_join(folder))
-	for file in ["snes/Europe/Adventure.sfc","snes/Ports/Legitimate folder.sfc","Nintendo Entertainment System/Quest.nes","Master System/Runner.sms","Game Gear/Pocket.gg","Handpicked classics/Custom.sfc","PS2/deep/Unrelated.sfc","saturn/Unrelated.sfc","arcade/Unrelated.sms"]:
+	for file in ["snes/Europe/Adventure.sfc","snes/Ports/Legitimate folder.sfc","Nintendo Entertainment System/Quest.nes","Master System/Runner.sms","Game Gear/Pocket.gg","Handpicked classics/Custom.sfc","3DO/deep/Unrelated.sfc","saturn/Unrelated.sfc","arcade/Unrelated.sms"]:
 		var handle := FileAccess.open(path.path_join(file),FileAccess.WRITE); handle.store_8(0); handle.close()
 	var handle := FileAccess.open(path.path_join("Genesis/Adventure.md"),FileAccess.WRITE)
 	var bytes := PackedByteArray(); bytes.resize(0x110); bytes.encode_u32(0x100,0x41474553); handle.store_buffer(bytes); handle.close()
 	var index := Index.new(); index.start(path)
 	while index.scanning: index.step()
 	check(index.total()==7 and index.ignored_system_folders==3,"Other-console trees are skipped even if they contain supported-looking file names (total %d, ignored %d)" % [index.total(), index.ignored_system_folders])
-	check(not index.visited.has(index.canonical(path.path_join("PS2"))),"Unsupported trees are never opened by the scanner")
+	check(not index.visited.has(index.canonical(path.path_join("3DO"))),"Unsupported trees are never opened by the scanner")
 	check(index.games.snes.size()==3,"Custom collections and subfolders inside supported systems are retained")
 	check(index.games.megadrive.size()==1 and index.games.gamegear.size()==1,"Friendly console aliases resolve through actual ROM detection")
-	index.start(path.path_join("PS2"))
+	index.start(path.path_join("3DO"))
 	check(not index.scanning and index.message.contains("not supported"),"An unsupported console root offers recovery instead of scanning it")
 	var app=load("res://scenes/main.tscn").instantiate(); root.add_child(app); app.use_tracking(false)
 	app.play_history.recent.clear(); app.play_history.favourites.clear(); app.play_history.play_seconds.clear()

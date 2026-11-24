@@ -22,6 +22,10 @@ Steam Deck deployment and hardware validation follow separately.
 | Vectrex (plugin: `plugins/vectrex`) | vecx | `.vec` |
 | Nintendo 64 (plugin: `plugins/n64`) | Mupen64Plus-Next (GLideN64) | `.z64`, `.n64`, `.v64` (any byte order), plain or alone in a ZIP |
 | PlayStation (plugin: `plugins/playstation`) | PCSX ReARMed | `.cue`, `.bin`/`.iso` with a PlayStation volume, PS1 `.pbp`, `.m3u` playlists; `.chd` or zipped discs in a PlayStation folder |
+| GameCube (plugin: `plugins/dolphin`; Linux and Deck) | Dolphin | `.iso`, `.gcm`, `.rvz`, `.wia` with a GameCube header, `.m3u` playlists |
+| Wii (plugin: `plugins/dolphin`; Linux and Deck) | Dolphin | `.iso`, `.rvz`, `.wia`, `.wbfs` with a Wii header, `.m3u` playlists |
+| PlayStation 2 (plugin: `plugins/ps2`; Linux and Deck) | LRPS2 | `.iso` with a PS2 volume, `.chd` in a PS2 folder, `.m3u` playlists; needs a PS2 BIOS |
+| PSP (plugin: `plugins/psp`; Linux and Deck) | PPSSPP | `.cso`, `.iso` with a PSP volume, PSP `.pbp`, `.chd` in a PSP folder |
 | Dreamcast (development; plugin: `plugins/dreamcast`) | Flycast (OpenGL) | `.gdi`, `.cdi`, `.chd` in a Dreamcast folder, `.m3u` playlists |
 
 Console names and menu icons follow **Games → Console settings → Console names & icons**

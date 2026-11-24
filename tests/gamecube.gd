@@ -31,11 +31,8 @@ func disc(container := "", wii := false) -> PackedByteArray:
 
 func _initialize() -> void: call_deferred("run")
 func run() -> void:
-	if not Folders.gamecube_enabled():
-		check(not Registry.SYSTEMS.has("gamecube") and Folders.unsupported("gc"), "GameCube stays out of release discovery without the development opt-in")
-		print("GameCube release gate: ", failures, " failures")
-		quit(failures); return
-	check(Registry.SYSTEMS.has("gamecube"), "Experimental GameCube registration")
+	# GameCube and Wii come with the Dolphin plugin (Linux and the Deck; the test runner reads it everywhere).
+	check(Registry.SYSTEMS.has("gamecube") and str(Registry.SYSTEMS.gamecube.get("plugin", "")) == "Dolphin" and Registry.SYSTEMS.has("wii"), "GameCube and Wii come from the Dolphin plugin")
 	for alias in ["gc", "ngc", "Nintendo GameCube", "gamecube"]:
 		check(Folders.system(alias) == "gamecube" and not Folders.unsupported(alias), "Folder alias: " + alias)
 	for extension in ["iso", "gcm", "rvz", "wia"]:
@@ -70,7 +67,7 @@ func run() -> void:
 	check(Layouts.valid(layout) and layout.buttons.south == Layouts.A and layout.buttons.west == Layouts.B and layout.buttons.r1 == Layouts.R, "Deck layout places A on bottom, B on left and Z on R1")
 	check(layout.left_stick == "analog" and layout.right_stick == "analog" and layout.buttons.l2 == Layouts.L2, "Control stick, C-stick and analog triggers stay available")
 	check(not Registry.SYSTEMS.gamecube.preview and Registry.SYSTEMS.gamecube.options.dolphin_efb_scale == "1", "Deck starts at native resolution without input preview")
-	check(Options.definitions("gamecube").size() == 5 and Options.definitions("wii") == Options.definitions("gamecube"), "GameCube options use the existing settings system; Wii shares them")
+	check(Options.definitions("gamecube").size() == 8 and Options.definitions("wii") == Options.definitions("gamecube"), "GameCube options use the existing settings system; Wii shares them")
 	OS.set_environment("CRT_XR_DOLPHIN_SYS", ProjectSettings.globalize_path(base.path_join("Sys")))
 	check(not Support.available(), "Missing Dolphin data is detected before boot")
 	for name in Support.REQUIRED: write(base.path_join("Sys/" + name), "redistributable fixture".to_utf8_buffer())

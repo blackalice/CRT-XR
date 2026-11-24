@@ -283,10 +283,8 @@ func _load_rom(path: String, background: bool) -> bool:
 		return false
 	var selected_path := Registry.core_path(detected)
 	if not FileAccess.file_exists(selected_path):
-		if detected in Folders.EXPERIMENTAL:
-			report("%s is experimental. Its core is not included in this build." % Registry.SYSTEMS[detected].name, true)
-			return false
-		report("%s core missing. Restore %s from the application package." % [Registry.SYSTEMS[detected].name, selected_path], true)
+		var spec: Dictionary = Registry.SYSTEMS[detected]
+		report(("%s core missing. Reinstall the %s plugin." % [spec.name, spec.plugin]) if spec.has("plugin") else ("%s core missing. Restore %s from the application package." % [spec.name, selected_path]), true)
 		return false
 	if not CoreData.available(Registry.SYSTEMS[detected]):
 		var spec: Dictionary = Registry.SYSTEMS[detected]
