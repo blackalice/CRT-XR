@@ -44,6 +44,10 @@ func run():
 	for system in app.menu.catalog.option_consoles():
 		app.menu.catalog.expanded_core_console=system
 		for page in app.menu.catalog.core_option_pages():collect(page.rows,2)
+	# Each plugin's own page (Settings → Menu & access → Plugins → a plugin).
+	for found in app.plugin_host.installed():
+		app.menu.plugin_settings.plugin_id = found.id
+		collect(app.menu.plugin_settings.items(),2)
 	collect(app.menu.catalog.video_picture_rows(),2);collect(app.menu.catalog.vcr_rows(),2);collect(app.menu.catalog.playback_rows(),2)
 	app.display_settings.kind="video";collect(app.menu.catalog.display_rows(),2);app.display_settings.kind="game"
 	app.menu.open_pause();collect(app.menu.items,1)

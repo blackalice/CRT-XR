@@ -22,12 +22,30 @@ script loads only when the plugin is opened.
 
 ## Managing plugins
 
-Settings → Menu & access → **Plugins** lists every plugin found, with an on/off switch for each, any plugin that was skipped and why, and the folders to put new ones in. Restart CRT XR after adding or deleting a folder. Delete a plugin's folder to remove it.
+Settings → Menu & access → **Plugins** lists every plugin found (each says
+On or Off), any plugin that was skipped and why, and the folders to put new
+ones in. Restart CRT XR after adding or deleting a folder.
 
-The switch never touches the plugin's folder or your files:
+**Each plugin has one page** with everything about it, opened from its row:
+
+- **Use this plugin**, its switch, and **About this plugin**: version, where it
+  is installed and its folder, what it adds, its emulator core and licence, and
+  any problems found.
+- An emulator plugin, for each console it adds: **TV for this console**, the
+  emulator's options (the same settings as Emulation → Console settings, which
+  in turn say which plugin a console comes from), **BIOS** (found or needed,
+  and where to put one) and **Controls** (while a game of that console plays;
+  otherwise it says to start one). A plugin with several consoles prefixes each
+  row with the console's short name.
+- A video source: **Open** it, and its own settings (`settings_page` in its
+  manifest; YouTube opens at Tools and storage). The settings page opens even
+  when the plugin cannot play, since that is when it is needed.
+
+B goes back to the plugin's row in the list. The switch never touches the
+plugin's folder or your files:
 
 - A video source switched off leaves Videos.
-- An emulator plugin switched off takes its consoles out of Games straight away (no restart). A game from it that is playing keeps going until you quit it, so nothing is lost mid-game; then the console leaves. Trying to start one of its games says the plugin is off and where to turn it on. Your ROM folders, saves and settings stay, and switching it on brings the console back at once.
+- An emulator plugin switched off takes its consoles out of Games straight away (no restart). A game from it that is playing keeps going until you quit it, so nothing is lost mid-game; then the console leaves. Trying to start one of its games says the plugin is off and where to turn it on. Your ROM folders, saves and settings stay, and switching it on brings the console back at once. While it is off, its page shows only the switch and About.
 
 ## Manifest
 

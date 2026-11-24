@@ -63,15 +63,17 @@ func connect_host() -> void:
 		refresh_subtitle())
 	videos().load_finished.connect(finished_loading)
 
-func open(plugin_id: String) -> void:
+## Opens a plugin at its first page, or at `start_page` (its settings, from its page in Settings).
+func open(plugin_id: String, start_page := "root") -> void:
 	connect_host()
 	var object: RefCounted = plugins().plugin(plugin_id)
 	if object == null: menu.show_error("This plugin could not be loaded."); return
+	# Its settings stay reachable when it cannot play: that is when they are needed.
 	var problem: String = object.unavailable_reason()
-	if not problem.is_empty(): menu.show_error(problem); return
+	if not problem.is_empty() and start_page == "root": menu.show_error(problem); return
 	menu.remember()
 	if menu.mode not in ["plugin", "plugin_text"]: origin = menu.snapshot()
-	stack = [{"plugin": plugin_id, "page": "root", "args": {}}]
+	stack = [{"plugin": plugin_id, "page": start_page, "args": {}}]
 	enter()
 
 func invalidate() -> void:

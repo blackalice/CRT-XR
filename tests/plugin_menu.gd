@@ -79,28 +79,76 @@ func run() -> void:
 	check("fixture" in found and "youtube" in found, "A plugin dropped into user storage is found beside the bundled one: %s" % [found])
 	check(not Array(hub.registry.diagnostics).any(func(line): return str(line).contains("fixture")), "The fixture raises no diagnostics")
 
-	# Settings → Menu & access → Plugins lists what is installed, with a switch for each.
+	# Settings → Menu & access → Plugins lists what is installed; each opens its own page.
 	var pages: Array = menu.catalog.pages(9)
 	var titles: Array = pages.map(func(entry): return entry.title)
 	check("Plugins" in titles, "Settings has a Plugins page under Menu & access: %s" % [titles])
 	var plugin_page: Dictionary = pages[titles.find("Plugins")]
 	var plugin_ids: Array = plugin_page.rows.map(func(row): return row.id)
-	check("plugins.enabled:fixture" in plugin_ids and "plugins.enabled:youtube" in plugin_ids, "Each installed plugin has an on/off row: %s" % [plugin_ids])
-	var switch: Dictionary = plugin_page.rows[plugin_ids.find("plugins.enabled:fixture")]
-	check(switch.getter.call() == true and str(switch.help).contains("In your plugins folder"), "A plugin is on by default and the row says where it lives")
+	check("plugins.open:fixture" in plugin_ids and "plugins.open:youtube" in plugin_ids and "plugins.open:nes" in plugin_ids, "Each installed plugin has a row that opens its page: %s" % [plugin_ids])
+	check(plugin_page.rows.filter(func(row): return str(row.id).begins_with("plugins.open:")).all(func(row): return row.value in ["On", "Off"] and not str(row.help).is_empty()), "Each row says whether it is on, and has help")
+	# Opened as a player would: from its row on the Plugins tab.
+	var page_rows := func(id: String) -> Array:
+		menu.jump_to_setting(9, titles.find("Plugins"), "plugins.open:" + id)
+		menu.plugin_settings.open(id)
+		return menu.plugin_settings.items()
+	var row_of := func(rows: Array, id: String) -> Dictionary:
+		var matches: Array = rows.filter(func(row): return row.id == id)
+		return matches.front() if not matches.is_empty() else {}
+	var fixture_rows: Array = page_rows.call("fixture")
+	check(menu.mode == "plugin_settings" and menu.heading.text == "Fixture" and menu.subtitle.text.contains("On") and menu.subtitle.text.contains("In your plugins folder"), "A plugin's page is titled with its name, and says its version, state and where it lives: %s" % menu.subtitle.text)
+	check(fixture_rows.all(func(row): return not str(row.get("help", row.get("disabled_reason", ""))).is_empty()), "Every row on a plugin's page has help")
+	var switch: Dictionary = row_of.call(fixture_rows, "plugins.enabled:fixture")
+	check(not switch.is_empty() and switch.getter.call() == true, "The page starts with the plugin's switch, on by default")
+	check(not row_of.call(fixture_rows, "plugin_page.about").is_empty() and not row_of.call(fixture_rows, "plugin_page.open").is_empty(), "A video source's page has About and Open")
 	check(menu.plugins.entry_rows("X").any(func(row): return row.id == "plugin.open:fixture"), "An enabled plugin is offered in Videos")
 	switch.setter.call(false)
 	check(not menu.plugins.entry_rows("X").any(func(row): return row.id == "plugin.open:fixture") and not hub.is_enabled("fixture"), "Switching it off takes it out of Videos")
+	check(row_of.call(menu.plugin_settings.items(), "plugin_page.open").get("disabled", false), "While it is off, Open says to switch it on first")
 	check(FileAccess.file_exists("user://plugin_data/plugins.json"), "The choice is saved for next time")
 	switch.setter.call(true)
 	check(menu.plugins.entry_rows("X").any(func(row): return row.id == "plugin.open:fixture"), "Switching it back on offers it again")
+	menu.back()
+	check(menu.mode == "settings" and menu.category == 9 and menu.memory.get(menu.state_key(), {}).get("id", "") == "plugins.open:fixture", "B goes back to the plugin's row in the list")
+
+	# YouTube's page opens its own settings page.
+	var youtube_rows: Array = page_rows.call("youtube")
+	var youtube_settings: Dictionary = row_of.call(youtube_rows, "plugin_page.settings")
+	check(not youtube_settings.is_empty() and youtube_settings.label == "YouTube settings", "YouTube's page has a settings entry")
+	if not youtube_settings.is_empty():
+		youtube_settings.action.call()
+		check(menu.mode == "plugin" and menu.plugins.current().get("page", "") == "tools", "It opens YouTube at its Tools and storage page: %s %s %s" % [menu.mode, menu.plugins.current(), menu.error_label.text if is_instance_valid(menu.error_label) else ""])
+		menu.back()
+		check(menu.mode == "plugin_settings" and menu.plugin_settings.plugin_id == "youtube", "B from there comes back to YouTube's page")
+
+	# An emulator plugin's page: each console's TV, emulator options, BIOS and controls.
+	var nes_rows: Array = page_rows.call("nes")
+	var nes_ids: Array = nes_rows.map(func(row): return row.id)
+	check("core.tv.nes" in nes_ids and "core.nes..nestopia_nospritelimit" in nes_ids and "plugin_page.controls:nes" in nes_ids, "The NES page has its TV, its emulator options and its controls: %s" % [nes_ids])
+	check(row_of.call(nes_rows, "plugin_page.controls:nes").get("disabled", false) and str(row_of.call(nes_rows, "plugin_page.controls:nes").get("disabled_reason", "")).contains("Start a NES game"), "Controls say to start a NES game first")
+	var option: Dictionary = row_of.call(nes_rows, "core.nes..nestopia_nospritelimit")
+	option.setter.call(2)
+	app.menu.catalog.expanded_core_console = "nes"
+	var console_rows: Array = app.menu.catalog.core_option_pages()[0].rows
+	var shared: Array = console_rows.filter(func(row): return row.id == "core.nes..nestopia_nospritelimit")
+	check(not shared.is_empty() and shared[0].getter.call() == 2, "An option changed on the plugin's page is the same setting in Emulation → Console settings")
+	option.setter.call(0)
+	var header: Array = console_rows.filter(func(row): return row.id == "core.console.nes")
+	check(not header.is_empty() and str(header[0].help).contains("From the NES plugin"), "Console settings say which plugin a console comes from")
+	var about: String = menu.plugin_settings.about_text(hub.registry.plugins.nes)
+	check(about.contains("nestopia") and about.contains("Nestopia-LICENSE.txt") and about.contains("NES: .nes"), "About names its emulator, licence and what it plays")
+	var lynx_rows: Array = page_rows.call("lynx")
+	var bios: Dictionary = row_of.call(lynx_rows, "plugin_page.bios:atarilynx")
+	check(not bios.is_empty() and bios.value in ["Found", "Needed"] and str(bios.help).contains("lynxboot.img"), "A console that needs a BIOS shows whether it was found")
 
 	# An emulator plugin's switch acts at once and says so (Vectrex is bundled).
 	var registry = app.emulator.Registry
-	var vectrex: Dictionary = plugin_page.rows[plugin_ids.find("plugins.enabled:vectrex")] if "plugins.enabled:vectrex" in plugin_ids else {}
-	check(not vectrex.is_empty() and str(vectrex.help).contains("Off hides Vectrex from Games straight away") and str(vectrex.help).contains("keeps going until you quit it"), "The Vectrex row explains what Off does: %s" % [vectrex.get("help", "")])
+	var vectrex: Dictionary = row_of.call(page_rows.call("vectrex"), "plugins.enabled:vectrex")
+	check(not vectrex.is_empty() and str(vectrex.help).contains("Off hides Vectrex from Games at once") and str(vectrex.help).contains("carries on until you quit"), "The Vectrex switch explains what Off does: %s" % [vectrex.get("help", "")])
 	vectrex.setter.call(false)
 	check(not registry.SYSTEMS.has("vectrex") and registry.identify("C:/roms/game.vec").is_empty(), "Switching Vectrex off removes it straight away, without a restart")
+	var off_rows: Array = menu.plugin_settings.items()
+	check(off_rows.map(func(row): return row.id) == ["plugins.enabled:vectrex", "plugin_page.about", "plugin_page.off"] and str(off_rows[2].disabled_reason).contains("Switch the plugin on"), "While off, its page shows the switch, About and a note: %s" % [off_rows.map(func(row): return row.id)])
 	check(registry.switched_off_console("C:/roms/game.vec").get("plugin") == "Vectrex", "Its games are known to belong to a switched-off plugin")
 	var fake := ProjectSettings.globalize_path("user://switched-off-test.vec")
 	var handle := FileAccess.open(fake, FileAccess.WRITE); handle.store_string("vectrex"); handle.close()
@@ -109,6 +157,7 @@ func run() -> void:
 	vectrex.setter.call(true)
 	# With a Vectrex game playing (its state stood in for here), Off keeps it running.
 	app.emulator.loaded = true; app.emulator.system_id = "vectrex"
+	check(not row_of.call(menu.plugin_settings.items(), "plugin_page.controls:vectrex").get("disabled", false), "While a Vectrex game plays, its controls open from the plugin's page")
 	vectrex.setter.call(false)
 	var record: Dictionary = hub.registry.plugins.vectrex
 	check(registry.is_switched_off("vectrex") and registry.identify("C:/roms/game.vec").is_empty(), "Off while a Vectrex game plays keeps its console for that game only")

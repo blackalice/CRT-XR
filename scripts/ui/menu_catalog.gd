@@ -291,16 +291,8 @@ func plugin_rows() -> Array:
 	var found: Array = hub.installed()
 	if found.is_empty():
 		rows.append(unavailable(action("plugins.none", "No plugins installed", func(): pass, "Plugins add features such as YouTube. Put a plugin's folder in one of the folders listed below and restart CRT XR.", true, ""), "Nothing is installed."))
-	for record in found:
-		var id: String = record.id
-		var summary := str(record.summary)
-		rows.append({"id": "plugins.enabled:" + id, "label": "%s  %s" % [record.name, record.version], "kind": "toggle", "default": true, "visual": false, "section": "INSTALLED",
-			"getter": func(): return hub.is_enabled(id), "setter": func(value):
-				hub.set_enabled(id, bool(value))
-				var note := plugin_switch_note(record, bool(value))
-				if not note.is_empty(): menu.notify(note)
-				menu.refresh(),
-			"help": "%s%s. %s Delete its folder to remove it." % [summary + " · " if not summary.is_empty() else "", hub.origin_text(str(record.origin)), plugin_off_text(record)]})
+	# Each plugin opens its own page: its switch and every setting it brings.
+	rows.append_array(menu.plugin_settings.list_rows())
 	var problems: Array = Array(hub.registry.diagnostics) + Array(host.emulator.Registry.plugin_diagnostics)
 	for line in problems.slice(0, 5):
 		rows.append(unavailable(action("plugins.problem:" + str(line).md5_text().left(6), str(line).get_slice(": ", 1) if ": " in str(line) else str(line), func(): pass, str(line), true, "Skipped"), "This plugin was skipped."))
@@ -313,7 +305,7 @@ func plugin_off_text(record: Dictionary) -> String:
 	var parts: Array[String] = []
 	if "video_source" in record.capabilities: parts.append("Off hides it from Videos.")
 	if "emulator" in record.capabilities:
-		parts.append("Off hides %s from Games straight away. A game from it that is playing keeps going until you quit it. Your games, saves and folders are left alone, and On brings it back." % plugin_console_names(record))
+		parts.append("Off hides %s from Games at once; a game already playing carries on until you quit. Your games and saves stay." % plugin_console_names(record))
 	return " ".join(parts) if not parts.is_empty() else "Off turns it off."
 
 ## "Vectrex", or "A and B": the consoles an emulator plugin adds.
@@ -364,6 +356,13 @@ func picture_reset_row() -> Dictionary:
 	return action("picture.inherit","Use inherited picture settings" if inheritable else "Restore default picture settings",func(): prefs.inherit_picture(); menu.refresh(),"Clears picture and fitting changes for the editing scope shown above. It does not change the TV model.")
 
 const CoreOptions = preload("res://scripts/emulation/core_options.gd")
+
+## The TV a console's games start on, for Emulation → Console settings and its plugin's page.
+func console_tv_row(system: String) -> Dictionary:
+	return {"id":"core.tv."+system,"label":"TV for this console","kind":"choice","choices":["Same as default"] + host.display_settings.TV_POLICY_CHOICES.slice(0,2),"default":0,"visual":true,
+		"getter":func(): return ["","standard","wide"].find(host.display_settings.entry("platforms",system).get("screen","")),
+		"setter":func(value): host.display_settings.set_platform_screen(system,int(value)); menu.refresh(),
+		"help":"Applies immediately. Individual games can choose another TV under Picture → Fit & TV. This does not enable widescreen rendering in the emulator."}
 
 func core_option_row(system: String, game: String, definition: Array) -> Dictionary:
 	var key: String = definition[0]
@@ -418,18 +417,15 @@ func core_option_pages() -> Array:
 	for system in systems:
 		var is_open: bool = expanded_core_console == system
 		var header := action("core.console." + system, emulator.Registry.SYSTEMS[system].name,
-			toggle_core_console.bind(system), "Defaults for all %s games. Select to %s settings." % [emulator.Registry.SYSTEMS[system].name, "hide" if is_open else "show"], false, "Playing" if system == playing else "")
+			toggle_core_console.bind(system), "Defaults for all %s games. Select to %s settings.%s" % [emulator.Registry.SYSTEMS[system].name, "hide" if is_open else "show",
+				(" From the %s plugin: its page in Menu & access → Plugins has these too." % emulator.Registry.SYSTEMS[system].plugin) if emulator.Registry.SYSTEMS[system].has("plugin") else ""], false, "Playing" if system == playing else "")
 		header["accordion_group"] = system
 		header["disclosure"] = "▾" if is_open else "▸"
 		header["expanded"] = is_open
 		header["compact"] = true
 		rows.append(header)
 		if is_open:
-			var tv_row := {"id":"core.tv."+system,"label":"TV for this console","kind":"choice","choices":["Same as default"] + host.display_settings.TV_POLICY_CHOICES.slice(0,2),"default":0,"visual":true,
-				"getter":func(): return ["","standard","wide"].find(host.display_settings.entry("platforms",system).get("screen","")),
-				"setter":func(value): host.display_settings.set_platform_screen(system,int(value)); menu.refresh(),
-				"help":"Applies immediately. Individual games can choose another TV under Picture → Fit & TV. This does not enable widescreen rendering in the emulator.","accordion_group":system,"accordion_child":true,"skin":"inset"}
-			rows.append(tv_row)
+			rows.append(console_tv_row(system).merged({"accordion_group":system,"accordion_child":true,"skin":"inset"}))
 			for definition in CoreOptions.definitions(system):
 				var child := core_option_row(system, "", definition)
 				child["accordion_group"] = system
@@ -532,20 +528,32 @@ func emulation_bios_info() -> String:
 	var lines: Array[String] = ["BIOS files are detected by filename. Detection does not verify their contents."]
 	# Consoles with a BIOS note ("bios_note"), in library order.
 	for id in registry.SYSTEMS.keys().filter(func(system): return registry.SYSTEMS[system].has("bios_note")):
-		var spec: Dictionary = registry.SYSTEMS[id]
-		var required: bool = spec.has("bios_any")
-		var names: Array = spec.get("bios_any", spec.get("bios_optional", []))
-		var found: Array[String] = []
-		for filename in names:
-			if not registry.bios_file(filename).is_empty(): found.append(filename)
-		var status := ("Required" if required else "Optional") + (" · none found" if found.is_empty() else " · found: " + ", ".join(found))
-		lines.append("!! " + spec.name)
-		var note := str(spec.bios_note)
-		lines.append(status + "." + (" " + note if not note.is_empty() else ""))
-		if found.is_empty(): lines.append("Expected: " + ", ".join(names))
+		lines.append_array(bios_lines(id))
 	lines.append("## Searched folders")
 	for folder in registry.bios_sources(): lines.append("- " + folder)
 	return "\n".join(lines)
+
+## A console's BIOS: required or optional, what was found, what is expected.
+func bios_lines(id: String) -> Array[String]:
+	var registry = host.emulator.Registry
+	var spec: Dictionary = registry.SYSTEMS[id]
+	var lines: Array[String] = ["!! " + spec.name]
+	var found := bios_found(id)
+	var names: Array = spec.get("bios_any", spec.get("bios_optional", []))
+	var status := ("Required" if spec.has("bios_any") else "Optional") + (" · none found" if found.is_empty() else " · found: " + ", ".join(found))
+	var note := str(spec.get("bios_note", ""))
+	lines.append(status + "." + (" " + note if not note.is_empty() else ""))
+	if found.is_empty(): lines.append("Expected: " + ", ".join(names))
+	return lines
+
+## The BIOS files of a console that are present.
+func bios_found(id: String) -> Array[String]:
+	var registry = host.emulator.Registry
+	var spec: Dictionary = registry.SYSTEMS[id]
+	var found: Array[String] = []
+	for filename in spec.get("bios_any", spec.get("bios_optional", [])):
+		if not registry.bios_file(filename).is_empty(): found.append(filename)
+	return found
 
 ## Games → Library: how game lists look and where box art comes from.
 func library_page() -> Dictionary:

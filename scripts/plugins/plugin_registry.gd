@@ -112,6 +112,8 @@ static func validate(manifest: Dictionary) -> String:
 	for key in ["id", "name", "version"]:
 		if not manifest.get(key) is String or str(manifest[key]).strip_edges().is_empty(): return "“%s” is missing" % key
 	if manifest.has("entry") and not manifest.entry is String: return "“entry” must be a file name"
+	# The page its Settings entry opens at (a video source's own settings).
+	if manifest.has("settings_page") and not (manifest.settings_page is String and not str(manifest.settings_page).is_empty()): return "“settings_page” must name one of its pages"
 	var expression := RegEx.new()
 	expression.compile(ID_PATTERN)
 	if expression.search(str(manifest.id)) == null: return "id “%s” must be lower-case letters, digits, . _ - (2–48 characters)" % manifest.id

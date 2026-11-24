@@ -148,6 +148,7 @@ var pictures := preload("res://scripts/ui/menu_pictures.gd").new()
 var looks := preload("res://scripts/ui/menu_looks.gd").new()
 var videos := preload("res://scripts/ui/menu_videos.gd").new()
 var plugins := preload("res://scripts/ui/menu_plugins.gd").new()
+var plugin_settings := preload("res://scripts/ui/menu_plugin_settings.gd").new()
 var music := preload("res://scripts/ui/menu_music.gd").new()
 var games := preload("res://scripts/ui/menu_games.gd").new()
 var play := preload("res://scripts/ui/menu_play.gd").new()
@@ -355,7 +356,7 @@ func _ready() -> void:
 	state_previews.ready_for.connect(func(path):
 		if not visible: return
 		if items.any(func(item): return item.get("thumbnail_path", "") == path) or (mode == "launch" and host.emulator.auto_path_for(games.launch_path) == path) or (mode == "confirm" and confirmation.get("preview", "") == path): refresh())
-	for helper in [pictures,looks,videos,plugins,music,games,play,keys,controls,welcome]: helper.host=host; helper.menu=self
+	for helper in [pictures,looks,videos,plugins,plugin_settings,music,games,play,keys,controls,welcome]: helper.host=host; helper.menu=self
 	# The menu stops processing once hidden, so the screensaver is put away here.
 	visibility_changed.connect(func(): if not visible: end_screensaver(); end_drawer())
 	theme = MenuSkin.create()
@@ -865,6 +866,7 @@ func state_key() -> String:
 		"game_info": return "game_info:" + games.info_path
 		"look_games": return "look_games:%s:%s:%d" % [looks.look, looks.choose_system, looks.choose_page]
 		"my_room": return "my_room:%d" % my_room
+		"plugin_settings": return "plugin_settings:" + plugin_settings.plugin_id
 		"states": return "states:%s" % play.states_saving
 		"welcome": return "welcome:"+welcome.step
 	return mode
@@ -1089,6 +1091,7 @@ func back() -> void:
 		"game_info": restore(games.info_origin)
 		"look_games": looks.chooser_back()
 		"my_preset", "my_room": mode="settings"; render()
+		"plugin_settings": mode="settings"; render()
 		"states": mode="pause"; render()
 		"music_browser": restore(music.music_origin)
 		"videos":
@@ -1435,6 +1438,7 @@ func get_items() -> Array:
 		"folder_path": return keys.text_keys()+[catalog.action("folder_path.open","Open folder",games.submit_folder_path,"Opens a local folder or a network share you can access in Windows."),catalog.action("folder_path.cancel","Cancel",back)]
 		"my_preset": return pictures.items()
 		"look": return looks.items()
+		"plugin_settings": return plugin_settings.items()
 		"game_info": return games.info_items()
 		"look_games": return looks.chooser_items()
 		"rename": return keys.text_keys()+[catalog.action("rename.save","Use this name",save_draft_name,"Renames this preset now." if rename_preset>=0 else "The new name is stored when you save the setup."),catalog.action("rename.cancel","Cancel",back,"Leave the name unchanged.")]
@@ -1739,6 +1743,7 @@ func _render(incremental: bool) -> void:
 	if mode=="my_preset": heading.text=pictures.my_preset_name(pictures.my_preset)
 	if mode=="rename" and not rename_look.is_empty(): heading.text="Name your look"
 	if mode=="look": heading.text=looks.heading()
+	if mode=="plugin_settings": heading.text=plugin_settings.heading()
 	if mode=="game_info": heading.text=games.info_heading()
 	if mode=="look_games": heading.text=looks.chooser_heading()
 	search_field.visible = input_kind=="keyboard" and mode in ["games","recent","favourites","most_played","videos"] and (mode!="videos" or videos.videos_shown()) and not preview
@@ -1980,6 +1985,7 @@ func refresh_labels() -> void:
 	elif mode=="states": subtitle.text = GameTitle.of(host.emulator.rom_path)+" · %d slots" % play.STATE_SLOTS
 	elif mode=="my_room": subtitle.text = "Room %d · %s" % [my_room+1,"✓ In use" if host.rooms.active()=="mine.%d" % my_room else ("Saved" if host.rooms.saved(my_room) else "Empty")]
 	elif mode=="look": subtitle.text = looks.subtitle()
+	elif mode=="plugin_settings": subtitle.text = plugin_settings.subtitle()
 	elif mode=="game_info": subtitle.text = games.info_subtitle()
 	elif mode=="look_games": subtitle.text = looks.chooser_subtitle()
 	elif mode=="my_preset": subtitle.text = "Picture preset %d · %s" % [pictures.my_preset+1,"✓ Active" if pictures.applied_preset()=="mine.%d" % pictures.my_preset else ("Saved" if pictures.my_preset_saved(pictures.my_preset) else "Empty")]
