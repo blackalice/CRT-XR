@@ -31,10 +31,6 @@ const DREAMCAST_OPTIONS := [
 	["reicast_alpha_sorting", "Transparency", ["Default", "Fast", "Accurate"], ["", "per-strip (fast, least accurate)", "per-triangle (normal)"], "Fast sorting can cause visual glitches.", "Accurate"],
 	["reicast_enable_dsp", "Audio DSP", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Accurate audio effects cost more performance.", "On"],
 ]
-const SNES_OPTIONS := [
-	["snes9x_region", "Region", ["Automatic", "NTSC", "PAL"], ["", "ntsc", "pal"], "Incorrect regions can change game speed.", "Automatic"],
-	["snes9x_reduce_sprite_flicker", "Reduce sprite flicker", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches in some games.", "Off"],
-]
 const MEGADRIVE_OPTIONS := [
 	["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
 	["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"],
@@ -118,15 +114,6 @@ const DEFINITIONS := {
 		"detect":["psp_disc", "psp_eboot", "chd_folder"], "identity":"psp_serial",
 		"badge":["SONY · HANDHELD", "b4b8c4"],
 		"metadata":{"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}},
-	"snes": {"order":50, "name":"SNES", "core":"snes9x", "extensions":["sfc","smc","swc","fig"], "aspect":4.0/3.0,
-		"speed":true, "buttons":[["b", "B"], ["a", "A"], ["y", "Y"], ["x", "X"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":SNES_OPTIONS,
-		"save_folder":"user://saves",
-		"regions":{"ntsc": {"icon": "snes_ntsc"}, "japan": {"name": "Super Famicom", "short": "SFC"}},
-		"folders":["nintendosuperfamicom", "sfc", "snes", "superfamicom", "supernes", "supernintendo", "supernintendoentertainmentsystem"],
-		"identity":"sha1_skip_copier_header",
-		"other_names":["Super Nintendo", "Super NES"],
-		"badge":["NINTENDO · 16-BIT", "ba9fdb"],
-		"metadata":{"no_intro": "Nintendo - Super Nintendo Entertainment System", "game_db": "snes.tsv.gz"}},
 	"megadrive": {"order":70, "name":"Mega Drive", "short":"MD", "core":"genesis_plus_gx", "extensions":["md","gen","smd"], "aspect":4.0/3.0,
 		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
 		"regions":{"pal": {"icon": "megadrive_eu"}, "japan": {"icon": "megadrive_eu"}, "ntsc": {"name": "Genesis", "short": "GEN", "icon": "megadrive"}},

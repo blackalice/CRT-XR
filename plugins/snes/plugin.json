@@ -1,0 +1,33 @@
+{
+	"id": "snes",
+	"name": "SNES",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "SNES and Super Famicom games, with the Snes9x core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"snes": {
+			"name": "SNES",
+			"core": "snes9x",
+			"extensions": ["sfc", "smc", "swc", "fig"],
+			"aspect": 1.3333333333333333,
+			"order": 50,
+			"identity": "sha1_skip_copier_header",
+			"speed": true,
+			"save_folder": "user://saves",
+			"buttons": [["b", "B"], ["a", "A"], ["y", "Y"], ["x", "X"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]],
+			"core_options": [
+				["snes9x_region", "Region", ["Automatic", "NTSC", "PAL"], ["", "ntsc", "pal"], "Incorrect regions can change game speed.", "Automatic"],
+				["snes9x_reduce_sprite_flicker", "Reduce sprite flicker", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches in some games.", "Off"]
+			],
+			"regions": {"ntsc": {"icon": "snes_ntsc"}, "japan": {"name": "Super Famicom", "short": "SFC"}},
+			"folders": ["nintendosuperfamicom", "sfc", "snes", "superfamicom", "supernes", "supernintendo", "supernintendoentertainmentsystem"],
+			"badge": ["NINTENDO · 16-BIT", "ba9fdb"],
+			"other_names": ["Super Nintendo", "Super NES"],
+			"metadata": {"no_intro": "Nintendo - Super Nintendo Entertainment System", "game_db": "snes.tsv.gz"}
+		}
+	},
+	"cores": {
+		"snes9x": {"windows": "snes9x_libretro.dll", "linuxbsd": "snes9x_libretro.so", "licenses": ["Snes9x-LICENSE.txt", "snes_ntsc-LICENSE.txt"]}
+	}
+}
