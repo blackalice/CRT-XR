@@ -9,7 +9,6 @@ extends RefCounted
 const Registry = preload("res://scripts/emulation/core_registry.gd")
 const Archive = preload("res://scripts/content/rom_archive.gd")
 const CoreData = preload("res://scripts/emulation/core_data.gd")
-const DolphinSupport = preload("res://scripts/emulation/dolphin_support.gd")
 const GameTitle = preload("res://scripts/content/game_title.gd")
 const CACHE_PATH := "user://game-identity.json"
 const CACHE_VERSION := 2
@@ -199,7 +198,8 @@ static func table_for(system: String) -> Dictionary:
 	match names_source(system):
 		"gametdb":
 			# Dolphin ships GameTDB's titles, "GALE01 = Super Smash Bros. Melee".
-			var titles := FileAccess.open(DolphinSupport.source_directory().path_join("wiitdb-en.txt"), FileAccess.READ)
+			var spec: Dictionary = Registry.BASE.get(system, {})
+			var titles := FileAccess.open(CoreData.source_directory(spec).path_join("wiitdb-en.txt"), FileAccess.READ) if spec.has("core_data") else null
 			while titles != null and not titles.eof_reached():
 				var line := titles.get_line()
 				var split := line.find(" = ")

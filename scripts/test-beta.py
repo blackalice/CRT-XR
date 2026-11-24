@@ -8,7 +8,8 @@ TESTS += ["controller_layouts", "emulation_info", "core_options", "core_options_
 OUT=ROOT/"build/beta-review";OUT.mkdir(parents=True,exist_ok=True)
 def run(name):
     isolated=tempfile.mkdtemp(prefix=name+"-",dir=OUT)
-    env=dict(os.environ,APPDATA=isolated,XDG_DATA_HOME=isolated)
+    # Linux-only plugins (Dolphin, PS2, PSP) are read on Windows too, so every suite sees every console.
+    env=dict(os.environ,APPDATA=isolated,XDG_DATA_HOME=isolated,CRT_XR_TEST_ALL_PLATFORMS="1")
     try:
         flags=["--audio-driver","Dummy","--minimized"] if name in ["picture_controls","picture_pipeline","share_and_defaults","music_visualizer","flat_screen"] else ["--headless"]
         extra=["--","--windows-xr","--boot-preview"] if name=="windows_setup" else []

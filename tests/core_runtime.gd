@@ -5,7 +5,6 @@ extends SceneTree
 ## CRT_XR_TEST_IMAGE (a PNG of the last picture), CRT_XR_TEST_STATE=0 to skip the
 ## save-state round trip.
 const Registry = preload("res://scripts/emulation/core_registry.gd")
-const DolphinSupport = preload("res://scripts/emulation/dolphin_support.gd")
 const CoreData = preload("res://scripts/emulation/core_data.gd")
 const StateStore = preload("res://scripts/emulation/state_store.gd")
 func _initialize(): call_deferred("run")
@@ -38,7 +37,6 @@ func run_one(rom: String, saves: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(saves)
 	if not Registry.bios_satisfied(system): fail("BIOS missing for " + system); return false
 	Registry.stage_bios(system, saves)
-	if spec.core == "dolphin" and DolphinSupport.stage(saves) != OK: fail("Dolphin Sys data cannot be staged"); return false
 	if CoreData.stage(spec, saves) != OK: fail("Core data cannot be staged"); return false
 	var core = ClassDB.instantiate("RetroCore")
 	core.set_hardware_rendering(spec.get("hardware", false))

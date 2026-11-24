@@ -47,6 +47,7 @@ const DEFINITIONS := {
 		"discs":true,
 		"layout":{"buttons": {"south": "a", "west": "b", "east": "x", "north": "y", "l2": "l2", "r2": "r2", "r1": "r", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
 		"detect":["gamecube_disc", "m3u"], "identity":"nintendo_id",
+		"core_data":{"source":"dolphin-emu/Sys", "target":"dolphin-emu/Sys", "required":["codehandler.bin", "GC/dsp_coef.bin", "GC/dsp_rom.bin", "GC/font_western.bin"], "override_env":"CRT_XR_DOLPHIN_SYS"},
 		"badge":["NINTENDO · GAMECUBE", "b0a6e8"],
 		"metadata":{"names": "gametdb", "no_intro": "Nintendo - GameCube"}},
 	# The same Dolphin core and defaults. Port 1 is a Wii Remote with a Classic
@@ -60,6 +61,7 @@ const DEFINITIONS := {
 		"buttons":[["b", "b"], ["a", "a"], ["y", "y"], ["x", "x"], ["l", "ZL"], ["r", "ZR"], ["l2", "L"], ["r2", "R"], ["select", "−"], ["start", "+"]], "core_options":GAMECUBE_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
 		"discs":true,
 		"detect":["wii_disc", "m3u"], "identity":"nintendo_id",
+		"core_data":{"source":"dolphin-emu/Sys", "target":"dolphin-emu/Sys", "required":["codehandler.bin", "GC/dsp_coef.bin", "GC/dsp_rom.bin", "GC/font_western.bin"], "override_env":"CRT_XR_DOLPHIN_SYS"},
 		"badge":["NINTENDO · WII", "c9d3dc"],
 		"metadata":{"names": "gametdb", "no_intro": "Nintendo - Wii"}},
 	# Experimental (CRT_XR_EXPERIMENTAL_PS2): LRPS2, a libretro PCSX2, on OpenGL 3.3
@@ -237,6 +239,8 @@ static func merged_definitions() -> Dictionary:
 			spec["plugin"] = record.name
 			var file := str(cores.get(spec.core, {}).get(PluginRegistry.platform_key(), ""))
 			if not file.is_empty(): spec["core_file"] = ProjectSettings.globalize_path(str(record.dir).path_join(file))
+			# Its system files sit in its own folder (core_data.gd looks there first).
+			if spec.has("core_data"): spec["core_data_dir"] = ProjectSettings.globalize_path(str(record.dir).path_join(str(spec.core_data.source)))
 			if spec.get("metadata", {}).has("game_db"): spec["game_db_path"] = ProjectSettings.globalize_path(str(record.dir).path_join(spec.metadata.game_db))
 			merged[system] = spec
 	Folders.aliases = aliases

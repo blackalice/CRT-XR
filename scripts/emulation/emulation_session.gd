@@ -5,7 +5,6 @@ const Folders = preload("res://scripts/content/console_folders.gd")
 const Layouts = preload("res://scripts/emulation/controller_layouts.gd")
 const CoreOptions = preload("res://scripts/emulation/core_options.gd")
 const StateStore = preload("res://scripts/emulation/state_store.gd")
-const DolphinSupport = preload("res://scripts/emulation/dolphin_support.gd")
 const CoreData = preload("res://scripts/emulation/core_data.gd")
 ## Godot owns presentation; the native Libretro host owns frame execution/callbacks.
 signal content_changed(texture: Texture2D)
@@ -289,11 +288,10 @@ func _load_rom(path: String, background: bool) -> bool:
 			return false
 		report("%s core missing. Restore %s from the application package." % [Registry.SYSTEMS[detected].name, selected_path], true)
 		return false
-	if Registry.SYSTEMS[detected].core == "dolphin" and not DolphinSupport.available():
-		report("Dolphin system files are missing. Restore the core-data/dolphin-emu/Sys folder from the GameCube build.", true)
-		return false
 	if not CoreData.available(Registry.SYSTEMS[detected]):
-		report("%s system files are missing. Restore the core-data/%s folder from the application package." % [Registry.SYSTEMS[detected].name, Registry.SYSTEMS[detected].core_data.source], true)
+		var spec: Dictionary = Registry.SYSTEMS[detected]
+		var where: String = ("Reinstall the %s plugin: its %s folder is incomplete." % [spec.plugin, spec.core_data.source]) if spec.has("plugin") else ("Restore the core-data/%s folder from the application package." % spec.core_data.source)
+		report("%s system files are missing. %s" % [spec.name, where], true)
 		return false
 	if not Registry.bios_satisfied(detected):
 		report("%s needs its BIOS. Put one of %s in the bios folder next to your roms folder, or in %s, then reload the game." % [Registry.SYSTEMS[detected].name, ", ".join(PackedStringArray(Registry.SYSTEMS[detected].bios_any)), Registry.preferred_bios_folder()], true)
@@ -314,7 +312,6 @@ func _load_rom(path: String, background: bool) -> bool:
 		return false
 	var staging = func():
 		Registry.stage_bios(detected, saves)
-		if Registry.SYSTEMS[detected].core == "dolphin": return DolphinSupport.stage(saves)
 		return CoreData.stage(Registry.SYSTEMS[detected], saves)
 	var stage_error: int = await run_job(staging) if background else staging.call()
 	if stage_error != OK:

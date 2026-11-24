@@ -98,7 +98,9 @@ static func read_package(dir: String, origin: String) -> Dictionary:
 	var problem := validate(parsed)
 	if not problem.is_empty(): return {"error": problem}
 	var platforms = parsed.get("platforms", [])
-	if platforms is Array and not platforms.is_empty() and platform_key() not in platforms.map(func(p): return str(p).to_lower()):
+	# CRT_XR_TEST_ALL_PLATFORMS=1 (tests only, never a release) reads plugins built for
+	# other platforms too, so a Windows test run sees the consoles the Deck has.
+	if platforms is Array and not platforms.is_empty() and platform_key() not in platforms.map(func(p): return str(p).to_lower()) and OS.get_environment("CRT_XR_TEST_ALL_PLATFORMS") != "1":
 		return {"skip": true}
 	var entry := str(parsed.get("entry", ""))
 	if not entry.is_empty():
@@ -194,6 +196,13 @@ static func validate_emulator(manifest: Dictionary) -> String:
 			if spec.has(list_key) and not (spec[list_key] is Array and spec[list_key].all(func(v): return v is String and not str(v).is_empty())):
 				return "console “%s”: “%s” must be a list of names" % [id, list_key]
 		if spec.has("options") and not spec.options is Dictionary: return "console “%s”: “options” must be an object" % id
+		if spec.has("core_data"):
+			var data = spec.core_data
+			var inside := func(path): return path is String and not str(path).is_empty() and not str(path).is_absolute_path() and not ".." in str(path)
+			if not (data is Dictionary and inside.call(data.get("source")) and inside.call(data.get("target")) and is_list_of(data.get("required", []), inside)):
+				return "console “%s”: “core_data” needs a “source” and “target” folder inside the plugin and its “required” files" % id
+			if data.has("override_env") and not (data.override_env is String and str(data.override_env).begins_with("CRT_XR_")):
+				return "console “%s”: “core_data.override_env” must be a CRT_XR_ variable" % id
 		var problem := validate_traits(spec)
 		if not problem.is_empty(): return "console “%s”: %s" % [id, problem]
 	var cores = manifest.get("cores", {})

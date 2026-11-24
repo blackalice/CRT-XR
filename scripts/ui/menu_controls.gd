@@ -20,7 +20,8 @@ func editing_game() -> bool:
 ## it would start from) or the console's own.
 func edited_layout() -> Dictionary:
 	var emulator: Node = host.emulator
-	if editing_game(): return emulator.controls
+	# A loaded game always has its layout; if not (yet), the one it would get.
+	if editing_game(): return emulator.controls if not emulator.controls.is_empty() else Layouts.resolve(emulator.system_id, emulator.Registry.SYSTEMS[emulator.system_id], emulator.rom_hash)
 	return Layouts.resolve(emulator.system_id, emulator.Registry.SYSTEMS[emulator.system_id], "")
 
 func rows() -> Array:

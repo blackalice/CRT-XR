@@ -1,33 +1,26 @@
 extends RefCounted
-## Dolphin's redistributable Sys data lives beside the core, separately from
-## writable User saves. The host supplies one system/save directory, so stage
-## Sys below dolphin-emu there. Never copy to User or import standalone saves.
+## Dolphin's redistributable Sys data, staged below dolphin-emu in the one
+## system/save directory the host supplies; never into User, never importing
+## standalone saves. The GameCube spec's "core_data" describes it and
+## core_data.gd finds and stages it (its plugin folder, or CRT_XR_DOLPHIN_SYS);
+## this keeps the older calls the GameCube tests and Deck scripts use.
+const CoreData = preload("res://scripts/emulation/core_data.gd")
+const Registry = preload("res://scripts/emulation/core_registry.gd")
 const REQUIRED := ["codehandler.bin", "GC/dsp_coef.bin", "GC/dsp_rom.bin", "GC/font_western.bin"]
+## Used when the Dolphin plugin is not installed.
+const SPEC := {"core": "dolphin", "core_data": {"source": "dolphin-emu/Sys", "target": "dolphin-emu/Sys", "required": REQUIRED, "override_env": "CRT_XR_DOLPHIN_SYS"}}
+
+static func spec() -> Dictionary:
+	return Registry.BASE.get("gamecube", SPEC)
 
 static func source_directory() -> String:
-	var override := OS.get_environment("CRT_XR_DOLPHIN_SYS")
-	var base := ProjectSettings.globalize_path("res://") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir()
-	return override if not override.is_empty() else base.path_join("core-data/dolphin-emu/Sys")
+	return CoreData.source_directory(spec())
 
 static func available() -> bool:
-	for name in REQUIRED:
-		if not FileAccess.file_exists(source_directory().path_join(name)): return false
-	return true
+	return CoreData.available(spec())
 
 static func stage(destination: String) -> Error:
-	if not available(): return ERR_FILE_NOT_FOUND
-	return copy_directory(source_directory(), destination.path_join("dolphin-emu/Sys"))
+	return CoreData.stage(spec(), destination)
 
 static func copy_directory(source: String, destination: String) -> Error:
-	var error := DirAccess.make_dir_recursive_absolute(destination)
-	if error != OK: return error
-	for name in DirAccess.get_files_at(source):
-		var original := source.path_join(name)
-		var target := destination.path_join(name)
-		if FileAccess.file_exists(target) and FileAccess.get_sha256(original) == FileAccess.get_sha256(target): continue
-		error = DirAccess.copy_absolute(original, target)
-		if error != OK: return error
-	for name in DirAccess.get_directories_at(source):
-		error = copy_directory(source.path_join(name), destination.path_join(name))
-		if error != OK: return error
-	return OK
+	return CoreData.copy_directory(source, destination)
