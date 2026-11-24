@@ -13,7 +13,7 @@
 			"core": "pcsx2",
 			"extensions": [],
 			"aspect": 1.3333333333333333,
-			"order": 30,
+			"order": 230,
 			"controller": 1,
 			"analog": true,
 			"triggers": true,

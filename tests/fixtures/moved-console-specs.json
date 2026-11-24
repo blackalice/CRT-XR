@@ -1421,7 +1421,7 @@
   }
  },
  "gamecube": {
-  "order": 10,
+  "order": 210,
   "name": "GameCube",
   "short": "GC",
   "core": "dolphin",
@@ -1666,7 +1666,7 @@
   ]
  },
  "wii": {
-  "order": 20,
+  "order": 220,
   "name": "Wii",
   "core": "dolphin",
   "extensions": [],
@@ -1892,7 +1892,7 @@
   ]
  },
  "ps2": {
-  "order": 30,
+  "order": 230,
   "name": "PlayStation 2",
   "short": "PS2",
   "core": "pcsx2",
@@ -2085,7 +2085,7 @@
   ]
  },
  "psp": {
-  "order": 40,
+  "order": 240,
   "name": "PlayStation Portable",
   "short": "PSP",
   "core": "ppsspp",

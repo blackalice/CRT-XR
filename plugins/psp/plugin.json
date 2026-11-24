@@ -13,7 +13,7 @@
 			"core": "ppsspp",
 			"extensions": ["cso"],
 			"aspect": 1.7647058823529411,
-			"order": 40,
+			"order": 240,
 			"analog": true,
 			"preview": false,
 			"hardware": true,

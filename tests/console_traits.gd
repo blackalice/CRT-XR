@@ -247,7 +247,7 @@ func run() -> void:
 		same(system, "playlists", "m3u" in spec.get("detect", []), system in ["psx", "dreamcast", "gamecube", "wii", "ps2"])
 		same(system, "zipped discs", "zip_disc" in spec.get("detect", []), system == "psx")
 	check(Registry.identify("C:/roms/psx/Game.chd") == "psx" and Registry.identify("C:/roms/segacd/Game.chd") == "segacd", "CHDs are identified by their folder")
-	check(Registry.BASE.keys() == ["gamecube", "wii", "ps2", "psp", "snes", "nes", "megadrive", "mastersystem", "gamegear", "gameboy", "gba", "pcengine", "segacd", "atari2600", "atarilynx", "ngpc", "vectrex", "psx", "dreamcast", "n64"], "The library lists consoles in their usual order, Vectrex back between Neo Geo Pocket and PlayStation: %s" % [Registry.BASE.keys()])
+	check(Registry.BASE.keys() == ["snes", "nes", "megadrive", "mastersystem", "gamegear", "gameboy", "gba", "pcengine", "segacd", "atari2600", "atarilynx", "ngpc", "vectrex", "psx", "dreamcast", "n64", "gamecube", "wii", "ps2", "psp"], "The library lists consoles in their usual order, Vectrex between Neo Geo Pocket and PlayStation, GameCube, Wii, PS2 and PSP after N64: %s" % [Registry.BASE.keys()])
 	# Step 6: consoles moved into plugins have exactly the spec they had built in.
 	var moved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/moved-console-specs.json"))
 	for system in moved:
