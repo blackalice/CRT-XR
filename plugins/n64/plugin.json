@@ -1,0 +1,39 @@
+{
+	"id": "n64",
+	"name": "Nintendo 64",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Nintendo 64 games, with the Mupen64Plus-Next core and GLideN64",
+	"capabilities": ["emulator"],
+	"systems": {
+		"n64": {
+			"name": "Nintendo 64",
+			"short": "N64",
+			"core": "mupen64plus_next",
+			"extensions": ["z64", "n64", "v64"],
+			"aspect": 1.3333333333333333,
+			"order": 200,
+			"analog": true,
+			"triggers": true,
+			"preview": false,
+			"hardware": true,
+			"options": {"mupen64plus-rdp-plugin": "gliden64", "mupen64plus-43screensize": "320x240", "mupen64plus-aspect": "4:3", "mupen64plus-astick-deadzone": "0", "mupen64plus-cpucore": "dynamic_recompiler", "mupen64plus-alt-map": "True"},
+			"buttons": [["b", "A"], ["y", "B"], ["l2", "Z"], ["r2", "R"], ["select", "L"], ["x", "C-Up"], ["a", "C-Down"], ["l", "C-Left"], ["r", "C-Right"], ["start", "Start"]],
+			"layout": {"buttons": {"south": "b", "west": "y", "east": "a", "north": "x", "l1": "select", "back": "select", "r1": "r2", "r2": "r2", "l2": "l2", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
+			"presets": [
+				["smash", "Smash Bros.", "A and B on the bottom and left buttons, jump (C-Up, C-Down) on the top and right buttons, shield (Z) on L1 and L2, grab (R) on R1 and R2, taunt (L) on Back. The right stick does nothing.", {"buttons": {"l1": "l2", "back": "select"}, "right_stick": "buttons"}],
+				["twin_stick", "Twin-stick shooter", "For GoldenEye 007 and Perfect Dark: the left stick moves and strafes (C-buttons), the right stick aims (the N64 stick), R2 fires (Z) and L2 aims (R).", {"buttons": {"r2": "l2", "l2": "r2", "ls_up": "x", "ls_down": "a", "ls_left": "l", "ls_right": "r"}, "left_stick": "buttons", "right_stick": "left"}]
+			],
+			"core_options": [
+				["mupen64plus-43screensize", "Internal resolution", ["Default", "640×480", "960×720"], ["", "640x480", "960x720"], "Higher resolutions cost more performance and change the CRT appearance.", "Default"]
+			],
+			"folders": ["n64", "nintendo64"],
+			"badge": ["NINTENDO · 64-BIT", "8fcf9a"],
+			"other_names": ["Nintendo 64"],
+			"metadata": {"no_intro": "Nintendo - Nintendo 64", "game_db": "n64.tsv.gz"}
+		}
+	},
+	"cores": {
+		"mupen64plus_next": {"windows": "mupen64plus_next_libretro.dll", "linuxbsd": "mupen64plus_next_libretro.so", "licenses": ["Mupen64Plus-Next-LICENSE.txt", "Mupen64Plus-core-LICENSE.txt", "Mupen64Plus-RSP-HLE-LICENSE.txt", "GLideN64-LICENSE.txt", "GLideN64-GlideHQ-LICENSE.txt", "GLideN64-gles2n64-LICENSE.txt", "GLideN64-Glow-LICENSE.txt", "GLideN64-GLSL-FXAA-LICENSE.md", "GLideN64-readerwriterqueue-LICENSE.md"]}
+	}
+}

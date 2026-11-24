@@ -41,9 +41,6 @@ const PS2_OPTIONS := [
 const PSP_OPTIONS := [
 	["ppsspp_internal_resolution", "Internal resolution", ["Default", "960×544"], ["", "960x544"], "Default is the PSP's 480×272. Higher resolutions cost more performance.", "480×272"],
 ]
-const N64_OPTIONS := [
-	["mupen64plus-43screensize", "Internal resolution", ["Default", "640×480", "960×720"], ["", "640x480", "960x720"], "Higher resolutions cost more performance and change the CRT appearance.", "Default"],
-]
 const DEFINITIONS := {
 	"gamecube": {"order":10, "name":"GameCube", "short":"GC", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
@@ -121,21 +118,6 @@ const DEFINITIONS := {
 		"detect":["chd_folder", "m3u"], "vmu":true,
 		"badge":["SEGA · 128-BIT", "c3cbd9"],
 		"metadata":{"no_intro": "Sega - Dreamcast"}},
-	# GLideN64 at the console's own 320x240, so the CRT draws native lines. The
-	# host applies the stick deadzone, so the core's is off. Independent C-buttons
-	# (alt-map) give every N64 button its own input, so controller layouts decide
-	# the mapping; without it R2 is a C-button modifier and digital C is ignored.
-	# The core reads all three byte orders (.z64, .v64, .n64).
-	"n64": {"order":200, "name":"Nintendo 64", "short":"N64", "core":"mupen64plus_next", "extensions":["z64","n64","v64"], "aspect":4.0/3.0,
-		"analog":true, "triggers":true, "preview":false, "hardware":true,
-		"options":{"mupen64plus-rdp-plugin":"gliden64", "mupen64plus-43screensize":"320x240", "mupen64plus-aspect":"4:3",
-			"mupen64plus-astick-deadzone":"0", "mupen64plus-cpucore":"dynamic_recompiler", "mupen64plus-alt-map":"True"},
-		"buttons":[["b", "A"], ["y", "B"], ["l2", "Z"], ["r2", "R"], ["select", "L"], ["x", "C-Up"], ["a", "C-Down"], ["l", "C-Left"], ["r", "C-Right"], ["start", "Start"]], "core_options":N64_OPTIONS, "folders":["n64", "nintendo64"],
-		"layout":{"buttons": {"south": "b", "west": "y", "east": "a", "north": "x", "l1": "select", "back": "select", "r1": "r2", "r2": "r2", "l2": "l2", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
-		"presets":[["smash", "Smash Bros.", "A and B on the bottom and left buttons, jump (C-Up, C-Down) on the top and right buttons, shield (Z) on L1 and L2, grab (R) on R1 and R2, taunt (L) on Back. The right stick does nothing.", {"buttons": {"l1": "l2", "back": "select"}, "right_stick": "buttons"}], ["twin_stick", "Twin-stick shooter", "For GoldenEye 007 and Perfect Dark: the left stick moves and strafes (C-buttons), the right stick aims (the N64 stick), R2 fires (Z) and L2 aims (R).", {"buttons": {"r2": "l2", "l2": "r2", "ls_up": "x", "ls_down": "a", "ls_left": "l", "ls_right": "r"}, "left_stick": "buttons", "right_stick": "left"}]],
-		"other_names":["Nintendo 64"],
-		"badge":["NINTENDO · 64-BIT", "8fcf9a"],
-		"metadata":{"no_intro": "Nintendo - Nintendo 64", "game_db": "n64.tsv.gz"}}
 }
 
 ## Where the console collection comes from: names and icons follow it. PAL is the base
