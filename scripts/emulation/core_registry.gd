@@ -31,9 +31,6 @@ const DREAMCAST_OPTIONS := [
 	["reicast_alpha_sorting", "Transparency", ["Default", "Fast", "Accurate"], ["", "per-strip (fast, least accurate)", "per-triangle (normal)"], "Fast sorting can cause visual glitches.", "Accurate"],
 	["reicast_enable_dsp", "Audio DSP", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Accurate audio effects cost more performance.", "On"],
 ]
-const PSX_OPTIONS := [
-	["pcsx_rearmed_dithering", "Dithering", ["Default", "Off", "On", "Force"], ["", "disabled", "enabled", "force"], "Controls the PlayStation colour dithering pattern.", "On"],
-]
 const PS2_OPTIONS := [
 	["pcsx2_widescreen_hint", "Widescreen patch", ["Default", "Off", "16:9"], ["", "disabled", "enabled (16:9)"], "Applies a patch only if the emulator has one for this game. Select 16:9 under Picture aspect ratio if the game remains anamorphic.", "Off"],
 	["pcsx2_ee_cycle_rate", "EE cycle rate", ["Default", "75% (underclock)", "60% (underclock)"], ["", "75% (Underclock)", "60% (Underclock)"], "Underclocking the Emotion Engine smooths heavy games such as Burnout 3. A game that needs every cycle can slow down instead.", "100%"],
@@ -110,23 +107,6 @@ const DEFINITIONS := {
 		"detect":["psp_disc", "psp_eboot", "chd_folder"], "identity":"psp_serial",
 		"badge":["SONY · HANDHELD", "b4b8c4"],
 		"metadata":{"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}},
-	# Vectrex is an emulator plugin: plugins/vectrex.
-	# A DualShock (RETRO_DEVICE_SUBCLASS(ANALOG, 1)) stays digital until a game asks
-	# for analog, so pad-only games behave as with the original controller. The core
-	# has a built-in BIOS replacement; a real BIOS improves compatibility.
-	"psx": {"order":180, "name":"PlayStation", "short":"PS1", "core":"pcsx_rearmed", "extensions":[], "aspect":4.0/3.0,
-		"controller":(2 << 8) | 5, "analog":true, "triggers":true, "preview":false,
-		"bios_optional":["scph5501.bin","scph5500.bin","scph5502.bin","scph1001.bin","scph7001.bin","scph101.bin","psxonpsp660.bin","ps1_rom.bin"],
-		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L1"], ["r", "R1"], ["l2", "L2"], ["r2", "R2"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]], "core_options":PSX_OPTIONS, "loading":{"card": true},
-		"discs":true,
-		"bios_note":"A real BIOS can improve compatibility.",
-		"folders":["playstation", "playstation1", "ps1", "psone", "psx", "sonyplaystation"],
-		"layout_add":{"l3": "l3"},
-		"presets":[["dpad_stick", "D-pad on left stick", "For games without analog support: the left stick works the D-pad.", {"buttons": {"ls_up": "up", "ls_down": "down", "ls_left": "left", "ls_right": "right"}, "left_stick": "buttons", "right_stick": "buttons"}]],
-		"detect":["psx_disc", "psx_eboot", "chd_folder", "zip_disc", "m3u"], "memory_card":"per_game", "sampled_hash":true,
-		"other_names":["PlayStation"],
-		"badge":["SONY · 32-BIT CD", "a9b6cf"],
-		"metadata":{"no_intro": "Sony - PlayStation"}},
 	"dreamcast": {"order":190, "name":"Dreamcast", "short":"DC", "core":"flycast", "extensions":["gdi","cdi"], "aspect":4.0/3.0,
 		"analog":true, "triggers":true, "preview":false, "hardware":true,
 		"bios_optional":["dc_boot.bin"],

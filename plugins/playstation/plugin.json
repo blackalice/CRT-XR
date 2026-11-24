@@ -1,0 +1,44 @@
+{
+	"id": "playstation",
+	"name": "PlayStation",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "PlayStation games, with the PCSX ReARMed core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"psx": {
+			"name": "PlayStation",
+			"short": "PS1",
+			"core": "pcsx_rearmed",
+			"extensions": [],
+			"aspect": 1.3333333333333333,
+			"order": 180,
+			"controller": 517,
+			"analog": true,
+			"triggers": true,
+			"preview": false,
+			"detect": ["psx_disc", "psx_eboot", "chd_folder", "zip_disc", "m3u"],
+			"discs": true,
+			"loading": {"card": true},
+			"bios_optional": ["scph5501.bin", "scph5500.bin", "scph5502.bin", "scph1001.bin", "scph7001.bin", "scph101.bin", "psxonpsp660.bin", "ps1_rom.bin"],
+			"bios_note": "A real BIOS can improve compatibility.",
+			"memory_card": "per_game",
+			"sampled_hash": true,
+			"buttons": [["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L1"], ["r", "R1"], ["l2", "L2"], ["r2", "R2"], ["l3", "L3"], ["r3", "R3"], ["select", "Select"], ["start", "Start"]],
+			"layout_add": {"l3": "l3"},
+			"presets": [
+				["dpad_stick", "D-pad on left stick", "For games without analog support: the left stick works the D-pad.", {"buttons": {"ls_up": "up", "ls_down": "down", "ls_left": "left", "ls_right": "right"}, "left_stick": "buttons", "right_stick": "buttons"}]
+			],
+			"core_options": [
+				["pcsx_rearmed_dithering", "Dithering", ["Default", "Off", "On", "Force"], ["", "disabled", "enabled", "force"], "Controls the PlayStation colour dithering pattern.", "On"]
+			],
+			"folders": ["playstation", "playstation1", "ps1", "psone", "psx", "sonyplaystation"],
+			"badge": ["SONY · 32-BIT CD", "a9b6cf"],
+			"other_names": ["PlayStation"],
+			"metadata": {"no_intro": "Sony - PlayStation"}
+		}
+	},
+	"cores": {
+		"pcsx_rearmed": {"windows": "pcsx_rearmed_libretro.dll", "linuxbsd": "pcsx_rearmed_libretro.so", "licenses": ["PCSX-ReARMed-LICENSE.txt", "Lightrec-LICENSE.txt", "GNU-Lightning-LICENSE.txt", "GNU-Lightning-GPL-3.0-LICENSE.txt", "PCSX-ReARMed-libchdr-LICENSE.txt", "PCSX-ReARMed-LZMA-LICENSE.txt", "mman-win32-LICENSE.md"]}
+	}
+}
