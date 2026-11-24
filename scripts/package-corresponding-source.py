@@ -11,6 +11,8 @@ files={name:ROOT/name for name in paths if (ROOT/name).is_file()}
 for p in (ROOT/'cores/sources').glob('*.tar.gz'):files['cores/sources/'+p.name]=p
 for p in (ROOT/'cores/sources').glob('*.patch'):files['cores/sources/'+p.name]=p
 files['cores/core-builds.json']=ROOT/'cores/core-builds.json'
+# Cores shipped in plugins with their own build record (Dolphin, LRPS2, PPSSPP).
+for p in (ROOT/'cores').glob('*-test-build.json'):files['cores/'+p.name]=p
 for p in (ROOT/'build/core-build-logs').glob('*.log'):files['build-materials/'+p.name]=p
 for p in (ROOT/'build/projectm-sources').glob('*'):
  if p.is_file():files['third_party/projectm/sources/'+p.name]=p

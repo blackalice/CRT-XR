@@ -82,8 +82,12 @@ if ((Test-Path -LiteralPath $cabinet) -or (Test-Path -LiteralPath (Join-Path $pr
 # and build record for all of them.
 $coreOut = Join-Path $out 'cores'
 New-Item -ItemType Directory -Force $coreOut | Out-Null
-Copy-Item -LiteralPath (Join-Path $root 'cores/sources') -Destination $coreOut -Recurse -Force
+# Each core's source sits in its plugin; cores/sources keeps the engine and bindings only.
+New-Item -ItemType Directory -Force (Join-Path $coreOut 'sources') | Out-Null
+Copy-Item -Path (Join-Path $root 'cores/sources/godot-*.tar.gz') -Destination (Join-Path $coreOut 'sources')
 Copy-Item -LiteralPath (Join-Path $root 'cores/core-builds.json') -Destination $coreOut
+# Build records of cores shipped in plugins (Dolphin, LRPS2, PPSSPP): the source check reads them.
+Copy-Item -Path (Join-Path $root 'cores/*-test-build.json') -Destination $coreOut
 Copy-Item -Path (Join-Path $root 'cores/*LICENSE*') -Destination $coreOut
 Copy-Item -LiteralPath (Join-Path $root 'THIRD_PARTY.md') -Destination $out
 Copy-Item -LiteralPath (Join-Path $root 'extensions/bin/godot-cpp-LICENSE.md') -Destination $out

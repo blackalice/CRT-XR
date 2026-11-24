@@ -16,8 +16,12 @@ New-Item -ItemType Directory -Force (Join-Path $out 'cores'), (Join-Path $out 'a
 # Every console's core ships inside its emulator plugin (scripts/stage-plugin-cores.py,
 # below); cores/ keeps the licences, sources and build record for all of them.
 Copy-Item -Path (Join-Path $root 'cores/*LICENSE*') -Destination (Join-Path $out 'cores')
-Copy-Item -LiteralPath (Join-Path $root 'cores/sources') -Destination (Join-Path $out 'cores') -Recurse -Force
+# Each core's source sits in its plugin; cores/sources keeps the engine and bindings only.
+New-Item -ItemType Directory -Force (Join-Path $out 'cores/sources') | Out-Null
+Copy-Item -Path (Join-Path $root 'cores/sources/godot-*.tar.gz') -Destination (Join-Path $out 'cores/sources')
 Copy-Item -LiteralPath (Join-Path $root 'cores/core-builds.json') -Destination (Join-Path $out 'cores')
+# Build records of cores shipped in plugins (Dolphin, LRPS2, PPSSPP): the source check reads them.
+Copy-Item -Path (Join-Path $root 'cores/*-test-build.json') -Destination (Join-Path $out 'cores')
 Copy-Item -LiteralPath (Join-Path $root 'docs/emulation.md') -Destination (Join-Path $out 'PLAYING.md')
 Copy-Item -LiteralPath (Join-Path $root 'docs/glasses/WINDOWS-VITURE.md') -Destination (Join-Path $out 'GLASSES-VITURE.md')
 Copy-Item -LiteralPath (Join-Path $root 'docs/glasses/WINDOWS-OPENTRACK.md') -Destination (Join-Path $out 'GLASSES-OTHER.md')

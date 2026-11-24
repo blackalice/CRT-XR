@@ -145,7 +145,8 @@ its assets). Every licence also stays in `cores/`.
 
 Release cores are locally compiled from the exact revisions above. `cores/core-builds.json`
 records the actual binary/source archive SHA-256 hashes, compiler versions and
-build arguments (make, or CMake for mGBA and Flycast). Complete upstream source snapshots are under `cores/sources/`.
+build arguments (make, or CMake for mGBA and Flycast). Complete upstream source snapshots ship beside each core, in its plugin's `sources/` folder
+(the Godot engine and bindings sources stay in `cores/sources/`), and in the corresponding-source download.
 The release also supplies the corresponding application/host/bindings source and
 build materials. Earlier buildbot binaries are kept only in ignored local backups.
 No bit-for-bit equivalence with Libretro's official builds is claimed. See
