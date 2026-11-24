@@ -15,24 +15,7 @@ const Folders = preload("res://scripts/content/console_folders.gd")
 const PluginRegistry = preload("res://scripts/plugins/plugin_registry.gd")
 ## Per-console settings shown in Settings → Emulation: [option, label, choices,
 ## values, help, default label]. Consoles on one core share a list.
-const PSP_OPTIONS := [
-	["ppsspp_internal_resolution", "Internal resolution", ["Default", "960×544"], ["", "960x544"], "Default is the PSP's 480×272. Higher resolutions cost more performance.", "480×272"],
-]
 const DEFINITIONS := {
-	# Experimental (CRT_XR_EXPERIMENTAL_PSP): PPSSPP v1.20.4 on OpenGL at the
-	# handheld's 480x272, uncropped, without duplicated frames (so the frame rate
-	# is the game's). Its assets are staged as <system>/PPSSPP.
-	"psp": {"order":40, "name":"PlayStation Portable", "short":"PSP", "core":"ppsspp", "extensions":["cso"], "aspect":480.0/272.0,
-		"analog":true, "preview":false, "hardware":true, "context_first":true,
-		"core_data":{"source":"ppsspp/PPSSPP", "target":"PPSSPP", "required":["compat.ini", "ppge_atlas.zim"]},
-		"options":{"ppsspp_backend":"opengl", "ppsspp_internal_resolution":"480x272", "ppsspp_cropto16x9":"disabled",
-			"ppsspp_frame_duplication":"disabled", "ppsspp_cpu_core":"JIT", "ppsspp_frameskip":"disabled",
-			"ppsspp_auto_frameskip":"disabled", "ppsspp_language":"English"},
-		"buttons":[["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]], "core_options":PSP_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
-		"wide_tv":true,
-		"detect":["psp_disc", "psp_eboot", "chd_folder"], "identity":"psp_serial",
-		"badge":["SONY · HANDHELD", "b4b8c4"],
-		"metadata":{"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}},
 }
 
 ## Where the console collection comes from: names and icons follow it. PAL is the base

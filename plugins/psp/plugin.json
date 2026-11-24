@@ -1,0 +1,39 @@
+{
+	"id": "psp",
+	"name": "PSP",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "PlayStation Portable games, with the PPSSPP core (Linux and Steam Deck)",
+	"capabilities": ["emulator"],
+	"platforms": ["linuxbsd"],
+	"systems": {
+		"psp": {
+			"name": "PlayStation Portable",
+			"short": "PSP",
+			"core": "ppsspp",
+			"extensions": ["cso"],
+			"aspect": 1.7647058823529411,
+			"order": 40,
+			"analog": true,
+			"preview": false,
+			"hardware": true,
+			"context_first": true,
+			"options": {"ppsspp_backend": "opengl", "ppsspp_internal_resolution": "480x272", "ppsspp_cropto16x9": "disabled", "ppsspp_frame_duplication": "disabled", "ppsspp_cpu_core": "JIT", "ppsspp_frameskip": "disabled", "ppsspp_auto_frameskip": "disabled", "ppsspp_language": "English"},
+			"core_data": {"source": "ppsspp/PPSSPP", "target": "PPSSPP", "required": ["compat.ini", "ppge_atlas.zim"]},
+			"wide_tv": true,
+			"detect": ["psp_disc", "psp_eboot", "chd_folder"],
+			"identity": "psp_serial",
+			"loading": {"card": true, "hold_ms": 3000},
+			"buttons": [["b", "Cross"], ["a", "Circle"], ["y", "Square"], ["x", "Triangle"], ["l", "L"], ["r", "R"], ["select", "Select"], ["start", "Start"]],
+			"core_options": [
+				["ppsspp_internal_resolution", "Internal resolution", ["Default", "960×544"], ["", "960x544"], "Default is the PSP's 480×272. Higher resolutions cost more performance.", "480×272"]
+			],
+			"folders": ["psp", "playstationportable", "sonyplaystationportable"],
+			"badge": ["SONY · HANDHELD", "b4b8c4"],
+			"metadata": {"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}
+		}
+	},
+	"cores": {
+		"ppsspp": {"linuxbsd": "ppsspp_libretro.so", "licenses": ["PPSSPP-LICENSE.txt", "PPSSPP-FFmpeg-LICENSE.txt"], "build_record": "ppsspp-test-build.json"}
+	}
+}
