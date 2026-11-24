@@ -31,10 +31,6 @@ const DREAMCAST_OPTIONS := [
 	["reicast_alpha_sorting", "Transparency", ["Default", "Fast", "Accurate"], ["", "per-strip (fast, least accurate)", "per-triangle (normal)"], "Fast sorting can cause visual glitches.", "Accurate"],
 	["reicast_enable_dsp", "Audio DSP", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Accurate audio effects cost more performance.", "On"],
 ]
-const MEGADRIVE_OPTIONS := [
-	["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
-	["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"],
-]
 const PSX_OPTIONS := [
 	["pcsx_rearmed_dithering", "Dithering", ["Default", "Off", "On", "Force"], ["", "disabled", "enabled", "force"], "Controls the PlayStation colour dithering pattern.", "On"],
 ]
@@ -114,41 +110,6 @@ const DEFINITIONS := {
 		"detect":["psp_disc", "psp_eboot", "chd_folder"], "identity":"psp_serial",
 		"badge":["SONY · HANDHELD", "b4b8c4"],
 		"metadata":{"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}},
-	"megadrive": {"order":70, "name":"Mega Drive", "short":"MD", "core":"genesis_plus_gx", "extensions":["md","gen","smd"], "aspect":4.0/3.0,
-		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
-		"regions":{"pal": {"icon": "megadrive_eu"}, "japan": {"icon": "megadrive_eu"}, "ntsc": {"name": "Genesis", "short": "GEN", "icon": "megadrive"}},
-		"folders":["gen", "genesis", "md", "megadrive", "segagenesis", "segamegadrive"],
-		"detect":["sega_header"], "sram":"keep_tail",
-		"other_names":["Mega Drive", "Genesis"],
-		"badge":["SEGA · 16-BIT", "8ebfdc"],
-		"metadata":{"no_intro": "Sega - Mega Drive - Genesis", "game_db": "megadrive.tsv.gz"}},
-	"mastersystem": {"order":80, "name":"Master System", "short":"SMS", "core":"genesis_plus_gx", "extensions":["sms"], "aspect":4.0/3.0,
-		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Pause"]], "core_options":MEGADRIVE_OPTIONS,
-		"regions":{"japan": {"name": "Mark III", "short": "Mark III", "icon": "mastersystem_jp"}},
-		"folders":["mastersystem", "segamastersystem", "sms"],
-		"sram":"keep_tail",
-		"other_names":["Master System"],
-		"badge":["SEGA · 8-BIT", "9ac4ab"],
-		"metadata":{"no_intro": "Sega - Master System - Mark III", "game_db": "mastersystem.tsv.gz"}},
-	"gamegear": {"order":90, "name":"Game Gear", "short":"GG", "core":"genesis_plus_gx", "extensions":["gg"], "aspect":10.0/9.0,
-		"speed":true, "buttons":[["b", "Button 1"], ["a", "Button 2"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
-		"folders":["gamegear", "gg", "segagamegear"],
-		"sram":"keep_tail",
-		"other_names":["Game Gear"],
-		"badge":["SEGA · HANDHELD", "d4bb7d"],
-		"metadata":{"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}},
-	"segacd": {"order":130, "name":"Sega CD / Mega-CD", "short":"Sega CD", "core":"genesis_plus_gx", "extensions":[], "aspect":4.0/3.0,
-		"bios_any":["bios_CD_U.bin","bios_CD_E.bin","bios_CD_J.bin"],
-		"speed":true, "buttons":[["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]], "core_options":MEGADRIVE_OPTIONS,
-		"loading":{"card": true},
-		"discs":true,
-		"bios_note":"Sega CD needs the BIOS matching the disc region.",
-		"regions":{"pal": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "japan": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "ntsc": {"name": "Sega CD", "short": "Sega CD"}},
-		"folders":["megacd", "segacd"],
-		"detect":["sega_cd_header", "chd_folder"], "sram":"keep_tail",
-		"other_names":["Sega CD", "Mega-CD"],
-		"badge":["SEGA · CD ADD-ON", "7fb6dd"],
-		"metadata":{"no_intro": "Sega - Mega-CD - Sega CD"}},
 	# Vectrex is an emulator plugin: plugins/vectrex.
 	# A DualShock (RETRO_DEVICE_SUBCLASS(ANALOG, 1)) stays digital until a game asks
 	# for analog, so pad-only games behave as with the original controller. The core

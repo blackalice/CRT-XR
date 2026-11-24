@@ -1,0 +1,98 @@
+{
+	"id": "sega",
+	"name": "Sega",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Mega Drive, Master System, Game Gear and Sega CD games, with the Genesis Plus GX core",
+	"capabilities": ["emulator"],
+	"systems": {
+		"megadrive": {
+			"name": "Mega Drive",
+			"short": "MD",
+			"core": "genesis_plus_gx",
+			"extensions": ["md", "gen", "smd"],
+			"aspect": 1.3333333333333333,
+			"order": 70,
+			"detect": ["sega_header"],
+			"speed": true,
+			"sram": "keep_tail",
+			"buttons": [["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]],
+			"core_options": [
+				["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
+				["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"]
+			],
+			"regions": {"pal": {"icon": "megadrive_eu"}, "japan": {"icon": "megadrive_eu"}, "ntsc": {"name": "Genesis", "short": "GEN", "icon": "megadrive"}},
+			"folders": ["gen", "genesis", "md", "megadrive", "segagenesis", "segamegadrive"],
+			"badge": ["SEGA · 16-BIT", "8ebfdc"],
+			"other_names": ["Mega Drive", "Genesis"],
+			"metadata": {"no_intro": "Sega - Mega Drive - Genesis", "game_db": "megadrive.tsv.gz"}
+		},
+		"mastersystem": {
+			"name": "Master System",
+			"short": "SMS",
+			"core": "genesis_plus_gx",
+			"extensions": ["sms"],
+			"aspect": 1.3333333333333333,
+			"order": 80,
+			"speed": true,
+			"sram": "keep_tail",
+			"buttons": [["b", "Button 1"], ["a", "Button 2"], ["start", "Pause"]],
+			"core_options": [
+				["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
+				["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"]
+			],
+			"regions": {"japan": {"name": "Mark III", "short": "Mark III", "icon": "mastersystem_jp"}},
+			"folders": ["mastersystem", "segamastersystem", "sms"],
+			"badge": ["SEGA · 8-BIT", "9ac4ab"],
+			"other_names": ["Master System"],
+			"metadata": {"no_intro": "Sega - Master System - Mark III", "game_db": "mastersystem.tsv.gz"}
+		},
+		"gamegear": {
+			"name": "Game Gear",
+			"short": "GG",
+			"core": "genesis_plus_gx",
+			"extensions": ["gg"],
+			"aspect": 1.1111111111111112,
+			"order": 90,
+			"speed": true,
+			"sram": "keep_tail",
+			"buttons": [["b", "Button 1"], ["a", "Button 2"], ["start", "Start"]],
+			"core_options": [
+				["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
+				["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"]
+			],
+			"folders": ["gamegear", "gg", "segagamegear"],
+			"badge": ["SEGA · HANDHELD", "d4bb7d"],
+			"other_names": ["Game Gear"],
+			"metadata": {"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}
+		},
+		"segacd": {
+			"name": "Sega CD / Mega-CD",
+			"short": "Sega CD",
+			"core": "genesis_plus_gx",
+			"extensions": [],
+			"aspect": 1.3333333333333333,
+			"order": 130,
+			"detect": ["sega_cd_header", "chd_folder"],
+			"speed": true,
+			"discs": true,
+			"loading": {"card": true},
+			"bios_any": ["bios_CD_U.bin", "bios_CD_E.bin", "bios_CD_J.bin"],
+			"bios_note": "Sega CD needs the BIOS matching the disc region.",
+			"sram": "keep_tail",
+			"buttons": [["y", "A"], ["b", "B"], ["a", "C"], ["l", "X"], ["x", "Y"], ["r", "Z"], ["select", "Mode"], ["start", "Start"]],
+			"core_options": [
+				["genesis_plus_gx_region_detect", "Region", ["Automatic", "USA", "Europe", "Japan"], ["", "ntsc-u", "pal", "ntsc-j"], "Incorrect regions can change game speed.", "Automatic"],
+				["genesis_plus_gx_no_sprite_limit", "Remove sprite limit", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Can cause visual glitches.", "Off"]
+			],
+			"regions": {"pal": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "japan": {"name": "Mega-CD", "short": "Mega-CD", "icon": "megacd"}, "ntsc": {"name": "Sega CD", "short": "Sega CD"}},
+			"folders": ["megacd", "segacd"],
+			"badge": ["SEGA · CD ADD-ON", "7fb6dd"],
+			"other_names": ["Sega CD", "Mega-CD"],
+			"metadata": {"no_intro": "Sega - Mega-CD - Sega CD"}
+		}
+	},
+	"cores": {
+		"genesis_plus_gx": {"windows": "genesis_plus_gx_libretro.dll", "linuxbsd": "genesis_plus_gx_libretro.so", "licenses": ["Genesis-Plus-GX-LICENSE.txt", "libchdr-LICENSE.txt", "LZMA-SDK-LICENSE.txt", "zlib-LICENSE.txt", "zstd-LICENSE.txt"]}
+	}
+}
