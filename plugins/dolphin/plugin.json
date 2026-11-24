@@ -1,0 +1,80 @@
+{
+	"id": "dolphin",
+	"name": "Dolphin",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "GameCube and Wii games, with the Dolphin core (Linux and Steam Deck)",
+	"capabilities": ["emulator"],
+	"platforms": ["linuxbsd"],
+	"systems": {
+		"gamecube": {
+			"name": "GameCube",
+			"short": "GC",
+			"core": "dolphin",
+			"extensions": [],
+			"aspect": 1.3333333333333333,
+			"order": 10,
+			"analog": true,
+			"triggers": true,
+			"preview": false,
+			"hardware": true,
+			"options": {"dolphin_efb_scale": "1", "dolphin_cpu_core": "1", "dolphin_dsp_hle": "enabled", "dolphin_main_cpu_thread": "enabled", "dolphin_aspect_ratio": "2", "dolphin_call_back_audio_method": "1", "dolphin_osd_enabled": "disabled"},
+			"core_data": {"source": "dolphin-emu/Sys", "target": "dolphin-emu/Sys", "required": ["codehandler.bin", "GC/dsp_coef.bin", "GC/dsp_rom.bin", "GC/font_western.bin"], "override_env": "CRT_XR_DOLPHIN_SYS"},
+			"wide_tv": true,
+			"detect": ["gamecube_disc", "m3u"],
+			"identity": "nintendo_id",
+			"discs": true,
+			"loading": {"card": true, "hold_ms": 3000},
+			"buttons": [["a", "A"], ["b", "B"], ["x", "X"], ["y", "Y"], ["l2", "L"], ["r2", "R"], ["r", "Z"], ["l3", "L soft press"], ["r3", "R soft press"], ["start", "Start"]],
+			"layout": {"buttons": {"south": "a", "west": "b", "east": "x", "north": "y", "l2": "l2", "r2": "r2", "r1": "r", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
+			"core_options": [
+				["dolphin_widescreen_hack", "Force widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Forces 16:9 rendering. Some games reveal missing scenery or incorrect effects. Choose a wide TV separately.", "Off"],
+				["dolphin_aspect_ratio", "Emulator aspect ratio", ["Default", "Automatic", "16:9", "4:3"], ["", "0", "1", "2"], "Automatic detects the rendered picture. Native widescreen may also need enabling inside the game.", "Follow game"],
+				["dolphin_widescreen", "Wii system widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Wii system preference; supported games read this at startup. Does not patch GameCube games.", "On"],
+				["dolphin_efb_scale", "Internal resolution", ["Default", "2× native"], ["", "2"], "Default is native resolution. Higher resolutions cost more performance.", "Native"],
+				["dolphin_shader_compilation_mode", "Shader compilation", ["Default", "Synchronous", "Hybrid ubershaders"], ["", "0", "2"], "Hybrid ubershaders can reduce shader stutter but cost more GPU time.", "Synchronous"],
+				["dolphin_osd_enabled", "Dolphin messages", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Default is off. On shows Dolphin's own status messages at the top of the game picture."],
+				["dolphin_immediate_xfb", "Immediate frame output", ["Default", "Off", "On"], ["", "disabled", "enabled"], "On shows each frame about one frame sooner. Some games then flicker or show glitches."],
+				["dolphin_dsp_hle", "Audio emulation", ["Default", "HLE (fast)", "LLE (accurate)"], ["", "enabled", "disabled"], "LLE costs more performance and may help games with audio problems.", "HLE (fast)"]
+			],
+			"folders": ["gamecube", "nintendogamecube", "gc", "ngc"],
+			"badge": ["NINTENDO · GAMECUBE", "b0a6e8"],
+			"metadata": {"names": "gametdb", "no_intro": "Nintendo - GameCube"}
+		},
+		"wii": {
+			"name": "Wii",
+			"core": "dolphin",
+			"extensions": [],
+			"aspect": 1.3333333333333333,
+			"order": 20,
+			"controller": 1025,
+			"analog": true,
+			"triggers": true,
+			"preview": false,
+			"hardware": true,
+			"options": {"dolphin_efb_scale": "1", "dolphin_cpu_core": "1", "dolphin_dsp_hle": "enabled", "dolphin_main_cpu_thread": "enabled", "dolphin_aspect_ratio": "2", "dolphin_call_back_audio_method": "1", "dolphin_osd_enabled": "disabled", "dolphin_widescreen": "disabled", "dolphin_wiimote_default_device": "frontend"},
+			"core_data": {"source": "dolphin-emu/Sys", "target": "dolphin-emu/Sys", "required": ["codehandler.bin", "GC/dsp_coef.bin", "GC/dsp_rom.bin", "GC/font_western.bin"], "override_env": "CRT_XR_DOLPHIN_SYS"},
+			"detect": ["wii_disc", "m3u"],
+			"identity": "nintendo_id",
+			"discs": true,
+			"loading": {"card": true, "hold_ms": 3000},
+			"buttons": [["b", "b"], ["a", "a"], ["y", "y"], ["x", "x"], ["l", "ZL"], ["r", "ZR"], ["l2", "L"], ["r2", "R"], ["select", "−"], ["start", "+"]],
+			"core_options": [
+				["dolphin_widescreen_hack", "Force widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Forces 16:9 rendering. Some games reveal missing scenery or incorrect effects. Choose a wide TV separately.", "Off"],
+				["dolphin_aspect_ratio", "Emulator aspect ratio", ["Default", "Automatic", "16:9", "4:3"], ["", "0", "1", "2"], "Automatic detects the rendered picture. Native widescreen may also need enabling inside the game.", "Follow game"],
+				["dolphin_widescreen", "Wii system widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Wii system preference; supported games read this at startup. Does not patch GameCube games.", "On"],
+				["dolphin_efb_scale", "Internal resolution", ["Default", "2× native"], ["", "2"], "Default is native resolution. Higher resolutions cost more performance.", "Native"],
+				["dolphin_shader_compilation_mode", "Shader compilation", ["Default", "Synchronous", "Hybrid ubershaders"], ["", "0", "2"], "Hybrid ubershaders can reduce shader stutter but cost more GPU time.", "Synchronous"],
+				["dolphin_osd_enabled", "Dolphin messages", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Default is off. On shows Dolphin's own status messages at the top of the game picture."],
+				["dolphin_immediate_xfb", "Immediate frame output", ["Default", "Off", "On"], ["", "disabled", "enabled"], "On shows each frame about one frame sooner. Some games then flicker or show glitches."],
+				["dolphin_dsp_hle", "Audio emulation", ["Default", "HLE (fast)", "LLE (accurate)"], ["", "enabled", "disabled"], "LLE costs more performance and may help games with audio problems.", "HLE (fast)"]
+			],
+			"folders": ["wii", "nintendowii"],
+			"badge": ["NINTENDO · WII", "c9d3dc"],
+			"metadata": {"names": "gametdb", "no_intro": "Nintendo - Wii"}
+		}
+	},
+	"cores": {
+		"dolphin": {"linuxbsd": "dolphin_libretro.so", "licenses": ["Dolphin-LICENSE.txt", "Dolphin-LICENSES"], "build_record": "dolphin-test-build.json"}
+	}
+}

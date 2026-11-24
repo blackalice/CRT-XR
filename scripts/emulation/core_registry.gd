@@ -15,16 +15,6 @@ const Folders = preload("res://scripts/content/console_folders.gd")
 const PluginRegistry = preload("res://scripts/plugins/plugin_registry.gd")
 ## Per-console settings shown in Settings → Emulation: [option, label, choices,
 ## values, help, default label]. Consoles on one core share a list.
-const GAMECUBE_OPTIONS := [
-	["dolphin_widescreen_hack", "Force widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Forces 16:9 rendering. Some games reveal missing scenery or incorrect effects. Choose a wide TV separately.", "Off"],
-	["dolphin_aspect_ratio", "Emulator aspect ratio", ["Default", "Automatic", "16:9", "4:3"], ["", "0", "1", "2"], "Automatic detects the rendered picture. Native widescreen may also need enabling inside the game.", "Follow game"],
-	["dolphin_widescreen", "Wii system widescreen", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Wii system preference; supported games read this at startup. Does not patch GameCube games.", "On"],
-	["dolphin_efb_scale", "Internal resolution", ["Default", "2× native"], ["", "2"], "Default is native resolution. Higher resolutions cost more performance.", "Native"],
-	["dolphin_shader_compilation_mode", "Shader compilation", ["Default", "Synchronous", "Hybrid ubershaders"], ["", "0", "2"], "Hybrid ubershaders can reduce shader stutter but cost more GPU time.", "Synchronous"],
-	["dolphin_osd_enabled", "Dolphin messages", ["Default", "Off", "On"], ["", "disabled", "enabled"], "Default is off. On shows Dolphin's own status messages at the top of the game picture."],
-	["dolphin_immediate_xfb", "Immediate frame output", ["Default", "Off", "On"], ["", "disabled", "enabled"], "On shows each frame about one frame sooner. Some games then flicker or show glitches."],
-	["dolphin_dsp_hle", "Audio emulation", ["Default", "HLE (fast)", "LLE (accurate)"], ["", "enabled", "disabled"], "LLE costs more performance and may help games with audio problems.", "HLE (fast)"],
-]
 const PS2_OPTIONS := [
 	["pcsx2_widescreen_hint", "Widescreen patch", ["Default", "Off", "16:9"], ["", "disabled", "enabled (16:9)"], "Applies a patch only if the emulator has one for this game. Select 16:9 under Picture aspect ratio if the game remains anamorphic.", "Off"],
 	["pcsx2_ee_cycle_rate", "EE cycle rate", ["Default", "75% (underclock)", "60% (underclock)"], ["", "75% (Underclock)", "60% (Underclock)"], "Underclocking the Emotion Engine smooths heavy games such as Burnout 3. A game that needs every cycle can slow down instead.", "100%"],
@@ -36,34 +26,6 @@ const PSP_OPTIONS := [
 	["ppsspp_internal_resolution", "Internal resolution", ["Default", "960×544"], ["", "960x544"], "Default is the PSP's 480×272. Higher resolutions cost more performance.", "480×272"],
 ]
 const DEFINITIONS := {
-	"gamecube": {"order":10, "name":"GameCube", "short":"GC", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
-		"analog":true, "triggers":true, "preview":false, "hardware":true,
-		"options":{"dolphin_efb_scale":"1", "dolphin_cpu_core":"1", "dolphin_dsp_hle":"enabled",
-			"dolphin_main_cpu_thread":"enabled", "dolphin_aspect_ratio":"2", "dolphin_call_back_audio_method":"1",
-			# Dolphin's own messages draw into the game picture; the room has its own.
-			"dolphin_osd_enabled":"disabled"},
-		"buttons":[["a", "A"], ["b", "B"], ["x", "X"], ["y", "Y"], ["l2", "L"], ["r2", "R"], ["r", "Z"], ["l3", "L soft press"], ["r3", "R soft press"], ["start", "Start"]], "core_options":GAMECUBE_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
-		"wide_tv":true,
-		"discs":true,
-		"layout":{"buttons": {"south": "a", "west": "b", "east": "x", "north": "y", "l2": "l2", "r2": "r2", "r1": "r", "start": "start", "up": "up", "down": "down", "left": "left", "right": "right"}, "left_stick": "analog", "right_stick": "analog"},
-		"detect":["gamecube_disc", "m3u"], "identity":"nintendo_id",
-		"core_data":{"source":"dolphin-emu/Sys", "target":"dolphin-emu/Sys", "required":["codehandler.bin", "GC/dsp_coef.bin", "GC/dsp_rom.bin", "GC/font_western.bin"], "override_env":"CRT_XR_DOLPHIN_SYS"},
-		"badge":["NINTENDO · GAMECUBE", "b0a6e8"],
-		"metadata":{"names": "gametdb", "no_intro": "Nintendo - GameCube"}},
-	# The same Dolphin core and defaults. Port 1 is a Wii Remote with a Classic
-	# Controller (RETRO_DEVICE_SUBCLASS(JOYPAD, 4)): its buttons and sticks match a
-	# modern pad. Wii widescreen stays off: the picture is for a 4:3 CRT.
-	"wii": {"order":20, "name":"Wii", "core":"dolphin", "extensions":[], "aspect":4.0/3.0,
-		"controller":(4 << 8) | 1, "analog":true, "triggers":true, "preview":false, "hardware":true,
-		"options":{"dolphin_efb_scale":"1", "dolphin_cpu_core":"1", "dolphin_dsp_hle":"enabled",
-			"dolphin_main_cpu_thread":"enabled", "dolphin_aspect_ratio":"2", "dolphin_call_back_audio_method":"1",
-			"dolphin_osd_enabled":"disabled", "dolphin_widescreen":"disabled", "dolphin_wiimote_default_device":"frontend"},
-		"buttons":[["b", "b"], ["a", "a"], ["y", "y"], ["x", "x"], ["l", "ZL"], ["r", "ZR"], ["l2", "L"], ["r2", "R"], ["select", "−"], ["start", "+"]], "core_options":GAMECUBE_OPTIONS, "loading":{"card": true, "hold_ms": 3000},
-		"discs":true,
-		"detect":["wii_disc", "m3u"], "identity":"nintendo_id",
-		"core_data":{"source":"dolphin-emu/Sys", "target":"dolphin-emu/Sys", "required":["codehandler.bin", "GC/dsp_coef.bin", "GC/dsp_rom.bin", "GC/font_western.bin"], "override_env":"CRT_XR_DOLPHIN_SYS"},
-		"badge":["NINTENDO · WII", "c9d3dc"],
-		"metadata":{"names": "gametdb", "no_intro": "Nintendo - Wii"}},
 	# Experimental (CRT_XR_EXPERIMENTAL_PS2): LRPS2, a libretro PCSX2, on OpenGL 3.3
 	# at native resolution. It needs a real BIOS: the first of "bios_any" found is
 	# staged into its pcsx2/bios folder and chosen with "bios_option". Fast boot
