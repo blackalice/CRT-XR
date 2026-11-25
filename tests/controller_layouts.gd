@@ -112,9 +112,9 @@ func run() -> void:
 	await process_frame
 	check(app.emulator.load_rom(ProjectSettings.globalize_path("res://build/crt-xr-probe.sfc")), "A SNES game loads")
 	if not app.menu.visible: app.toggle_settings()
-	# The Games scope strip: All SNES games edits the console's layout.
-	app.menu.catalog.game_scope = 1
+	# During play a change is this game's; "Use for all SNES games…" makes it the console's.
 	var rows: Array = app.menu.controls.rows()
+	check(app.menu.catalog.pages(4)[0].scope.is_empty(), "Controls has no scope strip")
 	check(rows.any(func(row): return row.id == "controls.button.%d" % Layouts.X and row.label == "X"), "The page lists the console's own button names")
 	app.menu.controls.start_capture(Layouts.X, "X")
 	var press := InputEventJoypadButton.new()
@@ -122,20 +122,22 @@ func run() -> void:
 	check(app.menu.handle(press) and app.menu.controls.capturing == Layouts.X, "R3 is refused: it recentres the view")
 	press.button_index = JOY_BUTTON_LEFT_SHOULDER
 	check(app.menu.handle(press) and app.menu.controls.capturing == -1, "The next button press is taken")
-	check(app.emulator.controls.buttons.l1 == Layouts.X and Layouts.resolve("snes", Registry.SYSTEMS.snes, "") .buttons.l1 == Layouts.X, "SNES X is now on L1, saved for the console")
+	check(app.emulator.controls.buttons.l1 == Layouts.X and Layouts.has_game_layout(app.emulator.rom_hash) and Layouts.resolve("snes", Registry.SYSTEMS.snes, "").buttons.l1 != Layouts.X, "SNES X is now on L1 for this game only")
 	app.menu.controls.start_capture(Layouts.A, "A")
 	var escape := InputEventKey.new()
 	escape.physical_keycode = KEY_ESCAPE; escape.pressed = true
 	check(app.menu.handle(escape) and app.menu.controls.capturing == -1 and app.emulator.controls.buttons.east == Layouts.A, "Escape cancels and leaves the button as it was")
-	app.menu.catalog.game_scope = 0
-	check(not Layouts.has_game_layout(app.emulator.rom_hash) and app.menu.controls.rows().any(func(row): return row.id == "controls.remove_game" and row.get("disabled", false)), "Choosing This game alone creates nothing; removal is unavailable")
+	var promote: Array = app.menu.controls.rows().filter(func(row): return row.id == "controls.promote")
+	check(promote.size() == 1 and not promote[0].get("disabled", false) and str(promote[0].label) == "Use for all SNES games…", "This game's layout can be used for all SNES games")
+	app.menu.controls.promote_game_layout()
+	check(app.menu.mode == "confirm", "Using it for all SNES games asks first")
+	app.menu.confirmed()
+	check(not Layouts.has_game_layout(app.emulator.rom_hash) and Layouts.resolve("snes", Registry.SYSTEMS.snes, "").buttons.l1 == Layouts.X and app.emulator.controls.buttons.l1 == Layouts.X, "The console takes the layout; the game follows it")
+	check(app.menu.controls.rows().any(func(row): return row.id == "controls.remove_game" and row.get("disabled", false)), "With no layout of its own, Back to the SNES layout is unavailable")
 	app.menu.controls.apply(Layouts.standard("snes", Registry.SYSTEMS.snes))
-	check(Layouts.has_game_layout(app.emulator.rom_hash) and app.emulator.controls == Layouts.standard("snes", Registry.SYSTEMS.snes) and Layouts.resolve("snes", Registry.SYSTEMS.snes, "").buttons.l1 == Layouts.X, "A change at This game gives the game its own layout, not the console")
-	app.menu.catalog.game_scope = 1
-	app.menu.controls.apply(Layouts.standard("snes", Registry.SYSTEMS.snes))
-	check(Layouts.has_game_layout(app.emulator.rom_hash), "Changing the scope and the console's layout never removes the game's own")
+	check(Layouts.has_game_layout(app.emulator.rom_hash) and app.emulator.controls == Layouts.standard("snes", Registry.SYSTEMS.snes) and Layouts.resolve("snes", Registry.SYSTEMS.snes, "").buttons.l1 == Layouts.X, "A later change is this game's again; the console keeps its layout")
 	app.menu.controls.remove_game_layout()
-	check(app.menu.mode == "confirm" and Layouts.has_game_layout(app.emulator.rom_hash), "Removing the game's layout asks first")
+	check(app.menu.mode == "confirm" and Layouts.has_game_layout(app.emulator.rom_hash), "Back to the SNES layout asks first")
 	app.menu.confirmed()
 	check(not Layouts.has_game_layout(app.emulator.rom_hash), "Confirming removes only the game's layout")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Layouts.STORE))

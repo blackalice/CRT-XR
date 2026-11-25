@@ -83,11 +83,27 @@ func rows() -> Array:
 	if console_only:
 		result[0]["section"] = "All %s games" % console
 		return result
-	# Removing this game's own layout is its own step, and asks first: changing
-	# the scope above never deletes anything.
-	result.append(menu.catalog.unavailable(menu.catalog.action("controls.remove_game","Remove this game's layout…",remove_game_layout,
+	# During play, changes are this game's; these take its layout to all the
+	# console's games, or back to theirs. Each asks first.
+	result.append(menu.catalog.unavailable(menu.catalog.action("controls.promote","Use for all %s games…" % console,promote_game_layout,
+		"Every %s game without its own layout starts with this one; this game follows it." % console,not own,""),"This game already uses the %s layout." % console))
+	result.append(menu.catalog.unavailable(menu.catalog.action("controls.remove_game","Back to the %s layout…" % console,remove_game_layout,
 		"%s goes back to the %s layout. Other games are not affected." % [GameTitle.of(emulator.rom_path), console],not own,""),"This game already uses the %s layout." % console))
 	return result
+
+## This game's layout becomes the console's, and the game follows it.
+func promote_game_layout() -> void:
+	var emulator: Node = host.emulator
+	var spec: Dictionary = emulator.Registry.SYSTEMS[emulator.system_id]
+	var console: String = spec.get("short", spec.name)
+	var layout: Dictionary = emulator.controls.duplicate(true)
+	menu.ask("Use this layout for all %s games?" % console, "Every %s game without its own layout starts with %s's. Games with their own keep it." % [console, GameTitle.of(emulator.rom_path)], func():
+		if Layouts.save("console", emulator.system_id, layout) != OK or Layouts.save("game", emulator.rom_hash, null) != OK:
+			menu.show_error("Could not save the controller layout. Check free space.")
+			return
+		emulator.reload_controls()
+		menu.refresh()
+		menu.notify("Now for all %s games" % console), "", "Use for all")
 
 func remove_game_layout() -> void:
 	var emulator: Node = host.emulator

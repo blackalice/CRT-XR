@@ -81,10 +81,10 @@ func run() -> void:
 	await process_frame
 	app.emulator.system_id = "gamecube"; app.emulator.loaded = true; app.emulator.rom_path = "fixture.iso"
 	var pages: Array = app.menu.catalog.pages(10)
-	check(pages[0].rows.size() == Options.definitions("gamecube").size() and pages[0].rows[0].section.contains("GameCube"), "Per-game settings keep the existing page layout")
-	app.menu.catalog.game_scope = 1
-	pages = app.menu.catalog.pages(10)
-	check(pages[0].rows[0].id == "core.console.gamecube" and pages[0].rows[0].value == "Playing", "Playing GameCube leads Games → Consoles")
+	var own: Array = pages[0].rows.filter(func(row): return str(row.id).begins_with("core.gamecube."))
+	check(own.size() == Options.definitions("gamecube").size() and pages[0].rows[0].section.contains("GameCube"), "This game's emulator options come first")
+	var consoles: Array = pages[0].rows.filter(func(row): return str(row.id).begins_with("core.console."))
+	check(consoles[0].id == "core.console.gamecube" and consoles[0].value == "Playing", "Playing GameCube leads the console list below them")
 	app.emulator.loaded = false
 	app.queue_free()
 	await process_frame

@@ -19,25 +19,26 @@ func run():
 	check(app.world.widescreen,"TV menu creates a wide override for this game")
 	check(not app.menu.items.any(func(row): return row.id == "picture.tv_policy" or row.id == "picture.video_policy"), "Editing one game does not mix in global TV policies")
 	await shot(app,"game")
-	UI.set_value(app,"picture.gamma",1.75)
-	UI.set_scope(app,1,1)
-	check(app.display_settings.scope==1,"Scope strip edits platform defaults")
+	# During play a change is this game's; Y says where else it applies (no scope strip).
 	for section in range(4):
 		UI.page(app,1,section)
 		for i in range(6): await process_frame
-		var strip: Dictionary = app.menu.current_scope()
-		check(app.menu.scope_strip.visible and strip.choices.size() == 3 and strip.index == 1 and str(strip.choices[1]).ends_with("games"), "Picture scope strip shows the console scope on page %d" % section)
-		check(not app.menu.items.any(func(row): return str(row.id).begins_with("picture.scope")), "No scope rows inside picture page %d" % section)
-	await shot(app,"scope")
-	UI.set_value(app,"picture.gamma",2.1)
-	UI.set_scope(app,1,0)
-	check(is_equal_approx(app.world.picture.values.gamma,1.75),"Scope changes restore the game's existing override")
+		check(not app.menu.scope_strip.visible and app.display_settings.scope == 0, "No scope strip on picture page %d during play" % section)
+	var prefs = app.display_settings
+	var base_gamma: float = app.world.picture.values.gamma
+	UI.set_value(app,"picture.gamma",1.75)
+	check(prefs.field_reach("picture.gamma") == 0, "A change during play is this game's")
 	UI.reset(app,"picture.gamma")
-	check(is_equal_approx(app.world.picture.values.gamma,2.1),"Controller reset inherits the platform value")
-	UI.set_scope(app,1,1)
-	# At the console's reach, its TV lives on the console's page: Picture links there.
-	var link: Array = app.menu.catalog.display_rows().filter(func(row): return row.id == "picture.cabinet")
-	check(not link.is_empty() and link[0].kind == "action" and str(link[0].label).ends_with("SNES games"), "At the console's reach, Picture links to the console's TV")
+	var labels: Array = app.menu.items.map(func(row): return str(row.label))
+	check(app.menu.mode == "confirm" and labels.slice(0, 3) == ["Use for all SNES games", "Use for all games", "Back to the SNES setting"], "Y on a changed setting asks where it applies: %s" % [labels])
+	await shot(app,"apply_to")
+	app.menu.items[0].action.call()
+	check(prefs.field_reach("picture.gamma") == 1 and not prefs.reach_has(0, "picture.gamma") and is_equal_approx(app.world.picture.values.gamma,1.75), "Use for all SNES games keeps it for the console, and this game follows")
+	UI.reset(app,"picture.gamma")
+	labels = app.menu.items.map(func(row): return str(row.label))
+	check(labels.slice(0, 2) == ["Use for all games", "Clear the SNES setting"], "Y on the console's value offers all games, or clearing it: %s" % [labels])
+	app.menu.items[1].action.call()
+	check(prefs.field_reach("picture.gamma") == -1 and is_equal_approx(app.world.picture.values.gamma, base_gamma), "Clearing the SNES setting brings back the setting for all games")
 	app.menu.catalog.console_tv_row("snes").setter.call(1)
 	for i in range(3): await process_frame
 	# Stored for every SNES game; this game's own TV choice (set above) still wins on screen.
@@ -52,8 +53,9 @@ func run():
 		check(app.display_settings.kind=="video" and app.world.widescreen,"Video TV preferences have a separate context")
 		await shot(app,"video")
 		app.stop_video()
-	UI.set_scope(app,1,1)
-	check(app.display_settings.kind=="video","Video defaults can be edited without playback")
+	UI.page(app,1,0)
+	UI.set_value(app,"picture.kind.looks",1)
+	check(app.display_settings.kind=="video","Video defaults can be edited without playback, with Picture for")
 	app.close_settings()
 	check(app.display_settings.kind=="game","Closing idle video-default editing restores the test-signal context")
 	app.queue_free();await process_frame;quit(1 if failures else 0)

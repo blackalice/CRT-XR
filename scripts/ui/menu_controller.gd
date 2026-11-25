@@ -1119,6 +1119,14 @@ func ask(title: String, detail: String, callback: Callable, preview_path := "", 
 	memory[state_key()] = {"id":"cancel","scroll":0}
 	render()
 
+## A short list of choices for one setting: [[label, help, callable]], then Cancel.
+func choose(title: String, detail: String, choices: Array) -> void:
+	remember(); return_state = snapshot(); clear_input()
+	confirmation = {"title": title, "detail": detail, "choices": choices}
+	mode = "confirm"
+	memory[state_key()] = {"id": "choice.0", "scroll": 0}
+	render()
+
 func confirm_reset() -> void:
 	ask("Reset all settings?","Restores option defaults. Games, SRAM and save states are kept.",host.reset_all_options)
 
@@ -1444,6 +1452,13 @@ func get_items() -> Array:
 		"rename": return keys.text_keys()+[catalog.action("rename.save","Use this name",save_draft_name,"Renames this preset now." if rename_preset>=0 else "The new name is stored when you save the setup."),catalog.action("rename.cancel","Cancel",back,"Leave the name unchanged.")]
 		# Dialog titles lead with their verb ("Overwrite this setup?"), which names the button.
 		"confirm":
+			# A list of choices ("Apply to…"): each runs after returning to where it was asked.
+			if confirmation.has("choices"):
+				var listed: Array = []
+				for choice in confirmation.choices:
+					var run: Callable = choice[2]
+					listed.append(catalog.action("choice." + str(listed.size()), str(choice[0]), func(): restore(return_state); run.call(), str(choice[1]), false, ""))
+				return listed + [catalog.action("cancel", "Cancel", back, "Keep things as they are.", false, "")]
 			var named: String = str(confirmation.get("answer", ""))
 			var answer: Dictionary = catalog.action("confirm",named if not named.is_empty() else str(confirmation.title).get_slice(" ",0).trim_suffix("?"),confirmed,confirmation.detail,false,"")
 			if answer.label in DESTRUCTIVE: answer["emphasis"]="danger"
@@ -2232,7 +2247,8 @@ func refresh_hints(row) -> void:
 			elif str(row.item.get("value",""))=="Apply": parts.append("A Apply" if pad else "Enter Apply")
 			else: parts.append(open)
 			# Say what Y gives back: the default, the inherited picture, the console's value.
-			if row.item.has("default"): parts.append("Y " + str(row.item.get("reset_label", "Default")))
+			if row.item.get("reach_actions") is Callable and not row.item.reach_actions.call().is_empty(): parts.append("Y Apply to…")
+			elif row.item.has("default"): parts.append("Y " + str(row.item.get("reset_label", "Default")))
 		if preview_available() and not preview: parts.append("X Preview")
 		parts.append(("B Settings" if pad else "Backspace Settings") if preview else go_back)
 	elif mode in ["games","recent","favourites","most_played"]:
@@ -2460,7 +2476,12 @@ func activate() -> void:
 func reset_option() -> void:
 	if drawer_open: return
 	var row = selected_row()
-	if row==null or row.disabled or not row.item.has("default"): return
+	if row==null or row.disabled: return
+	var reach: Array = row.item.reach_actions.call() if row.item.get("reach_actions") is Callable else []
+	if not reach.is_empty():
+		choose(str(row.item.label), "Where should this apply? Changes during play are for this game until you choose more.", reach)
+		return
+	if not row.item.has("default"): return
 	if row.item.has("reset"): row.item.reset.call()
 	else: row.item.setter.call(row.item.default)
 	row.refresh(); notify("Selected option restored to its default")

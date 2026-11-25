@@ -33,17 +33,17 @@ opens Videos; the music browser offers Play radio, Radio stream URL, Start
 visualiser and Music settings, since playing music is not a setting. Back
 returns to the originating library or music folder.
 
-**Editing scope strip.** Picture and Games show what they edit in the context
-line: `EDITING  This game · All SNES games · All games` for a game (This
-video · All videos for a video; All games · All videos with nothing
-loaded), and `This game · All SNES games` on Games → Consoles and
-Controls. View (Select) or S moves along it, Shift+S back; the pills can be
-clicked. Changing scope only changes what is edited and never removes anything:
-a game keeps its own picture, options or layout until you clear it (Y per
-option, Use inherited picture settings, or Games → Controls → Remove this
-game's layout…, which asks first). A new game opens on This game. The strip
-replaces the old Apply changes to and Edit picture defaults for rows, and
-Console settings replaces the separate Consoles and This game tabs.
+**A change applies where you are** (no scope strip). During play, Picture,
+the game's emulator options (Games → Consoles) and Controls change **this
+game** (or this video). On a changed setting, **Y opens Apply to…**: *Use for
+all SNES games*, *Use for all games* (videos: *Use for all videos*), or *Back
+to the SNES setting*; on a value that comes from the console, *Use for all
+games* or *Clear the SNES setting*. Controls has *Use for all SNES games…* and
+*Back to the SNES layout…* rows, each asking first. Each console's own settings
+are on its page (Games → Consoles, or Menu & access → Plugins). With nothing
+playing, Picture edits all games, and its first row, *Picture for*, switches
+to all videos (each TV keeps both). Rows still say where their value comes
+from (Set here, From console, From look, From defaults).
 
 **Category rail and drawer.** Categories sit in a 68 px icon rail. L1/R1 (Q/E or
 Tab on a keyboard) open a labelled 330 px drawer over the page and step one
@@ -284,7 +284,7 @@ Rerunning setup initially offers Keep current. Your view floats while selecting 
 
 ## Picture scope and inheritance
 
-Picture → Fit & TV shows the starting TV choice when editing defaults, or a cabinet override when editing a specific console, game or video. The scope selector appears when there is a game or video context: This game/video, Console defaults, or TV defaults. Games inherit console and TV defaults; videos inherit their TV defaults. Each TV keeps independent game and video pictures.
+Picture → Fit & TV shows the starting TV choice when editing all games or videos, or this game's or video's own TV during play (a console's TV is on its page). Games inherit their console's and all games' values; videos inherit all videos'. Each TV keeps independent game and video pictures. Y on a changed row moves its value: to all the console's games, to all games or videos, or back (see "A change applies where you are" above).
 
 The editing context remains visible across all four Picture tabs. Each picture row shows where its value comes from in a line under its title: Default, From defaults, From console or Changed here. Y restores the inherited value; Use inherited picture settings clears picture/fitting overrides at the displayed scope. TV effects and video playback preferences identify their broader scope separately.
 

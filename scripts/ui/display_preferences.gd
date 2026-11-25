@@ -553,6 +553,49 @@ func migrate_picture() -> void:
 func reset_field(id: String) -> void:
 	reset_fields([id])
 
+# ── Reach: where a picture value is kept, and moving it ──────────────────────
+## 0: this game or video · 1: all games on its console · 2: all games (or videos), on this TV.
+
+func reach_key(reach: int) -> String:
+	var prefix := kind + "." + screen_id() + "."
+	return prefix + ["content." + content, "platform." + system, "screen"][clampi(reach, 0, 2)]
+
+func reach_has(reach: int, field: String) -> bool:
+	if reach == 0 and content.is_empty() or reach == 1 and (system.is_empty() or kind != "game"): return false
+	var patch = data.pictures.get(reach_key(reach), {})
+	return patch is Dictionary and patch.has(field)
+
+## The closest reach holding `field` for what is playing, or -1 (a look, or nothing set).
+func field_reach(field: String) -> int:
+	commit()
+	for reach in [0, 1, 2]:
+		if reach_has(reach, field): return reach
+	return -1
+
+## Keeps the field's current value at `to` (1 or 2) and takes it off the reaches
+## below, so what is playing shows it from there.
+func promote_field(field: String, to: int) -> void:
+	commit()
+	var value = live_picture().get(field)
+	var patch = data.pictures.get(reach_key(to), {})
+	patch = patch.duplicate(true) if patch is Dictionary else {}
+	patch[field] = value
+	data.pictures[reach_key(to)] = patch
+	for below in range(0, to): clear_reach(below, field)
+	resolve_picture()
+
+## Removes the field from one reach; what is playing then shows the next one up.
+func clear_field_at(reach: int, field: String) -> void:
+	commit()
+	clear_reach(reach, field)
+	resolve_picture()
+
+func clear_reach(reach: int, field: String) -> void:
+	if not reach_has(reach, field): return
+	var patch: Dictionary = data.pictures[reach_key(reach)].duplicate(true)
+	patch.erase(field)
+	data.pictures[reach_key(reach)] = patch
+
 func reset_fields(ids: Array) -> void:
 	commit()
 	var stored = data.pictures.get(target_key(),{})

@@ -221,6 +221,7 @@ func page(title: String, rows: Array, subtitle := "", scope := {}, hide_flat := 
 			row["picture_field"] = field
 			row["reset_label"] = "Inherited" if host.display_settings.scope != 2 and not picture_scope_row().is_empty() else "Default"
 			row["detail_getter"] = func(): return picture_source(field)
+			row["reach_actions"] = func(): return picture_reach_actions(field)
 		if id=="picture.fitting":
 			row["reset"]=func(): host.display_settings.reset_fields(["picture.keep_aspect","picture.fit_mode"]); menu.refresh()
 	return {"title":title,"rows":rows,"subtitle":subtitle,"scope":scope}
@@ -234,7 +235,8 @@ func picture_origin(field: String) -> Array:
 	var labels: Array = scope.get("choices", [])
 	match prefs.field_source(field):
 		"Custom at this scope":
-			return ["SET HERE", str(labels[clampi(int(scope.index), 0, labels.size() - 1)]) if not labels.is_empty() else "This setting"]
+			if prefs.scope == 0 and not prefs.content.is_empty(): return ["SET HERE", "This video" if prefs.kind == "video" else "This game"]
+			return ["SET HERE", "All videos" if prefs.kind == "video" else "All games"]
 		"Using console default": return ["FROM CONSOLE", "All %s games" % console_short(prefs.system)]
 		"Using look":
 			var keys: Array = prefs.picture_keys()
@@ -256,27 +258,46 @@ func picture_scope_row() -> Dictionary:
 		"getter":func(): return maxi(0, scopes.find(prefs.scope)), "setter":func(value): prefs.set_scope(scopes[int(value)]); menu.refresh(),
 		"help":"Choose where changes are saved: this game, every game on its console, or all games. Each TV keeps separate pictures for games and videos."}
 
-## The scope strip for every Picture tab: which picture the tabs edit. With a game
-## loaded: this game, all games on its console, or the defaults; with a video:
-## this video or the video defaults; with nothing loaded, game or video defaults.
-## Changing scope only changes what is edited; it never removes anything.
+## Picture has no scope strip (docs/SETTINGS-SIMPLIFICATION-PLAN.md, phase 2): during
+## play its tabs edit this game or video, and a changed row's Y says where else it
+## applies; with nothing playing they edit all games or all videos (picture_kind_row).
 func picture_scope() -> Dictionary:
+	return {}
+
+## With nothing playing: which picture the tabs edit, all games' or all videos'
+## (each TV keeps both). Shown as the first row of each Picture tab.
+func picture_kind_row() -> Dictionary:
 	var prefs = host.display_settings
-	if not prefs.editing_look.is_empty(): return {}
-	if prefs.content.is_empty() and prefs.system.is_empty():
-		if host.emulator.loaded or host.video.loaded: return {}
-		return {"choices":["All games","All videos"],"index":1 if prefs.kind == "video" else 0,
-			"set":func(value):
-				prefs.leave_context(); prefs.kind="video" if int(value) == 1 else "game"; prefs.scope=2; prefs.content=""; prefs.system=""; prefs.refresh_screen(); menu.refresh()}
+	if not prefs.editing_look.is_empty() or not (prefs.content.is_empty() and prefs.system.is_empty()) or host.emulator.loaded or host.video.loaded: return {}
+	return {"id":"picture.kind","label":"Picture for","kind":"choice","choices":["All games","All videos"],"default":0,"visual":false,
+		"getter":func(): return 1 if prefs.kind == "video" else 0,
+		"setter":func(value):
+			prefs.leave_context(); prefs.kind="video" if int(value) == 1 else "game"; prefs.scope=2; prefs.content=""; prefs.system=""; prefs.refresh_screen(); menu.refresh(),
+		"help":"Games and videos keep separate pictures on each TV. During play, changes are for that game or video; Y on a changed setting says where else it applies."}
+
+## Where a picture value could also go, or where it could come back from (Y "Apply to…").
+func picture_reach_actions(field: String) -> Array:
+	var prefs = host.display_settings
+	if prefs.content.is_empty() or not prefs.editing_look.is_empty() or prefs.scope != 0: return []
 	var video: bool = prefs.kind == "video"
-	var scopes: Array = [0,1,2] if not video and not prefs.system.is_empty() else [0,2]
-	var labels: Array = []
-	for value in scopes:
-		match value:
-			0: labels.append("This video" if video else "This game")
-			1: labels.append("All %s games" % console_short(prefs.system))
-			2: labels.append("All videos" if video else "All games")
-	return {"choices":labels,"index":maxi(0, scopes.find(prefs.scope)),"set":func(value): prefs.set_scope(scopes[int(value)]); menu.refresh()}
+	var console: String = console_short(prefs.system) if not video and not prefs.system.is_empty() else ""
+	var everyone := "all videos" if video else "all games"
+	var reach: int = prefs.field_reach(field)
+	var choices: Array = []
+	if reach == 0:
+		if not console.is_empty():
+			choices.append(["Use for all %s games" % console, "Keeps this value for every %s game on this TV; this game follows it." % console,
+				func(): prefs.promote_field(field, 1); menu.refresh(); menu.notify("Now for all %s games" % console)])
+		choices.append(["Use for %s" % everyone, "Keeps this value for %s on this TV%s." % [everyone, "; consoles with their own setting keep it" if not video else ""],
+			func(): prefs.promote_field(field, 2); menu.refresh(); menu.notify("Now for %s" % everyone)])
+		choices.append(["Back to the %s setting" % (console if not console.is_empty() else everyone.trim_prefix("all ").trim_suffix("s")), "This %s stops having its own value." % ("video" if video else "game"),
+			func(): prefs.clear_field_at(0, field); menu.refresh()])
+	elif reach == 1 and not console.is_empty():
+		choices.append(["Use for all games", "Keeps this value for all games on this TV; %s games follow it. Consoles with their own setting keep it." % console,
+			func(): prefs.promote_field(field, 2); menu.refresh(); menu.notify("Now for all games")])
+		choices.append(["Clear the %s setting" % console, "All %s games go back to the setting for all games." % console,
+			func(): prefs.clear_field_at(1, field); menu.refresh()])
+	return choices
 
 func console_short(system: String) -> String:
 	var spec: Dictionary = host.emulator.Registry.SYSTEMS.get(system, {})
@@ -284,11 +305,11 @@ func console_short(system: String) -> String:
 
 ## The scope strip for Games → Console settings and Controls while a game is loaded.
 var game_scope := 0
+## Emulator options and controls have no scope strip either: during play they are
+## this game's, Y (or a row) takes a change to all the console's games, and each
+## console's own settings are on its page.
 func games_scope() -> Dictionary:
-	var em = host.emulator
-	if not em.loaded or not em.Registry.SYSTEMS.has(em.system_id): return {}
-	return {"choices":["This game","All %s games" % console_short(em.system_id)],"index":game_scope,
-		"set":func(value): game_scope=int(value); menu.refresh()}
+	return {}
 
 ## The top of Picture → Fit & TV: the editing scope and the TV model for it.
 ## Settings → Menu & access → Plugins: what is installed, a switch for each, and where more go.
@@ -394,6 +415,13 @@ func core_option_row(system: String, game: String, definition: Array) -> Diction
 	if per_game:
 		item["reset_label"] = "Console value"
 		item["detail_getter"] = func(): return "From console" if CoreOptions.choice_index(system, game, definition) == 0 else "Game override"
+		item["reach_actions"] = func():
+			var own := CoreOptions.read_value(system, game, key)
+			if own.is_empty(): return []
+			var console := console_short(system)
+			return [["Use for all %s games" % console, "Every %s game uses this, from next load; this game follows it." % console,
+					func(): CoreOptions.write_value(system, "", key, own); CoreOptions.write_value(system, game, key, ""); menu.refresh(); menu.notify("Now for all %s games" % console)],
+				["Back to the %s setting" % console, "This game stops having its own value.", func(): CoreOptions.write_value(system, game, key, ""); menu.refresh()]]
 	return item
 
 ## Consoles with settings ("core_options"), in library order.
@@ -434,16 +462,16 @@ func core_option_pages() -> Array:
 		rows[0]["section_detail"] = "Each console's TV, emulator options, BIOS and controls, for all its games."
 	rows.append(region_row())
 	var scope := games_scope()
-	if playing.is_empty() or game_scope != 0:
+	if playing.is_empty():
 		return [page("Consoles", rows, "", scope)]
 	var game_rows: Array = []
 	for definition in CoreOptions.definitions(playing): game_rows.append(core_option_row(playing, emulator.rom_hash, definition))
 	if not game_rows.is_empty():
 		game_rows[0]["section"] = GameTitle.of(emulator.rom_path) + " · " + emulator.Registry.SYSTEMS[playing].name
-		game_rows[0]["section_detail"] = "Changes apply next load. Y returns an option to the console setting."
+		game_rows[0]["section_detail"] = "This game's settings; they apply next load. Y: use one for all %s games, or go back to theirs." % console_short(playing)
 	else:
 		game_rows.append(unavailable(action("core.no_options", "No options for this console", func(): pass, "", true, ""), "This console's emulator has no settings to change."))
-	return [page("Consoles", game_rows, "", scope)]
+	return [page("Consoles", game_rows + rows, "", scope)]
 
 func property_row(key: String, caption: String, low: float, high: float, step: float, unit: String, help: String, visual := true) -> Dictionary:
 	return number("view."+key,caption.replace(" (m)","").replace(" (seconds)",""),host,key,low,high,step,float(host.SettingsDefaults.slider_default(caption,host)),unit,help,func():
@@ -795,6 +823,9 @@ func category_pages(category: int) -> Array:
 			composite[0]["section"] = "COMPOSITE"
 			signal_rows.append_array(composite)
 			var scope := picture_scope()
+			var kind_row := picture_kind_row()
+			if not kind_row.is_empty():
+				for pair in [[presets, "looks"], [crt, "tube"], [signal_rows, "signal"], [fitting, "fit"]]: pair[0].push_front(kind_row.merged({"id": "picture.kind." + pair[1]}, true))
 			return [page("Looks",presets,editing,scope),page("Tube",crt,editing,scope),page("Colour & signal",signal_rows,editing,scope),page("Fit & TV",fitting,editing,scope)]
 		3:
 			var groups := {"Lighting":[],"Materials":[],"Placement":[]}

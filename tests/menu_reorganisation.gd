@@ -65,14 +65,13 @@ func run() -> void:
 	button(m, JOY_BUTTON_B); await settle()
 	check(m.mode == "pause" and not m.drawer_open, "B leaves Settings")
 
-	# The scope strip with nothing loaded: game or video defaults.
+	# With nothing loaded, Picture's first row picks all games' or all videos' picture (no scope strip).
 	UI.page(app, 1, 1); await settle()
-	check(m.scope_strip.visible and m.current_scope().choices == ["All games", "All videos"], "Picture's strip edits game or video defaults when idle")
-	check(not m.subtitle.visible and m.subtitle_row.visible, "The strip takes the context line's place")
-	key(m, KEY_S); await settle()
-	check(app.display_settings.kind == "video" and m.current_scope().index == 1, "S moves the strip to video defaults")
-	key(m, KEY_S); await settle()
-	check(app.display_settings.kind == "game", "S wraps back to game defaults")
+	check(not m.scope_strip.visible and m.items.size() > 0 and m.items[0].id == "picture.kind.tube" and m.items[0].choices == ["All games", "All videos"], "Picture for: all games or all videos, as the tab's first row")
+	UI.set_value(app, "picture.kind.tube", 1); await settle()
+	check(app.display_settings.kind == "video", "Picture for switches to all videos")
+	UI.set_value(app, "picture.kind.tube", 0); await settle()
+	check(app.display_settings.kind == "game", "…and back to all games")
 	UI.page(app, 0, 2); await settle()
 	check(not m.scope_strip.visible and not m.subtitle_row.visible, "Unscoped tabs drop the context line and give the rows its room")
 
@@ -133,7 +132,7 @@ func run() -> void:
 	check(app.load_game(ProjectSettings.globalize_path("res://build/crt-xr-probe.sfc")), "Probe game loads for Settings")
 	await settle()
 	m.open_settings_for_game(); await settle()
-	check(m.mode == "settings" and m.category == 1 and m.current_scope().index == 0, "Settings from a game opens on Picture, editing this game")
+	check(m.mode == "settings" and m.category == 1 and app.display_settings.scope == 0, "Settings from a game opens on Picture, editing this game")
 	m.category = 10; m.open_settings_for_game(); await settle()
 	check(m.category == 10, "…unless you were last in Games")
 	app.emulator.stop(); await settle()
@@ -174,17 +173,16 @@ func run() -> void:
 	app.load_profile()
 	check(app.emulator.run_ahead == 0, "An older setup's input delay is ignored")
 
-	# With a game: the scope strip, and a test signal that asks and saves first.
+	# With a game: no scope strip (changes are this game's), and a test signal that asks and saves first.
 	app.close_settings()
 	check(app.load_game(ProjectSettings.globalize_path("res://build/crt-xr-probe.sfc")), "Probe game loads")
 	await settle()
 	UI.page(app, 1, 0); await settle()
-	var strip: Dictionary = m.current_scope()
-	check(strip.choices.size() == 3 and strip.choices[0] == "This game" and strip.choices[1] == "All SNES games" and strip.index == 0, "A game's Picture strip offers this game, its console and the defaults")
+	check(not m.scope_strip.visible and app.display_settings.scope == 0, "A game's Picture edits this game, with no scope strip")
 	button(m, JOY_BUTTON_BACK); await settle()
-	check(app.display_settings.scope == 1 and m.current_scope().index == 1, "View moves the scope to all SNES games")
+	check(app.display_settings.scope == 0, "View no longer moves a scope")
 	UI.page(app, 10, 0); await settle()
-	check(m.current_scope().choices == ["This game", "All SNES games"], "Games has the same strip")
+	check(not m.scope_strip.visible and m.items.any(func(row): return str(row.id).begins_with("core.snes.")) and m.items.any(func(row): return row.id == "core.console.snes"), "Games → Consoles shows this game's options, then every console's page")
 	var auto: String = app.emulator.auto_path()
 	if FileAccess.file_exists(auto): DirAccess.remove_absolute(auto)
 	UI.select(app, "system.signal"); m.activate(); await settle()
