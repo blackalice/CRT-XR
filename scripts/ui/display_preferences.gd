@@ -395,8 +395,8 @@ func inherit_picture() -> void:
 func context_label() -> String:
 	if not editing_look.is_empty(): return "Look · " + look_name(editing_look)
 	var screen: String="Wide" if host.world.widescreen else "Standard"
-	if scope==2 or content.is_empty() and system.is_empty(): return "%s TV · %s defaults" % [screen,kind]
-	if scope==1: return "%s · %s defaults" % [screen,system.to_upper()]
+	if scope==2 or content.is_empty() and system.is_empty(): return "%s TV · All %ss" % [screen,kind]
+	if scope==1: return "%s · All %s games" % [screen,system.to_upper()]
 	return "%s TV · %s" % [screen,"This video" if kind=="video" else "This game"]
 
 func field_source(field: String) -> String:

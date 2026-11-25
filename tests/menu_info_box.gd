@@ -41,9 +41,7 @@ func run():
 		check(menu.help_slot.size.y==32 and menu.help_frame.get_rect()==info and menu.body.get_rect()==body,"Home reserves one line without selection shifts: wide="+str(wide))
 	for category in range(11):
 		for page in app.menu.catalog.pages(category):collect(page.rows,2)
-	for system in app.menu.catalog.option_consoles():
-		app.menu.catalog.expanded_core_console=system
-		for page in app.menu.catalog.core_option_pages():collect(page.rows,2)
+	for page in app.menu.catalog.core_option_pages():collect(page.rows,2)
 	# Each plugin's own page (Settings → Menu & access → Plugins → a plugin).
 	for found in app.plugin_host.installed():
 		app.menu.plugin_settings.plugin_id = found.id

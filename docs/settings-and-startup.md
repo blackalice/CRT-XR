@@ -14,7 +14,7 @@ and restores the previous pause state. Failed saves keep the menu open with an e
 | Picture | Looks (built-in and your linked looks: see below); Tube; Colour & signal; Fit & TV (scope, TV model, fitting, reset) |
 | Room | Rooms (presets and My rooms); Lighting (including lamp position and room edge); Furniture & props (floor, wide TV finish, props, finish); TV moments |
 | Sound | Volumes (game, music, menu music, TV moments, room sound and tube whine); TV speakers; Music (repeat, music space, visualiser look); Menu sounds |
-| Games | Console settings (with console names & icons); Library (columns, box art, which games); Controls; Play (input delay, rewind & fast-forward, game info); Dreamcast VMU last, while a Dreamcast game is loaded |
+| Games | Consoles (every console, each opening its page; console names & icons); Library (columns, box art, which games); Controls; Play (input delay, rewind & fast-forward, game info); Dreamcast VMU last, while a Dreamcast game is loaded |
 | Videos | Picture (TV for videos, framing, lines, interlacing); VCR; Playback |
 | Menu & access | Accessibility (with Show advanced settings); Layout (with Menu shortcut); Screensaver (logo or switch the TV off); Vibration |
 | Scenes & help | Scenes; Help (with What's new); System (device status, diagnostics, credits, reset, updates) |
@@ -34,9 +34,9 @@ visualiser and Music settings, since playing music is not a setting. Back
 returns to the originating library or music folder.
 
 **Editing scope strip.** Picture and Games show what they edit in the context
-line: `EDITING  This game · All SNES games · Game defaults` for a game (This
-video · Video defaults for a video; Game defaults · Video defaults with nothing
-loaded), and `This game · All SNES games` on Games → Console settings and
+line: `EDITING  This game · All SNES games · All games` for a game (This
+video · All videos for a video; All games · All videos with nothing
+loaded), and `This game · All SNES games` on Games → Consoles and
 Controls. View (Select) or S moves along it, Shift+S back; the pills can be
 clicked. Changing scope only changes what is edited and never removes anything:
 a game keeps its own picture, options or layout until you clear it (Y per

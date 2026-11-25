@@ -32,10 +32,11 @@ ones in. Restart CRT XR after adding or deleting a folder.
   is installed and its folder, what it adds, its emulator core and licence, and
   any problems found.
 - An emulator plugin, for each console it adds: **TV for this console**, the
-  emulator's options (the same settings as Emulation → Console settings, which
-  in turn say which plugin a console comes from), **BIOS** (found or needed,
-  and where to put one) and **Controls** (while a game of that console plays;
-  otherwise it says to start one). A plugin with several consoles prefixes each
+  emulator's options, **BIOS** (found or needed, and where to put one) and
+  **Controls** (the layout every game of that console starts with, no game
+  needed; while one plays, that game's own too). This page is each console's one
+  home: Games → Consoles lists every console and opens it, and Picture → Fit & TV
+  links here for a console's TV. A plugin with several consoles prefixes each
   row with the console's short name.
 - A video source: **Open** it, and its own settings (`settings_page` in its
   manifest; YouTube opens at Tools and storage). The settings page opens even

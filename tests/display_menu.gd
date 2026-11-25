@@ -34,8 +34,14 @@ func run():
 	check(is_equal_approx(app.world.picture.values.gamma,1.75),"Scope changes restore the game's existing override")
 	UI.reset(app,"picture.gamma")
 	check(is_equal_approx(app.world.picture.values.gamma,2.1),"Controller reset inherits the platform value")
-	UI.set_scope(app,1,1);UI.set_value(app,"picture.cabinet",1)
-	check(not app.world.widescreen,"Platform TV changes can be previewed")
+	UI.set_scope(app,1,1)
+	# At the console's reach, its TV lives on the console's page: Picture links there.
+	var link: Array = app.menu.catalog.display_rows().filter(func(row): return row.id == "picture.cabinet")
+	check(not link.is_empty() and link[0].kind == "action" and str(link[0].label).ends_with("SNES games"), "At the console's reach, Picture links to the console's TV")
+	app.menu.catalog.console_tv_row("snes").setter.call(1)
+	for i in range(3): await process_frame
+	# Stored for every SNES game; this game's own TV choice (set above) still wins on screen.
+	check(app.display_settings.entry("platforms","snes").get("screen","") == "standard","The console's TV is saved from its page")
 	app.close_settings()
 	check(app.world.widescreen and app.display_settings.scope==0,"Closing settings restores this game's TV and scope")
 	UI.select(app,"view.distance");await shot(app,"placement")

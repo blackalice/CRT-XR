@@ -1,4 +1,5 @@
 extends SceneTree
+const Options = preload("res://scripts/emulation/core_options.gd")
 ## Plugin pages in the real menu: discover a fixture plugin installed in user
 ## storage (no rebuild), browse it with the controller's navigation, return to
 ## the same row, ask for text, and play, cancel and step through its queue.
@@ -125,16 +126,26 @@ func run() -> void:
 	var nes_rows: Array = page_rows.call("nes")
 	var nes_ids: Array = nes_rows.map(func(row): return row.id)
 	check("core.tv.nes" in nes_ids and "core.nes..nestopia_nospritelimit" in nes_ids and "plugin_page.controls:nes" in nes_ids, "The NES page has its TV, its emulator options and its controls: %s" % [nes_ids])
-	check(row_of.call(nes_rows, "plugin_page.controls:nes").get("disabled", false) and str(row_of.call(nes_rows, "plugin_page.controls:nes").get("disabled_reason", "")).contains("Start a NES game"), "Controls say to start a NES game first")
+	var nes_controls: Dictionary = row_of.call(nes_rows, "plugin_page.controls:nes")
+	check(not nes_controls.get("disabled", false), "Controls open without a NES game")
+	nes_controls.action.call()
+	var layout_rows: Array = menu.controls.rows()
+	check(menu.mode == "settings" and menu.category == 4 and menu.controls.edited_console() == "nes" and layout_rows.size() > 3 and str(layout_rows[0].get("section", "")) == "All NES games", "They edit the layout every NES game starts with: %s" % [layout_rows.map(func(row): return row.id)])
+	check(menu.catalog.pages(4)[0].scope.is_empty(), "No This game / console strip there: it is the console's")
+	menu.back()
+	check(menu.mode == "plugin_settings" and menu.plugin_settings.plugin_id == "nes", "B comes back to the console's page")
 	var option: Dictionary = row_of.call(nes_rows, "core.nes..nestopia_nospritelimit")
 	option.setter.call(2)
-	app.menu.catalog.expanded_core_console = "nes"
-	var console_rows: Array = app.menu.catalog.core_option_pages()[0].rows
-	var shared: Array = console_rows.filter(func(row): return row.id == "core.nes..nestopia_nospritelimit")
-	check(not shared.is_empty() and shared[0].getter.call() == 2, "An option changed on the plugin's page is the same setting in Emulation → Console settings")
+	check(Options.read_value("nes", "", "nestopia_nospritelimit") == "enabled", "An option changed on the console's page is the console's setting")
 	option.setter.call(0)
+	# Games → Consoles lists each console; its row opens this same page, at that console.
+	var console_rows: Array = app.menu.catalog.core_option_pages()[0].rows
 	var header: Array = console_rows.filter(func(row): return row.id == "core.console.nes")
-	check(not header.is_empty() and str(header[0].help).contains("From the NES plugin"), "Console settings say which plugin a console comes from")
+	check(not header.is_empty() and str(header[0].help).contains("all NES games"), "Games → Consoles lists the console")
+	header[0].action.call()
+	check(menu.mode == "plugin_settings" and menu.plugin_settings.plugin_id == "nes" and menu.memory.get(menu.state_key(), {}).get("id", "") == "core.tv.nes", "Its row opens the console's page at its settings")
+	menu.plugin_settings.open("sega", "core.tv.gamegear")
+	check(menu.memory.get(menu.state_key(), {}).get("id", "") == "core.tv.gamegear", "A console on a shared page (Game Gear on Sega's) opens at its own rows")
 	var about: String = menu.plugin_settings.about_text(hub.registry.plugins.nes)
 	check(about.contains("nestopia") and about.contains("Nestopia-LICENSE.txt") and about.contains("NES: .nes"), "About names its emulator, licence and what it plays")
 	# A plugin with several consoles: a section for each, and rows named by console.

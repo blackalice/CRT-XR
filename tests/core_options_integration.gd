@@ -18,18 +18,15 @@ func run() -> void:
  app.emulator.set_paused(true)
  var catalog = app.menu.catalog
  var pages: Array = catalog.pages(10)
- check(pages.map(func(p): return p.title) == ["Console settings", "Library", "Controls", "Play"], "Console settings lead the navigation")
+ check(pages.map(func(p): return p.title) == ["Consoles", "Library", "Controls", "Play"], "Consoles lead the navigation")
  check(catalog.game_scope == 0 and pages[0].scope.choices == ["This game", "All SNES games"], "A loaded game opens on its own settings, with the console a scope away")
  var game_page: Dictionary = pages[0]
  catalog.game_scope = 1
  pages = catalog.pages(10)
- var headers: Array = pages[0].rows.filter(func(r): return r.has("disclosure"))
- # Experimental consoles (behind their opt-ins) follow the standard ones.
- var listed: int = catalog.option_consoles().size()
- check(headers.size() == listed and headers[0].id == "core.console.snes" and headers[0].value == "Playing", "Playing console is marked and first")
- check(headers[0].expanded, "Playing console opens automatically")
+ var headers: Array = pages[0].rows.filter(func(r): return str(r.id).begins_with("core.console."))
+ check(headers.size() == app.emulator.Registry.SYSTEMS.size() and headers[0].id == "core.console.snes" and headers[0].value == "Playing", "Every console is listed, the playing one first and marked")
  headers[0].action.call()
- check(catalog.pages(10)[0].rows.filter(func(row): return row.has("accordion_group")).size() == listed, "Playing console can stay collapsed")
+ check(app.menu.mode == "plugin_settings" and app.menu.plugin_settings.plugin_id == "snes", "A console's row opens its page, the one home for its settings")
  catalog.game_scope = 0
  var row: Dictionary = game_page.rows[0]
  check(row.getter.call() == 1 and row.detail_getter.call() == "Game override", "Per-game override has a source label")
@@ -48,10 +45,8 @@ func run() -> void:
  check(catalog.game_scope == 0 and pages[0].scope.choices[1] == "All NES games", "A new game opens on its own settings again")
  catalog.game_scope = 1
  pages = catalog.pages(10)
- check(pages[0].rows[0].id == "core.console.nes" and pages[0].rows[0].expanded, "New console moves to the top and opens")
- catalog.toggle_core_console("snes")
- pages = catalog.pages(10)
- check(not pages[0].rows[0].expanded and catalog.expanded_core_console == "snes", "Other consoles remain accessible while playing")
+ check(pages[0].rows[0].id == "core.console.nes" and pages[0].rows[0].value == "Playing", "The new console moves to the top")
+ check(pages[0].rows.any(func(row): return row.id == "core.console.snes"), "Other consoles remain listed while playing")
  app.emulator.stop()
  pages = catalog.pages(10)
  check(pages[0].rows[0].id == "core.console.snes" and pages[0].scope.is_empty() and pages[1].rows[0].has("disabled_reason"), "Without a game, console defaults show with no scope, and Controls explains")

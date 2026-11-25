@@ -39,10 +39,10 @@ Most older TV-console games, including NES, SNES, Mega Drive and PlayStation, no
 PSP games normally use a widescreen picture. Handhelds such as Game Boy and Game Boy Advance have their own shapes; Fit preserves those too.
 PS2 and GameCube depend on the game. Many games are 4:3; some have a widescreen option. A wide TV alone does not enable that option.
 Choose by console selects the wide cabinet for PS2, GameCube and PSP, and the standard cabinet for others. It still uses Fit, so a 4:3 PS2 game gets side borders on the wide TV.
-## Console defaults and individual games
+## Consoles and individual games
 Setup chooses the starting TV for consoles. Console and individual-game overrides take priority.
 During play, the pause menu's TV & fit tile chooses the TV and Fit, Fill or Stretch for this game.
-For separate controls, open Picture → Fit & TV. Apply changes to chooses This game for an exception or Console defaults for every game on that console; TV for this game picks the cabinet and Fit picks how the picture fills it.
+For separate controls, open Picture → Fit & TV. Apply changes to chooses This game for an exception or All SNES games (any console) for every game on that console; TV for this game picks the cabinet and Fit picks how the picture fills it.
 Leave Game shape on Automatic normally. If a game's own widescreen mode produces a squeezed picture, choose 16:9 under Game shape. Stretch is a deliberate shape change, not a substitute for enabling widescreen in the game."""
 
 func fitting_help(id: String) -> Dictionary:
@@ -120,6 +120,9 @@ const ADVANCED := ["tracking.diagnostics","view.tv_scale","view.distance_speed",
 	"music.duck_amount","audio.room_amount","audio.speaker_character","audio.directional_strength","music.directional","music.side",
 	"controls.separate_preview","emulation.game_fps","access.haptic_strength"]
 
+## Tabs whose fine-tuning is open just now ("More settings"), for this session.
+var more_tabs := {}
+
 func advanced_hidden(id: String) -> bool:
 	return not bool(host.get("settings_advanced")) and id in ADVANCED
 
@@ -183,7 +186,13 @@ func page(title: String, rows: Array, subtitle := "", scope := {}, hide_flat := 
 				flat_note_reason(hidden))
 			kept.push_front(note)
 		rows = kept
-	if not bool(host.get("settings_advanced")):
+	var tab_key := title.to_lower().replace(" ", "_")
+	if not bool(host.get("settings_advanced")) and more_tabs.has(tab_key):
+		var count := rows.filter(func(row): return row is Dictionary and str(row.get("id","")) in ADVANCED).size()
+		if count > 0:
+			rows.append(action("advanced.fewer." + tab_key, "Fewer settings", func(): more_tabs.erase(tab_key); menu.refresh(),
+				"Hides this tab's %d fine-tuning %s again. Menu & access › Accessibility › Show advanced settings shows them everywhere." % [count, "setting" if count == 1 else "settings"], false, "Hide"))
+	elif not bool(host.get("settings_advanced")):
 		var shown: Array = []
 		var hidden_count := 0
 		var carried := ""
@@ -197,10 +206,9 @@ func page(title: String, rows: Array, subtitle := "", scope := {}, hide_flat := 
 				carried = ""
 			shown.append(row)
 		if hidden_count > 0:
-			# The note is also the way back: A shows every setting.
-			shown.append(action("advanced.note." + title.to_lower().replace(" ", "_"), "%d advanced %s hidden" % [hidden_count, "setting" if hidden_count == 1 else "settings"],
-				func(): host.settings_advanced = true; host.settings_dirty = true; menu.refresh(),
-				"Fine-tuning most people never need. Select to show every setting; turn them off again in Menu & access › Accessibility.", false, "Show ›"))
+			# Opens this tab's fine-tuning in place; the global switch is in Menu & access.
+			shown.append(action("advanced.note." + tab_key, "More settings", func(): more_tabs[tab_key] = true; menu.refresh(),
+				"%d fine-tuning %s most people never need, on this tab. Menu & access › Accessibility › Show advanced settings shows them everywhere." % [hidden_count, "setting" if hidden_count == 1 else "settings"], false, "%d ›" % hidden_count))
 		rows = shown
 	for row in rows:
 		if row is Dictionary and ROW_ICONS.has(row.get("id","")) and not row.has("row_icon"): row["row_icon"]=ROW_ICONS[row.id]
@@ -218,7 +226,7 @@ func page(title: String, rows: Array, subtitle := "", scope := {}, hide_flat := 
 	return {"title":title,"rows":rows,"subtitle":subtitle,"scope":scope}
 
 ## Where a picture value comes from, as [caption, source] for the Settings help
-## panel's footer: "FROM DEFAULTS" over "Game defaults", "SET HERE" over "This game",
+## panel's footer: "FROM DEFAULTS" over "All games", "SET HERE" over "This game",
 ## "FROM CONSOLE" over "All SNES games", or the look it comes from.
 func picture_origin(field: String) -> Array:
 	var prefs = host.display_settings
@@ -235,18 +243,18 @@ func picture_origin(field: String) -> Array:
 				var parent = prefs.data.pictures.get(key, {})
 				if str(key).begins_with("look.") and parent is Dictionary and parent.has(field): return ["FROM LOOK", prefs.look_name(str(key).trim_prefix("look."))]
 			return ["FROM LOOK", "Look"]
-		"Using TV default": return ["FROM DEFAULTS", "Video defaults" if prefs.kind == "video" else "Game defaults"]
-	return ["FROM DEFAULTS", "App default"]
+		"Using TV default": return ["FROM DEFAULTS", "All videos" if prefs.kind == "video" else "All games"]
+	return ["FROM DEFAULTS", "Built in"]
 
 func picture_scope_row() -> Dictionary:
 	var prefs = host.display_settings
 	if prefs.content.is_empty() and prefs.system.is_empty(): return {}
 	var scopes: Array = [0,1,2] if prefs.kind == "game" and not prefs.system.is_empty() else [0,2]
 	var labels: Array = []
-	for value in scopes: labels.append(["This video" if prefs.kind == "video" else "This game", "Console defaults", "TV defaults"][value])
+	for value in scopes: labels.append(["This video" if prefs.kind == "video" else "This game", "All %s games" % console_short(prefs.system), "All videos" if prefs.kind == "video" else "All games"][value])
 	return {"id":"picture.scope","label":"Apply picture changes to","kind":"choice","choices":labels,"default":0,
 		"getter":func(): return maxi(0, scopes.find(prefs.scope)), "setter":func(value): prefs.set_scope(scopes[int(value)]); menu.refresh(),
-		"help":"Choose where changes are saved. This game or video overrides its defaults; each TV keeps separate pictures for games and videos."}
+		"help":"Choose where changes are saved: this game, every game on its console, or all games. Each TV keeps separate pictures for games and videos."}
 
 ## The scope strip for every Picture tab: which picture the tabs edit. With a game
 ## loaded: this game, all games on its console, or the defaults; with a video:
@@ -257,7 +265,7 @@ func picture_scope() -> Dictionary:
 	if not prefs.editing_look.is_empty(): return {}
 	if prefs.content.is_empty() and prefs.system.is_empty():
 		if host.emulator.loaded or host.video.loaded: return {}
-		return {"choices":["Game defaults","Video defaults"],"index":1 if prefs.kind == "video" else 0,
+		return {"choices":["All games","All videos"],"index":1 if prefs.kind == "video" else 0,
 			"set":func(value):
 				prefs.leave_context(); prefs.kind="video" if int(value) == 1 else "game"; prefs.scope=2; prefs.content=""; prefs.system=""; prefs.refresh_screen(); menu.refresh()}
 	var video: bool = prefs.kind == "video"
@@ -267,7 +275,7 @@ func picture_scope() -> Dictionary:
 		match value:
 			0: labels.append("This video" if video else "This game")
 			1: labels.append("All %s games" % console_short(prefs.system))
-			2: labels.append("Video defaults" if video else "Game defaults")
+			2: labels.append("All videos" if video else "All games")
 	return {"choices":labels,"index":maxi(0, scopes.find(prefs.scope)),"set":func(value): prefs.set_scope(scopes[int(value)]); menu.refresh()}
 
 func console_short(system: String) -> String:
@@ -334,6 +342,13 @@ func display_rows() -> Array:
 		var key: String = prefs.system if console_scope else prefs.content
 		var subject: String = "console" if console_scope else ("video" if prefs.kind == "video" else "game")
 		var inherited: String = "Same as console" if prefs.kind == "game" and not console_scope else "Same as default"
+		if console_scope and host.emulator.Registry.SYSTEMS.has(prefs.system) and host.emulator.Registry.SYSTEMS[prefs.system].has("plugin_id"):
+			var system: String = prefs.system
+			var link := action("picture.cabinet", "TV for all %s games" % console_short(system), func(): menu.plugin_settings.open(str(host.emulator.Registry.SYSTEMS[system].plugin_id), "core.tv." + system),
+				"Each console's TV is on its page, with its emulator options and controls.", false, "On its page ›")
+			link["section"] = "TV"
+			rows.append(link)
+			return rows
 		rows.append({"id":"picture.cabinet","label":"TV for this " + subject,"kind":"choice","choices":[inherited] + prefs.TV_POLICY_CHOICES.slice(0,2),"default":0,"visual":true,"value_width":260,"section":"TV",
 			"getter":func(): return ["","standard","wide"].find(prefs.entry(group,key).get("screen","")),
 			"setter":func(value):
@@ -385,12 +400,17 @@ func core_option_row(system: String, game: String, definition: Array) -> Diction
 func option_consoles() -> Array:
 	var Registry = host.emulator.Registry
 	return Registry.SYSTEMS.keys().filter(func(system): return not Registry.SYSTEMS[system].get("core_options", []).is_empty() and not Registry.is_switched_off(system))
-var expanded_core_console := ""
 var core_game_context := ""
 
-func toggle_core_console(system: String) -> void:
-	expanded_core_console = "" if expanded_core_console == system else system
-	menu.refresh()
+## A console's row in Games → Consoles: it opens the console's own page, the one
+## home for its TV, emulator options, BIOS and controls.
+func console_row(system: String, playing: String) -> Dictionary:
+	var Registry = host.emulator.Registry
+	var spec: Dictionary = Registry.SYSTEMS[system]
+	var plugin_id := str(spec.get("plugin_id", ""))
+	var row := action("core.console." + system, str(spec.name), func(): menu.plugin_settings.open(plugin_id, "core.tv." + system),
+		"TV, emulator options, BIOS and controls for all %s games." % console_short(system), plugin_id.is_empty(), "Playing" if system == playing else "›")
+	return unavailable(row, "Not from a plugin, so it has no page.")
 
 func core_option_pages() -> Array:
 	var emulator = host.emulator
@@ -398,40 +418,24 @@ func core_option_pages() -> Array:
 	var context: String = playing + ":" + emulator.rom_hash if not playing.is_empty() else ""
 	if context != core_game_context:
 		core_game_context = context
-		expanded_core_console = playing
 		# A new game starts on its own settings.
 		game_scope = 0
 		menu.memory["settings:10:0"] = {"id":"core.console." + (playing if not playing.is_empty() else "snes"), "scroll":0}
-	var systems: Array = option_consoles()
-	if not playing.is_empty():
-		systems.erase(playing)
-		systems.push_front(playing)
+	# Every console, the playing one first, each opening its own page.
+	var systems: Array = emulator.Registry.SYSTEMS.keys().filter(func(system): return not emulator.Registry.is_switched_off(system))
+	var playing_console: String = emulator.system_id if emulator.loaded and systems.has(emulator.system_id) else ""
+	if not playing_console.is_empty():
+		systems.erase(playing_console)
+		systems.push_front(playing_console)
 	var rows: Array = []
-	for system in systems:
-		var is_open: bool = expanded_core_console == system
-		var header := action("core.console." + system, emulator.Registry.SYSTEMS[system].name,
-			toggle_core_console.bind(system), "Defaults for all %s games. Select to %s settings.%s" % [emulator.Registry.SYSTEMS[system].name, "hide" if is_open else "show",
-				(" From the %s plugin: its page in Menu & access → Plugins has these too." % emulator.Registry.SYSTEMS[system].plugin) if emulator.Registry.SYSTEMS[system].has("plugin") else ""], false, "Playing" if system == playing else "")
-		header["accordion_group"] = system
-		header["disclosure"] = "▾" if is_open else "▸"
-		header["expanded"] = is_open
-		header["compact"] = true
-		rows.append(header)
-		if is_open:
-			rows.append(console_tv_row(system).merged({"accordion_group":system,"accordion_child":true,"skin":"inset"}))
-			for definition in CoreOptions.definitions(system):
-				var child := core_option_row(system, "", definition)
-				child["accordion_group"] = system
-				child["accordion_child"] = true
-				child["skin"] = "inset"
-				rows.append(child)
+	for system in systems: rows.append(console_row(system, playing_console))
 	if not rows.is_empty():
-		rows[0]["section"] = "Console defaults"
-		rows[0]["section_detail"] = "Applies next time you load a game."
+		rows[0]["section"] = "Consoles"
+		rows[0]["section_detail"] = "Each console's TV, emulator options, BIOS and controls, for all its games."
 	rows.append(region_row())
 	var scope := games_scope()
 	if playing.is_empty() or game_scope != 0:
-		return [page("Console settings", rows, "", scope)]
+		return [page("Consoles", rows, "", scope)]
 	var game_rows: Array = []
 	for definition in CoreOptions.definitions(playing): game_rows.append(core_option_row(playing, emulator.rom_hash, definition))
 	if not game_rows.is_empty():
@@ -439,7 +443,7 @@ func core_option_pages() -> Array:
 		game_rows[0]["section_detail"] = "Changes apply next load. Y returns an option to the console setting."
 	else:
 		game_rows.append(unavailable(action("core.no_options", "No options for this console", func(): pass, "", true, ""), "This console's emulator has no settings to change."))
-	return [page("Console settings", game_rows, "", scope)]
+	return [page("Consoles", game_rows, "", scope)]
 
 func property_row(key: String, caption: String, low: float, high: float, step: float, unit: String, help: String, visual := true) -> Dictionary:
 	return number("view."+key,caption.replace(" (m)","").replace(" (seconds)",""),host,key,low,high,step,float(host.SettingsDefaults.slider_default(caption,host)),unit,help,func():
@@ -852,7 +856,8 @@ func category_pages(category: int) -> Array:
 				presets.append(mine)
 			return [page("Rooms",presets),page("Lighting",groups.Lighting),page("Furniture & props",furniture),page("TV moments",tv_effect_rows())]
 		4:
-			return [page("Controls",menu.controls.rows(),"",games_scope())]
+			# Opened from a console's page: that console's layout, so the playing game's scope does not apply.
+			return [page("Controls",menu.controls.rows(),"",games_scope() if menu.controls.edited_console().is_empty() else {})]
 		10:
 			var input_delay: Dictionary = {"id":"controls.preview","label":"Reduce input delay","kind":"choice","choices":["Off","1 frame","2 frames"],"default":1,"visual":false,"getter":func(): return h.emulator.run_ahead,"setter":func(value): h.emulator.run_ahead=value,"help":"Makes button presses show up sooner by running the game slightly ahead. 2 frames needs more processing power."}
 			if h.emulator.loaded and not h.emulator.preview_possible():

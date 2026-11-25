@@ -17,10 +17,12 @@ func hub() -> Node:
 func record() -> Dictionary:
 	return hub().registry.plugins.get(plugin_id, {}) if hub() != null else {}
 
-func open(id: String) -> void:
+## Opens a plugin's page; `focus` selects a row on it (a console's TV, for Sega's four consoles).
+func open(id: String, focus := "") -> void:
 	menu.remember(); menu.clear_input()
 	plugin_id = id
 	menu.mode = "plugin_settings"
+	if not focus.is_empty(): menu.memory[menu.state_key()] = {"id": focus, "scroll": 0}
 	menu.render()
 
 func heading() -> String:
@@ -74,7 +76,7 @@ func items() -> Array:
 	if "video_source" in found.capabilities: rows.append_array(video_rows(found, enabled))
 	var systems := consoles(found)
 	if not systems.is_empty() and not enabled:
-		rows.append(catalog.unavailable(catalog.action("plugin_page.off", "Console settings", func(): pass, "", true, ""),
+		rows.append(catalog.unavailable(catalog.action("plugin_page.off", "Its consoles' settings", func(): pass, "", true, ""),
 			"Switch the plugin on to change its settings. Your settings are kept while it is off."))
 		return rows
 	var several := systems.size() > 1
@@ -116,7 +118,7 @@ func console_rows(found: Dictionary, system: String, several: bool) -> Array:
 	var tv: Dictionary = catalog.console_tv_row(system)
 	tv["label"] = prefix + tv.label
 	tv["section"] = title.to_upper()
-	tv["section_detail"] = "Defaults for every %s game. Emulator options apply next time you load a game." % title
+	tv["section_detail"] = "For all %s games. Emulator options apply next time you load a game." % title
 	rows.append(tv)
 	for definition in CoreOptions.definitions(system):
 		var row: Dictionary = catalog.core_option_row(system, "", definition)
@@ -143,18 +145,18 @@ func bios_help(spec: Dictionary) -> String:
 	if names.size() <= 3: return "%s needs one of: %s." % [spec.name, ", ".join(PackedStringArray(names))]
 	return "%s needs a BIOS: any of %d known files. Select for which were found and where to put one." % [spec.name, names.size()]
 
-## Controls belong to a playing game; while one of this console plays, they open from here.
+## The console's layout, with or without one of its games playing (then this game's too).
 func controls_row(system: String, title: String, prefix: String) -> Dictionary:
-	var catalog = menu.catalog
 	var emulator = host.emulator
 	var playing: bool = emulator.loaded and emulator.system_id == system
-	var row: Dictionary = catalog.action("plugin_page.controls:" + system, prefix + "Controls", func(): open_controls(),
-		"The %s layout and its presets, or this game's own." % title, not playing, "›")
-	return catalog.unavailable(row, "Start a %s game to change its controls: each console has a layout, and a game can have its own." % title)
+	return menu.catalog.action("plugin_page.controls:" + system, prefix + "Controls", func(): open_controls(system),
+		("The %s layout and its presets, or this game's own." % title) if playing else ("The layout every %s game starts with, and its presets. A game can have its own while it plays." % title), false, "›")
 
-## Opens Settings → Controls; B comes back to this page.
-func open_controls() -> void:
+## Opens Settings → Controls for this console; B comes back to this page.
+func open_controls(system: String) -> void:
 	var back := {"mode": "plugin_settings", "category": menu.category, "subsection": menu.subsection}
+	var emulator = host.emulator
+	menu.controls.console_system = "" if emulator.loaded and emulator.system_id == system else system
 	menu.remember()
 	menu.jump_to_setting(CONTROLS_CATEGORY, 0, "controls.preset")
 	menu.settings_origin = back

@@ -149,6 +149,7 @@ static func merged_definitions() -> Dictionary:
 				if taken.is_empty() or taken == system: aliases[key] = system
 				else: plugin_diagnostics.append("%s: a “%s” folder already means %s; kept that." % [record.name, folder, merged.get(taken, {}).get("name", taken)])
 			spec["plugin"] = record.name
+			spec["plugin_id"] = record.id
 			var file := str(cores.get(spec.core, {}).get(PluginRegistry.platform_key(), ""))
 			if not file.is_empty(): spec["core_file"] = ProjectSettings.globalize_path(str(record.dir).path_join(file))
 			# Its system files sit in its own folder (core_data.gd looks there first).

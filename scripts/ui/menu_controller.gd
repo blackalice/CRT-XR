@@ -1475,8 +1475,8 @@ func _render(incremental: bool) -> void:
 	if settings_view():
 		for item in items:
 			item["settings_row"] = true
-			# The "N advanced settings hidden · Show ›" line reads as a quiet note, not a row.
-			if str(item.id).begins_with("advanced.note."): item["plain"] = true; item["min_height"] = 30
+			# "More settings" / "Fewer settings" read as a quiet note, not a row.
+			if str(item.id).begins_with("advanced.note.") or str(item.id).begins_with("advanced.fewer."): item["plain"] = true; item["min_height"] = 30
 	column.add_theme_constant_override("separation", 5 if mode == "pause" else 6)
 	pinned.add_theme_constant_override("separation", 4 if home_view() else 6)
 	help_slot.custom_minimum_size.y = 32 if mode == "pause" else 64

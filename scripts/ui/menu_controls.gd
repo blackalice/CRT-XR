@@ -11,25 +11,37 @@ var menu: Control
 var capturing := -1
 var capture_name := ""
 var captures := 0
+## A console whose layout is edited without one of its games playing, opened
+## from its page (Settings → Controls only; empty for the playing game's).
+var console_system := ""
+## The hidden Controls category the console page opens.
+const CONTROLS_CATEGORY := 4
+
+## The console page's console, while its controls are open from there.
+func edited_console() -> String:
+	if console_system.is_empty() or not (menu.mode == "settings" and menu.category == CONTROLS_CATEGORY): return ""
+	return console_system if host.emulator.Registry.SYSTEMS.has(console_system) else ""
 
 ## True while the Games scope strip says This game; false for all the console's games.
 func editing_game() -> bool:
-	return menu.catalog.game_scope == 0
+	return edited_console().is_empty() and menu.catalog.game_scope == 0
 
 ## The layout the page shows and edits: this game's (its own, or the console's
 ## it would start from) or the console's own.
 func edited_layout() -> Dictionary:
 	var emulator: Node = host.emulator
+	if not edited_console().is_empty(): return Layouts.resolve(edited_console(), emulator.Registry.SYSTEMS[edited_console()], "")
 	# A loaded game always has its layout; if not (yet), the one it would get.
 	if editing_game(): return emulator.controls if not emulator.controls.is_empty() else Layouts.resolve(emulator.system_id, emulator.Registry.SYSTEMS[emulator.system_id], emulator.rom_hash)
 	return Layouts.resolve(emulator.system_id, emulator.Registry.SYSTEMS[emulator.system_id], "")
 
 func rows() -> Array:
 	var emulator: Node = host.emulator
-	if not emulator.loaded:
+	var console_only := not edited_console().is_empty()
+	if not emulator.loaded and not console_only:
 		return [menu.catalog.unavailable(menu.catalog.action("controls.none","Game controls",func(): pass,"",true,""),
-			"Start a game first: each console has its own layout, and a game can have its own too.")]
-	var system: String = emulator.system_id
+			"Start a game, or open a console's page in Games → Consoles: each console has its own layout, and a game can have its own too.")]
+	var system: String = edited_console() if console_only else emulator.system_id
 	var spec: Dictionary = emulator.Registry.SYSTEMS[system]
 	var console: String = spec.get("short", spec.name)
 	var layout: Dictionary = edited_layout()
@@ -68,6 +80,9 @@ func rows() -> Array:
 		result.append(row)
 	result.append(menu.catalog.action("controls.reset","Reset to Standard",func(): apply(Layouts.standard(system, spec)),
 		"Puts back the console's usual layout for %s." % ("this game" if editing_game() else "all %s games" % console),current == "standard",""))
+	if console_only:
+		result[0]["section"] = "All %s games" % console
+		return result
 	# Removing this game's own layout is its own step, and asks first: changing
 	# the scope above never deletes anything.
 	result.append(menu.catalog.unavailable(menu.catalog.action("controls.remove_game","Remove this game's layout…",remove_game_layout,
@@ -88,10 +103,12 @@ func remove_game_layout() -> void:
 func apply(layout: Dictionary) -> void:
 	var emulator: Node = host.emulator
 	var to_game := editing_game()
-	if Layouts.save("game" if to_game else "console", emulator.rom_hash if to_game else emulator.system_id, layout) != OK:
+	var console: String = edited_console() if not edited_console().is_empty() else emulator.system_id
+	if Layouts.save("game" if to_game else "console", emulator.rom_hash if to_game else console, layout) != OK:
 		menu.show_error("Could not save the controller layout. Check free space.")
 		return
-	emulator.reload_controls()
+	# The playing game takes the change at once; another console's games, when they start.
+	if emulator.loaded and console == emulator.system_id: emulator.reload_controls()
 	menu.refresh()
 
 func set_stick(side: String, value: String) -> void:

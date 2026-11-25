@@ -108,9 +108,17 @@ func run():
 	var signal_rows: Array = m.catalog.pages(1)[2].rows
 	check(not signal_rows.any(func(row): return row.id == "picture.phase_noise"), "Basic settings hide Chroma phase noise")
 	var note = signal_rows.filter(func(row): return str(row.id).begins_with("advanced.note"))
-	check(note.size() == 1 and str(note[0].label).contains("advanced"), "A note says how many settings are hidden")
+	check(note.size() == 1 and str(note[0].label) == "More settings" and str(note[0].value).ends_with("›") and str(note[0].value).to_int() > 0, "A More settings row says how many are hidden: %s" % [note[0].value if note.size() == 1 else note])
 	note[0].action.call()
-	check(app.settings_advanced and m.catalog.pages(1)[2].rows.any(func(row): return row.id == "picture.phase_noise"), "Selecting the note shows every setting")
+	var opened: Array = m.catalog.pages(1)[2].rows
+	check(not app.settings_advanced and opened.any(func(row): return row.id == "picture.phase_noise"), "More settings opens this tab's fine-tuning in place")
+	check(not m.catalog.pages(1)[1].rows.any(func(row): return row.id == "picture.beam_softness"), "Other tabs stay basic")
+	var fewer: Array = opened.filter(func(row): return str(row.id).begins_with("advanced.fewer"))
+	check(fewer.size() == 1, "Fewer settings closes it again")
+	fewer[0].action.call()
+	check(not m.catalog.pages(1)[2].rows.any(func(row): return row.id == "picture.phase_noise"), "Fewer settings hides them")
+	app.settings_advanced = true
+	check(m.catalog.pages(1)[2].rows.any(func(row): return row.id == "picture.phase_noise"), "Show advanced settings still shows every setting")
 	check(m.catalog.pages(9)[0].rows.any(func(row): return row.id == "access.advanced"), "Show advanced settings is in Menu & access → Accessibility")
 	check(m.catalog.pages(6)[0].title == "Scenes" and m.CATEGORIES[6] == "Scenes & help", "Saved setups are now Scenes, in Scenes & help")
 	app.free(); await settle()

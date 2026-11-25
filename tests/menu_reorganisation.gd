@@ -67,7 +67,7 @@ func run() -> void:
 
 	# The scope strip with nothing loaded: game or video defaults.
 	UI.page(app, 1, 1); await settle()
-	check(m.scope_strip.visible and m.current_scope().choices == ["Game defaults", "Video defaults"], "Picture's strip edits game or video defaults when idle")
+	check(m.scope_strip.visible and m.current_scope().choices == ["All games", "All videos"], "Picture's strip edits game or video defaults when idle")
 	check(not m.subtitle.visible and m.subtitle_row.visible, "The strip takes the context line's place")
 	key(m, KEY_S); await settle()
 	check(app.display_settings.kind == "video" and m.current_scope().index == 1, "S moves the strip to video defaults")
