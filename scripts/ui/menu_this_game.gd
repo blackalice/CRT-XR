@@ -64,6 +64,9 @@ func picture_labels() -> Dictionary:
 
 ## What this game does differently: [{label, value, detail, go}], go being [category, tab, row id] or [].
 func differences() -> Array:
+	return differences_of(path, system, hash)
+
+func differences_of(path: String, system: String, hash: String) -> Array:
 	if hash.is_empty(): return []
 	var prefs = host.display_settings
 	var result: Array = []
@@ -151,6 +154,72 @@ func open_setting(go: Array) -> void:
 
 func confirm_reset() -> void:
 	menu.ask("Reset this game's settings?", "%s goes back to your %s and all-games picture, TV, look, emulator options and controls. Its saves and resume point are kept." % [heading(), console_name()], reset, "", "Reset")
+
+## What a console's games do differently from all games: its own picture values on
+## each TV, TV, look, emulator options and controls. go: [category, tab, id], or
+## ["page", plugin id, row id] for the console's page.
+func console_differences(console: String) -> Array:
+	var registry = Registry()
+	var spec: Dictionary = registry.SYSTEMS.get(console, {})
+	if spec.is_empty(): return []
+	var prefs = host.display_settings
+	var plugin_id := str(spec.get("plugin_id", ""))
+	var page := func(row: String) -> Array: return ["page", plugin_id, row] if not plugin_id.is_empty() else []
+	var result: Array = []
+	var labels := picture_labels()
+	for tv in TVS:
+		var patch = prefs.data.pictures.get("game.%s.platform.%s" % [tv, console], {})
+		if not patch is Dictionary: continue
+		var fields: Array = patch.keys()
+		fields.sort()
+		for field in fields:
+			var named: Array = labels.get(field, [str(field).get_slice(".", 1).capitalize(), ""])
+			result.append({"label": str(named[0]), "value": value_text(patch[field]), "detail": "Picture, on the %s TV" % tv, "go": setting_place(str(named[1])) if host.emulator.loaded and host.emulator.system_id == console else []})
+	var screen := str(prefs.entry("platforms", console).get("screen", ""))
+	if not screen.is_empty(): result.append({"label": "TV", "value": "Wide" if screen == "wide" else "Standard", "detail": "On its page", "go": page.call("core.tv." + console)})
+	var look: String = prefs.look_for_console(console)
+	if not look.is_empty(): result.append({"label": "Look", "value": prefs.look_name(look), "detail": "Picture → Looks", "go": []})
+	for definition in CoreOptions.definitions(console):
+		var value := CoreOptions.read_value(console, "", str(definition[0]))
+		if value.is_empty(): continue
+		var index: int = definition[3].find(value)
+		result.append({"label": str(definition[1]), "value": str(definition[2][index]) if index >= 0 else value, "detail": "Emulator option, on its page", "go": page.call("core.%s..%s" % [console, definition[0]])})
+	if Layouts.resolve(console, spec, "") != Layouts.standard(console, spec):
+		result.append({"label": "Controls", "value": "Its own layout", "detail": "On its page", "go": page.call("plugin_page.controls:" + console)})
+	return result
+
+## Opens where a difference is changed: a setting, or a row on the console's page.
+func open_place(go: Array) -> void:
+	if go.is_empty(): return
+	if str(go[0]) == "page": menu.plugin_settings.open(str(go[1]), str(go[2])); return
+	open_setting(go)
+
+func confirm_reset_console(console: String) -> void:
+	var spec: Dictionary = Registry().SYSTEMS.get(console, {})
+	var short := str(spec.get("short", spec.get("name", console)))
+	menu.ask("Reset all %s games?" % short, "%s games go back to the picture, TV, look, emulator options and controls you use for all games. Games with their own settings keep them." % short,
+		func(): reset_console(console), "", "Reset")
+
+## Clears what a console's games share; they then follow all games (each game keeps its own).
+func reset_console(console: String) -> void:
+	var prefs = host.display_settings
+	prefs.commit()
+	for tv in TVS: prefs.data.pictures.erase("game.%s.platform.%s" % [tv, console])
+	prefs.data.platforms.erase(console)
+	prefs.look_links().erase("platform." + console)
+	for definition in CoreOptions.definitions(console): CoreOptions.write_value(console, "", str(definition[0]), "")
+	Layouts.save("console", console, null)
+	if host.emulator.loaded and host.emulator.system_id == console:
+		prefs.applied.clear()
+		prefs.refresh_screen()
+		host.emulator.reload_controls()
+	host.settings_dirty = true
+	menu.notify("All %s games follow your setup again" % console_name_of(console))
+	menu.refresh()
+
+func console_name_of(console: String) -> String:
+	var spec: Dictionary = Registry().SYSTEMS.get(console, {})
+	return str(spec.get("short", spec.get("name", console)))
 
 ## Clears everything this game keeps for itself; it then follows its console and all games.
 func reset() -> void:

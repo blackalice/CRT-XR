@@ -345,6 +345,15 @@ func pause_items() -> Array:
 	result.append_array(action_slots(action_tiles(path)))
 	return result
 
+## Settings: during play it says how many changes this game has (and is amber when it has some).
+func settings_tile() -> Dictionary:
+	if not host.emulator.loaded:
+		return menu.tile(menu.catalog.action("settings","Settings",open_settings,"Adjust the view, picture, room, sound and controls."),"gear","","actions",4)
+	var emulator = host.emulator
+	var count: int = menu.this_game.differences_of(emulator.rom_path, emulator.system_id, emulator.rom_hash).size()
+	var help: String = ("This game: %d %s from your setup. Opens its settings." % [count, "change" if count == 1 else "changes"]) if count > 0 else "This game: same as your setup. Opens its settings."
+	return menu.tile(menu.catalog.action("settings","Settings",open_settings,help),"gear","primary" if count > 0 else "","actions",4)
+
 ## During play, Settings opens the This game page; otherwise all settings.
 func open_settings() -> void:
 	if host.emulator.loaded: menu.this_game.open_playing()
@@ -354,7 +363,7 @@ func open_settings() -> void:
 ## `favourite_path` when there is one: the Actions of a game's Pause menu and a video's.
 func action_tiles(favourite_path := "") -> Array:
 	var result: Array = [
-		menu.tile(menu.catalog.action("settings","Settings",open_settings,"This game: what it does differently, and its picture, emulator options and controls. All settings are a step away." if host.emulator.loaded else "Adjust the view, picture, room, sound and controls."),"gear","","actions",4),
+		settings_tile(),
 		menu.tile(menu.catalog.action("screenshot","Screenshot",host.take_screenshot,"Saves a clean single-eye image without menus or diagnostics."),"camera","","actions",4),
 		view_tile("recenter")]
 	if not favourite_path.is_empty(): result.append(favourite_tile(favourite_path))

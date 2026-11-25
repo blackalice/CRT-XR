@@ -802,18 +802,7 @@ func category_pages(category: int) -> Array:
 			var reset := picture_reset_row()
 			reset["section"] = "RESET"
 			fitting.append(reset)
-			var presets: Array = []
-			for pair in [["clean","Clean source","Crisp source pixels; scanlines and phosphor effects off."],["rgb","RGB CRT","Clean RGB colour with a defined CRT beam."],["auto","Auto composite","Composite character matched to the game’s frame rate."],["pal","PAL composite","Soft PAL colour blending and analogue texture."],["ntsc","NTSC composite","NTSC colour bleed and classic composite artefacts."]]:
-				var preset: String = pair[0]
-				presets.append(action("preset."+preset,pair[1],func(): menu.pictures.apply_preset(preset),pair[2],false,"✓ Active" if menu.pictures.applied_preset()==preset else "Apply"))
-			presets[0]["section"] = "BUILT-IN LOOKS"
-			if menu.pictures.has_custom_picture():
-				presets.append(unavailable(action("preset.custom","Restore my custom picture",menu.pictures.restore_custom_picture,"Brings back the picture you had tuned yourself before choosing a look.",menu.pictures.applied_preset().is_empty()),"Your custom picture is already in use."))
-			if menu.pictures.picture_undo!=null: presets.append(action("preset.undo","Undo picture look",menu.pictures.undo_picture_preset,"Restores the picture from before the last look."))
-			# Your own looks are linked: give one to games or consoles, edit it once.
-			var mine: Array = menu.looks.rows()
-			if not h.display_settings.editing_look.is_empty(): presets = mine + presets
-			else: presets.append_array(mine)
+			var presets: Array = look_rows()
 			var signal_rows: Array = [{"id":"picture.connection","label":"Signal","kind":"choice","choices":["RGB","Composite (NTSC)","Composite (PAL)","Composite (auto)"],"default":0,"visual":true,"getter":func(): return w.picture.mode,"setter":func(value): w.picture.mode=value; refresh.call(); menu.refresh(),"help":"RGB is clean. Composite adds colour bleed and artefacts. Auto picks NTSC or PAL from the game's frame rate."}]
 			var colour: Array = picture_fields(w.picture.COLOR_FIELDS.slice(0,6))
 			colour[0]["section"] = "COLOUR"
@@ -869,21 +858,7 @@ func category_pages(category: int) -> Array:
 			furniture.append_array(props)
 			groups.Materials[0]["section"] = "FINISH"
 			furniture.append_array(groups.Materials)
-			var presets: Array = []
-			var room_now: String = h.rooms.active()
-			var room_tips := {"dark":"Only the TV lights the room.","late":"Dim and warm, for late at night.","dim":"A dark room tuned for XR glasses.","warm":"A lamp-lit evening bedroom.","bright":"Even light, to see the TV and the props clearly."}
-			for pair in h.rooms.BUILT_IN:
-				var room_id: String = pair[0]
-				presets.append(action("room.look." + room_id, pair[1], func(): h.rooms.apply(room_id); h.rebuild_settings(), room_tips.get(room_id, ""), false, "✓ Active" if room_now == room_id else "Apply"))
-			presets[0]["section"] = "BUILT-IN ROOMS"
-			if FileAccess.file_exists(h.rooms.CUSTOM_PATH):
-				presets.append(unavailable(action("room.custom", "Restore my custom room", func(): h.rooms.apply(""); h.rebuild_settings(), "Brings back the room you had tuned yourself before choosing a preset.", room_now.is_empty()), "Your custom room is already in use."))
-			for i in range(h.rooms.COUNT):
-				var index: int = i
-				var state := "✓ Active" if h.rooms.active()=="mine.%d" % index else ("Saved" if h.rooms.saved(index) else "Empty")
-				var mine := action("room.mine.%d" % index,h.rooms.name(index),func(): menu.open_my_room(index),"Your own room: apply it, save the current room here, rename or delete.",false,state)
-				if i == 0: mine["section"] = "MY ROOMS"
-				presets.append(mine)
+			var presets: Array = room_rows()
 			return [page("Rooms",presets),page("Lighting",groups.Lighting),page("Furniture & props",furniture),page("TV moments",tv_effect_rows())]
 		4:
 			# Opened from a console's page: that console's layout, so the playing game's scope does not apply.
@@ -915,7 +890,7 @@ func category_pages(category: int) -> Array:
 		5:
 			return [saved_setups_page()]
 		6:
-			return [saved_setups_page(),page("Help",[
+			return [style_page(),page("Help",[
 				action("system.glasses","Using glasses",func(): menu.open_help("Using glasses",menu.play.glasses_guide()),"How to connect glasses, start in side-by-side 3D and recentre."),
 				action("system.controls","Controls",func(): menu.open_help("Controls",CONTROLS_GUIDE),"Controller and keyboard shortcuts."),
 				action("system.help","Troubleshooting",func(): menu.open_help("Troubleshooting",TROUBLESHOOTING_GUIDE),"Help with glasses, games, audio and saving."),
@@ -1019,6 +994,60 @@ func category_pages(category: int) -> Array:
 				toggle("access.sounds","Menu clicks",h,"menu_sounds",false,"Quiet feedback for focus and confirmation.",unchanged,false)]
 			return [page("Volumes",volume_rows()),page("TV speakers",audio_rows),page("Music",music_rows),page("Menu sounds",menu_rows)]
 	return []
+
+## Picture → Looks: the built-in looks, Restore my custom picture, Undo, and your own looks.
+func look_rows() -> Array:
+	var h = host
+	var presets: Array = []
+	for pair in [["clean","Clean source","Crisp source pixels; scanlines and phosphor effects off."],["rgb","RGB CRT","Clean RGB colour with a defined CRT beam."],["auto","Auto composite","Composite character matched to the game’s frame rate."],["pal","PAL composite","Soft PAL colour blending and analogue texture."],["ntsc","NTSC composite","NTSC colour bleed and classic composite artefacts."]]:
+		var preset: String = pair[0]
+		presets.append(action("preset."+preset,pair[1],func(): menu.pictures.apply_preset(preset),pair[2],false,"✓ Active" if menu.pictures.applied_preset()==preset else "Apply"))
+	presets[0]["section"] = "BUILT-IN LOOKS"
+	if menu.pictures.has_custom_picture():
+		presets.append(unavailable(action("preset.custom","Restore my custom picture",menu.pictures.restore_custom_picture,"Brings back the picture you had tuned yourself before choosing a look.",menu.pictures.applied_preset().is_empty()),"Your custom picture is already in use."))
+	if menu.pictures.picture_undo!=null: presets.append(action("preset.undo","Undo picture look",menu.pictures.undo_picture_preset,"Restores the picture from before the last look."))
+	# Your own looks are linked: give one to games or consoles, edit it once.
+	var mine: Array = menu.looks.rows()
+	if not h.display_settings.editing_look.is_empty(): presets = mine + presets
+	else: presets.append_array(mine)
+	return presets
+
+## Room → Rooms: the built-in rooms, Restore my custom room, and your own rooms.
+func room_rows() -> Array:
+	var h = host
+	var presets: Array = []
+	var room_now: String = h.rooms.active()
+	var room_tips := {"dark":"Only the TV lights the room.","late":"Dim and warm, for late at night.","dim":"A dark room tuned for XR glasses.","warm":"A lamp-lit evening bedroom.","bright":"Even light, to see the TV and the props clearly."}
+	for pair in h.rooms.BUILT_IN:
+		var room_id: String = pair[0]
+		presets.append(action("room.look." + room_id, pair[1], func(): h.rooms.apply(room_id); h.rebuild_settings(), room_tips.get(room_id, ""), false, "✓ Active" if room_now == room_id else "Apply"))
+	presets[0]["section"] = "BUILT-IN ROOMS"
+	if FileAccess.file_exists(h.rooms.CUSTOM_PATH):
+		presets.append(unavailable(action("room.custom", "Restore my custom room", func(): h.rooms.apply(""); h.rebuild_settings(), "Brings back the room you had tuned yourself before choosing a preset.", room_now.is_empty()), "Your custom room is already in use."))
+	for i in range(h.rooms.COUNT):
+		var index: int = i
+		var state := "✓ Active" if h.rooms.active()=="mine.%d" % index else ("Saved" if h.rooms.saved(index) else "Empty")
+		var mine := action("room.mine.%d" % index,h.rooms.name(index),func(): menu.open_my_room(index),"Your own room: apply it, save the current room here, rename or delete.",false,state)
+		if i == 0: mine["section"] = "MY ROOMS"
+		presets.append(mine)
+	return presets
+
+## Scenes & help → Style: pick a mood first, tweak second. Looks (the picture),
+## rooms (the room) and scenes (a look, a room and where the TV sits, together),
+## built-in and your own side by side. Copies of the Picture and Room rows,
+## with their own ids.
+func style_page() -> Dictionary:
+	var rows: Array = []
+	for part in [[look_rows(), "BUILT-IN LOOKS"], [room_rows(), "BUILT-IN ROOMS"], [saved_setups_page().rows, "SCENES"]]:
+		var first := true
+		for row in part[0]:
+			var copy: Dictionary = row.duplicate()
+			copy["id"] = "style." + str(row.get("id", ""))
+			if first and not copy.has("section"): copy["section"] = part[1]
+			if first and part[1] == "SCENES": copy["section_detail"] = "A look, a room and where the TV sits, together."
+			first = false
+			rows.append(copy)
+	return page("Style", rows)
 
 ## Scenes (saved setups): three slots holding the view, the room and the picture together.
 func saved_setups_page() -> Dictionary:

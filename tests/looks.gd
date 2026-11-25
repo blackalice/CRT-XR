@@ -120,7 +120,11 @@ func run():
 	app.settings_advanced = true
 	check(m.catalog.pages(1)[2].rows.any(func(row): return row.id == "picture.phase_noise"), "Show advanced settings still shows every setting")
 	check(m.catalog.pages(9)[0].rows.any(func(row): return row.id == "access.advanced"), "Show advanced settings is in Menu & access → Accessibility")
-	check(m.catalog.pages(6)[0].title == "Scenes" and m.CATEGORIES[6] == "Scenes & help", "Saved setups are now Scenes, in Scenes & help")
+	var style: Dictionary = m.catalog.pages(6)[0]
+	var style_ids: Array = style.rows.map(func(row): return str(row.id))
+	check(style.title == "Style" and m.CATEGORIES[6] == "Scenes & help", "Scenes & help opens on Style")
+	check(style_ids.has("style.preset.clean") and style_ids.any(func(id): return id.begins_with("style.room.look.")) and style_ids.has("style.slot.0"), "Style gathers looks, rooms and scenes: %s" % [style_ids.slice(0, 6)])
+	check(style.rows.map(func(row): return str(row.get("section", ""))).filter(func(name): return not name.is_empty()).has("SCENES"), "Each part keeps its heading")
 	app.free(); await settle()
 	print("LOOKS: %d failures" % failures)
 	quit(1 if failures else 0)

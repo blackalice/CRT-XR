@@ -52,7 +52,19 @@ back), **Reset this game…** (asks first; saves and the resume point are kept),
 and links to its Picture, Emulator options and Controls, **All SNES games** (the
 console's page) and **All settings**. A game's page in the library has **Its
 settings** for the same summary and reset without starting it. In the library,
-Y on a console's card opens the console's page.
+Y on a console's card opens the console's page. The pause menu's Settings tile
+is amber when the game has settings of its own, and its help says how many.
+
+**Changed settings (Start)** during play starts with **This game** and **All
+SNES games** groups (what each does differently, each line leading to where it
+is changed, each group with its own reset: Reset this game… and Reset all SNES
+games…, which leaves games with their own settings alone), then every other
+setting that differs from its default.
+
+**Style** (Scenes & help → Style) gathers the moods in one place: built-in and
+your own looks (the picture), rooms (the room) and scenes (a look, a room and
+where the TV sits, together). Picture → Looks and Room → Rooms still have their
+own.
 
 **Category rail and drawer.** Categories sit in a 68 px icon rail. L1/R1 (Q/E or
 Tab on a keyboard) open a labelled 330 px drawer over the page and step one

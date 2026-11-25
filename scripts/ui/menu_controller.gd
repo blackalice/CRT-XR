@@ -972,13 +972,17 @@ func open_changed() -> void:
 	render()
 
 func changed_items() -> Array:
-	var result: Array = []
+	var result: Array = reach_changes()
+	var playing_game: bool = not result.is_empty()
+	var game_options := "core.%s.%s." % [host.emulator.system_id, host.emulator.rom_hash]
 	for target in SETTINGS_ORDER:
 		var pages: Array = catalog.pages(target)
 		for index in range(pages.size()):
 			var tab: Dictionary = pages[index]
 			for row in tab.rows:
 				if not row is Dictionary or not str(row.get("kind", "")) in ["number", "choice", "toggle"] or row.get("disabled", false): continue
+				# During play, this game's picture and emulator options are in the This game group above.
+				if playing_game and (row.has("picture_field") or str(row.get("id", "")).begins_with(game_options)): continue
 				if not Row.differs(row): continue
 				var where := "%s › %s" % [CATEGORIES[target], tab.title]
 				var go_to := [target, index, str(row.id)]
@@ -988,6 +992,35 @@ func changed_items() -> Array:
 	if result.is_empty():
 		result.append(catalog.unavailable(catalog.action("changed.none", "Nothing changed yet", func(): pass, "", true, ""), "Every setting is at its default."))
 	return result
+
+## During play, the changed list starts with what this game and its console's games
+## do differently, each group with its own reset; everything else follows.
+func reach_changes() -> Array:
+	var emulator = host.emulator
+	if not emulator.loaded or emulator.rom_hash.is_empty(): return []
+	var rows: Array = []
+	var console: String = emulator.system_id
+	var short: String = this_game.console_name_of(console)
+	var groups := [["This game", this_game.differences_of(emulator.rom_path, console, emulator.rom_hash), "changed.game"],
+		["All %s games" % short, this_game.console_differences(console), "changed.console"]]
+	for group in groups:
+		var found: Array = group[1]
+		if found.is_empty(): continue
+		for index in range(found.size()):
+			var item: Dictionary = found[index]
+			var go: Array = item.go
+			var row: Dictionary = catalog.action("%s.%d" % [group[2], index], str(item.label), func(): this_game.open_place(go),
+				"%s.%s" % [item.detail, " {A} takes you there." if not go.is_empty() else ""], false, str(item.value))
+			result_entry(rows, row, str(group[0]).to_upper())
+		var reset: Dictionary
+		if group[2] == "changed.game": reset = catalog.action("changed.game.reset", "Reset this game…", func(): this_game.open_playing(); this_game.confirm_reset(), "Its own settings go back to your %s and all-games settings." % short, false, "")
+		else: reset = catalog.action("changed.console.reset", "Reset all %s games…" % short, func(): this_game.confirm_reset_console(console), "Their shared settings go back to your all-games settings; games with their own keep them.", false, "")
+		reset["emphasis"] = "danger"
+		result_entry(rows, reset, str(group[0]).to_upper())
+	return rows
+
+func result_entry(rows: Array, item: Dictionary, section: String) -> void:
+	rows.append(entry(item, section))
 
 func jump_to_setting(target: int, index: int, id: String) -> void:
 	end_drawer()
