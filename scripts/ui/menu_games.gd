@@ -606,6 +606,11 @@ func look_up_info() -> void:
 	info_source().look_up(info_path, str(GameTitle.parse(info_label + ".x").title) if not info_label.is_empty() else GameTitle.of(info_path), console_words(info_path))
 	if menu.mode == "game_info": menu.render()
 
+## A console's own page (TV, emulator options, BIOS, controls), from its library card (Y).
+func open_console_page(system: String) -> void:
+	var plugin_id := str(menu.library.Registry.SYSTEMS.get(system, {}).get("plugin_id", ""))
+	if not plugin_id.is_empty(): menu.plugin_settings.open(plugin_id, "core.tv." + system)
+
 func info_items() -> Array:
 	var c = menu.catalog
 	var path := info_path
@@ -618,6 +623,9 @@ func info_items() -> Array:
 		if not host.play_history.toggle(path): menu.show_error("Favourite could not be saved. Check user-folder permissions."); return
 		menu.render(), "", false, ""), "heart", "", "info", 3))
 	var has_text: bool = not str(local_info().get("description", "")).is_empty() or not info_online.is_empty()
+	# Its own settings, from here without starting it.
+	result.append(menu.tile(c.action("game_info.settings", "Its settings", func(): menu.this_game.open_file(path),
+		"What this game does differently from your setup, and Reset this game.", not FileAccess.file_exists(path), ""), "gear", "", "info", 3))
 	if not has_text:
 		result.append(menu.tile(c.action("game_info.lookup", "Describe it", look_up_info,
 			"Finds this game's Wikipedia article and keeps a short summary here. Only the game's name is sent. Turn on automatic look-ups in Games › Library.", info_source().busy == path, ""), "search", "", "info", 3))

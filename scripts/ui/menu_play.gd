@@ -345,11 +345,16 @@ func pause_items() -> Array:
 	result.append_array(action_slots(action_tiles(path)))
 	return result
 
+## During play, Settings opens the This game page; otherwise all settings.
+func open_settings() -> void:
+	if host.emulator.loaded: menu.this_game.open_playing()
+	else: menu.open_settings_for_game()
+
 ## Settings, Screenshot and Recentre view (XR view in flat view), and Favourite for the game
 ## `favourite_path` when there is one: the Actions of a game's Pause menu and a video's.
 func action_tiles(favourite_path := "") -> Array:
 	var result: Array = [
-		menu.tile(menu.catalog.action("settings","Settings",menu.open_settings_for_game,"Opens on this game's picture. The view, room, sound and controls are a category away." if host.emulator.loaded else "Adjust the view, picture, room, sound and controls."),"gear","","actions",4),
+		menu.tile(menu.catalog.action("settings","Settings",open_settings,"This game: what it does differently, and its picture, emulator options and controls. All settings are a step away." if host.emulator.loaded else "Adjust the view, picture, room, sound and controls."),"gear","","actions",4),
 		menu.tile(menu.catalog.action("screenshot","Screenshot",host.take_screenshot,"Saves a clean single-eye image without menus or diagnostics."),"camera","","actions",4),
 		view_tile("recenter")]
 	if not favourite_path.is_empty(): result.append(favourite_tile(favourite_path))

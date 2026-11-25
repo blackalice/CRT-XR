@@ -446,9 +446,8 @@ func core_option_pages() -> Array:
 	var context: String = playing + ":" + emulator.rom_hash if not playing.is_empty() else ""
 	if context != core_game_context:
 		core_game_context = context
-		# A new game starts on its own settings.
+		# A new game starts on its own settings, which lead the tab.
 		game_scope = 0
-		menu.memory["settings:10:0"] = {"id":"core.console." + (playing if not playing.is_empty() else "snes"), "scroll":0}
 	# Every console, the playing one first, each opening its own page.
 	var systems: Array = emulator.Registry.SYSTEMS.keys().filter(func(system): return not emulator.Registry.is_switched_off(system))
 	var playing_console: String = emulator.system_id if emulator.loaded and systems.has(emulator.system_id) else ""

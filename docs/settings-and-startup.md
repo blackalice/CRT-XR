@@ -45,6 +45,15 @@ playing, Picture edits all games, and its first row, *Picture for*, switches
 to all videos (each TV keeps both). Rows still say where their value comes
 from (Set here, From console, From look, From defaults).
 
+**This game.** During play, the pause menu's Settings opens This game: what the
+game does differently from your setup (its own picture values on each TV, its
+TV, look, emulator options and controls), each line opening its setting (B comes
+back), **Reset this game…** (asks first; saves and the resume point are kept),
+and links to its Picture, Emulator options and Controls, **All SNES games** (the
+console's page) and **All settings**. A game's page in the library has **Its
+settings** for the same summary and reset without starting it. In the library,
+Y on a console's card opens the console's page.
+
 **Category rail and drawer.** Categories sit in a 68 px icon rail. L1/R1 (Q/E or
 Tab on a keyboard) open a labelled 330 px drawer over the page and step one
 category; each further press steps again and restarts a 1.2 second timer, after
