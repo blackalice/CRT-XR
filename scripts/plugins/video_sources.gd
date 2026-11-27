@@ -26,12 +26,6 @@ var titles: Dictionary = {}
 ## What a video source sees of CRT XR, on top of the common plugin API.
 class VideoApi extends PluginApi:
 	var videos: Node
-	## The page's data changed: rebuilds it. Use sparingly; it redraws every row.
-	func redraw() -> void: owner.changed.emit()
-	## A progress line for `page` (all pages when empty), written in place. "" clears it.
-	func status(text: String, page := "") -> void: videos.status_changed.emit(text, page)
-	## The loading item's progress() changed: updated in place, nothing is rebuilt.
-	func progress_changed() -> void: videos.progress_changed.emit()
 	func playback_problem() -> String: return videos.playback_problem()
 
 func make_api() -> RefCounted:

@@ -5,10 +5,11 @@ extends RefCounted
 ## user://plugins, in that order: a later location replaces an earlier one with
 ## the same id, so a plugin can be added, updated or removed without a new build.
 const API_VERSION := 1
-const KNOWN_CAPABILITIES := ["video_source", "emulator"]
+const KNOWN_CAPABILITIES := ["video_source", "emulator", "rom_source"]
 ## Capabilities whose plugins run GDScript and so need an entry script. An
 ## "emulator" plugin is data only: consoles described for core_registry.gd.
-const CODE_CAPABILITIES := ["video_source"]
+## A "rom_source" brings games into the ROM folder (rom_sources.gd).
+const CODE_CAPABILITIES := ["video_source", "rom_source"]
 ## Keys an emulator plugin's console may use: the ones core_registry.gd's
 ## DEFINITIONS already understand, plus the folder names that mean it.
 const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "controller", "analog", "triggers",

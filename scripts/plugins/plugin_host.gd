@@ -2,13 +2,15 @@ extends Node
 ## Owns the plugin registry and what every plugin shares: switching plugins on
 ## and off, HTTP, a place to keep data, and creating a plugin's running object.
 ## What a capability does lives in its own service: `videos` (video_sources.gd)
-## plays video sources' items; emulator plugins are read by core_registry.gd.
+## plays video sources' items; `roms` (rom_sources.gd) runs ROM sources in the
+## background; emulator plugins are read by core_registry.gd.
 ## Data changed, or a plugin was switched on or off: pages should rebuild.
 signal changed
 const Registry = preload("res://scripts/plugins/plugin_registry.gd")
 const PluginHttp = preload("res://scripts/plugins/plugin_http.gd")
 const PluginApi = preload("res://scripts/plugins/plugin_api.gd")
 const VideoSources = preload("res://scripts/plugins/video_sources.gd")
+const RomSources = preload("res://scripts/plugins/rom_sources.gd")
 const DATA_ROOT := "user://plugin_data"
 const STATE_PATH := Registry.STATE_PATH
 ## The main scene.
@@ -16,6 +18,7 @@ var host: Node
 var registry: RefCounted
 var http: Node
 var videos: Node
+var roms: Node
 var instances: Dictionary = {}
 ## Plugin ids the player has switched off. A plugin stays installed; it just is not offered.
 var disabled: Dictionary = {}
@@ -26,6 +29,10 @@ func _init(search_roots: Array = []) -> void:
 	videos.name = "VideoSources"
 	videos.hub = self
 	add_child(videos)
+	roms = RomSources.new()
+	roms.name = "RomSources"
+	roms.hub = self
+	add_child(roms)
 
 func is_enabled(id: String) -> bool:
 	return not disabled.has(id)
@@ -35,11 +42,13 @@ func set_enabled(id: String, enabled: bool) -> void:
 	else:
 		disabled[id] = true
 		videos.plugin_disabled(id)
+		roms.plugin_disabled(id)
 	DirAccess.make_dir_recursive_absolute(DATA_ROOT)
 	var file := FileAccess.open(STATE_PATH, FileAccess.WRITE)
 	if file != null:
 		file.store_string(JSON.stringify({"disabled": disabled.keys()}))
 		file.close()
+	if enabled: roms.plugin_enabled(id)
 	# Consoles come and go at once (the game playing runs on; see core_registry.gd).
 	if "emulator" in registry.plugins.get(id, {}).get("capabilities", []) and host != null and host.has_method("emulator_plugins_changed"):
 		host.emulator_plugins_changed()
@@ -67,6 +76,8 @@ func _ready() -> void:
 	http.name = "PluginHttp"
 	add_child(http)
 	registry.scan()
+	# ROM sources work in the background (an install queue), so they start now, not when opened.
+	roms.start_all.call_deferred()
 
 func _exit_tree() -> void:
 	for object in instances.values(): object.shutdown()
@@ -76,7 +87,8 @@ func _exit_tree() -> void:
 func plugin(id: String) -> RefCounted:
 	if instances.has(id): return instances[id]
 	if not registry.plugins.has(id): return null
-	var api: RefCounted = videos.make_api() if VideoSources.CAPABILITY in registry.plugins[id].capabilities else PluginApi.new()
+	var capabilities: Array = registry.plugins[id].capabilities
+	var api: RefCounted = videos.make_api() if VideoSources.CAPABILITY in capabilities else roms.make_api() if RomSources.CAPABILITY in capabilities else PluginApi.new()
 	api.owner = self
 	api.plugin_id = id
 	var object: RefCounted = registry.instance(id, api)

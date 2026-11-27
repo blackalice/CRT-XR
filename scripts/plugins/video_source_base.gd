@@ -5,6 +5,7 @@ extends "res://scripts/plugins/plugin_base.gd"
 ## A row is {id, label, detail, thumbnail_url, icon, go} where `go` is one of
 ##   {"page": id, "args": {}}         open another page
 ##   {"text": {"prompt", "page", "arg", "initial"}}  ask for text, open `page` with args[arg]
+##                                    (or "call" in place of "page": run(call, args) and stay)
 ##   {"play": {...}}                  a playable item; host calls resolve(item)
 ##   {"call": name, "args": {}}       run a plugin method, then redraw
 ##   {"info": true}                   a label with no action

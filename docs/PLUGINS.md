@@ -140,8 +140,54 @@ Videos → **YouTube**.
   through the FFmpeg decoder (this machine has FFmpeg 9, which the decoder
   does not load). The file is H.264/AAC, which the decoder handles.
 
+## Writing a ROM source
+
+A `rom_source` plugin brings games into the player's ROM folder. Extend
+`res://scripts/plugins/rom_source_base.gd`. Unlike a video source it starts with
+CRT XR (`start()`/`stop()`, also when switched on or off), and its pages use the
+same format, opened from Games → Library locations. Its `api` (`rom_sources.gd`)
+adds `rom_root()`, `folder_for(names)` (a console's existing folder, else a new
+one named by the first folder name CRT XR knows), `library_changed()`,
+`notify(text)`, `timer(seconds)`, `busy()` and `page_open()`. `api.http()` also has
+`send(method, url, headers, body)` and `download(url, dest, headers)`, which
+streams to `dest.part` and renames it when complete.
+
+While a game or video is loaded nothing may cost it frames: the plugin gets
+`busy_changed(true)` and should hold downloads, and `library_changed()` and
+`notify()` wait until play ends.
+
+## RomM plugin
+
+Games → Library locations → **RomM** (RomM 5.4 or later).
+
+1. **RomM address**: the address of RomM's web page, such as `http://192.168.1.10:8080`.
+2. **Pair with RomM** shows a code. Open the address shown (`/pair/device`) in a
+   browser, enter the code and approve. No password is typed on the TV; CRT XR keeps
+   only the device key RomM issues, in `user://plugin_data/romm`.
+3. In RomM, open a game's menu → **Install on device** → *CRT XR on …*. Within 30
+   seconds it downloads into that console's folder in your ROM library (an existing
+   folder for the console if there is one, else RomM's name such as `gba`), the
+   library refreshes and the TV says so. Games of several files (discs) arrive as one
+   zip, which the library plays. RomM is told done, already here, or failed and why;
+   a game cancelled in RomM stops downloading.
+
+### How it works, and its limits
+
+- Uses RomM's device API: pairing (`/api/auth/device/*`), `remote_install` on the
+  device, and a claim of its install queue every 30 s, which also keeps the device
+  listed as online in RomM (RomM drops it 90 s after the last claim).
+- While a game or video is loaded only the claim runs. Downloads wait; one under way
+  stops and starts again from the beginning once play ends (downloads cannot
+  resume). Queued games keep in RomM for its `DEVICE_INSTALL_REQUEST_TTL_DAYS`
+  (2 days by default).
+- Consoles CRT XR does not play, a missing ROM folder, too little free space, or a
+  different file with the same name are reported to RomM as failed with the reason.
+- Unpairing removes the device in RomM. A key RomM refuses unpairs it, keeping the address.
+- Measured against RomM 5.4.1: pairing, a Game Boy cartridge and a zipped GBA game
+  sent with Install on device. Not exercised yet: the Steam Deck, and large disc images.
+
 ## Tests
 
-`scripts/test-beta.py plugin_registry youtube_plugin plugin_menu emulator_plugins` — offline.
+`scripts/test-beta.py plugin_registry youtube_plugin plugin_menu emulator_plugins romm_plugin` — offline.
 `plugin_menu` skips its playback part without FFmpeg 7.1/8 and the clips from
 `tests/make_video_fixtures.py`.

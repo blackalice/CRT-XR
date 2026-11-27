@@ -271,6 +271,11 @@ func submit_text() -> void:
 	var args: Dictionary = (text_prompt.get("args", {}) as Dictionary).duplicate()
 	args[str(text_prompt.get("arg", "text"))] = text
 	menu.clear_input()
+	# {"call": name} instead of {"page": id}: the text is a setting (an address), so stay on this page.
+	if text_prompt.has("call"):
+		menu.mode = "plugin"
+		call_plugin(str(text_prompt.call), args)
+		return
 	push(str(text_prompt.page), args)
 
 func finished_loading(ok: bool, message: String) -> void:

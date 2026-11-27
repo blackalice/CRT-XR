@@ -30,6 +30,88 @@ func fetch(url: String, timeout := 20.0) -> Dictionary:
 	active -= 1
 	return result
 
+## Any method with headers and a body: {ok, code, body, text, json, headers}.
+## `json` is the parsed body or null. ok is false for transport errors and codes
+## of 400 and up; the body is still returned so a plugin can read the server's reason.
+func send(method: int, url: String, headers: PackedStringArray = PackedStringArray(), body := "", timeout := 20.0) -> Dictionary:
+	while active >= MAX_ACTIVE: await get_tree().process_frame
+	active += 1
+	var request := HTTPRequest.new()
+	request.timeout = timeout
+	request.use_threads = true
+	request.max_redirects = 5
+	add_child(request)
+	var all := PackedStringArray(["User-Agent: CRT-XR"])
+	all.append_array(headers)
+	var error := request.request(url, all, method, body)
+	var result := {"ok": false, "code": 0, "body": PackedByteArray(), "text": "", "json": null, "headers": PackedStringArray()}
+	if error == OK:
+		var done: Array = await request.request_completed
+		var bytes: PackedByteArray = done[3]
+		var text := bytes.get_string_from_utf8()
+		result = {"ok": done[0] == HTTPRequest.RESULT_SUCCESS and int(done[1]) > 0 and int(done[1]) < 400, "code": int(done[1]), "body": bytes, "text": text,
+			"json": JSON.parse_string(text) if not text.is_empty() else null, "headers": done[2]}
+	request.queue_free()
+	active -= 1
+	return result
+
+## Downloads currently running, by destination: {request, cancelled}.
+var downloads: Dictionary = {}
+
+## Streams `url` to disk (never held in memory, so multi-gigabyte discs are fine):
+## writes `dest`.part and renames it to `dest` when the whole body arrived.
+## {ok, code, path, message}. Downloads run outside the MAX_ACTIVE pool so a
+## long one never blocks pages. cancel_download(dest) ends one early.
+func download(url: String, dest: String, headers: PackedStringArray = PackedStringArray()) -> Dictionary:
+	var part := dest + ".part"
+	DirAccess.make_dir_recursive_absolute(dest.get_base_dir())
+	if FileAccess.file_exists(part): DirAccess.remove_absolute(part)
+	var request := HTTPRequest.new()
+	request.use_threads = true
+	request.max_redirects = 5
+	request.download_file = part
+	request.download_chunk_size = 1 << 20
+	add_child(request)
+	var entry := {"request": request, "cancelled": false}
+	downloads[dest] = entry
+	var all := PackedStringArray(["User-Agent: CRT-XR"])
+	all.append_array(headers)
+	var result := {"ok": false, "code": 0, "path": dest, "message": ""}
+	var error := request.request(url, all)
+	if error != OK: result.message = "Could not start the download (error %d)" % error
+	else:
+		var done: Array = await request.request_completed
+		result.code = int(done[1])
+		if entry.cancelled: result.message = "Cancelled"
+		elif done[0] != HTTPRequest.RESULT_SUCCESS: result.message = "The download failed (network error %d)" % int(done[0])
+		elif result.code >= 400 or result.code == 0: result.message = "The server answered %d" % result.code
+		else: result.ok = true
+	downloads.erase(dest)
+	request.queue_free()
+	if result.ok:
+		if FileAccess.file_exists(dest): DirAccess.remove_absolute(dest)
+		if DirAccess.rename_absolute(part, dest) != OK:
+			result.ok = false
+			result.message = "Could not save %s" % dest.get_file()
+	if not result.ok and FileAccess.file_exists(part): DirAccess.remove_absolute(part)
+	return result
+
+## [received, total] bytes of a running download; total is -1 while unknown.
+func download_progress(dest: String) -> Array:
+	var entry: Dictionary = downloads.get(dest, {})
+	if entry.is_empty(): return [0, -1]
+	var request: HTTPRequest = entry.request
+	return [request.get_downloaded_bytes(), request.get_body_size()]
+
+func cancel_download(dest: String) -> void:
+	var entry: Dictionary = downloads.get(dest, {})
+	if entry.is_empty(): return
+	entry.cancelled = true
+	var request: HTTPRequest = entry.request
+	request.cancel_request()
+	# cancel_request() emits nothing: finish the waiting coroutine ourselves.
+	request.request_completed.emit(HTTPRequest.RESULT_REQUEST_FAILED, 0, PackedStringArray(), PackedByteArray())
+
 ## Pictures are fetched in the order they were asked for (a list asks top to bottom, so
 ## the newest comes first), with their own pool so text fetches never hold them up.
 const MAX_IMAGES := 6

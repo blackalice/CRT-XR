@@ -1,6 +1,7 @@
 extends RefCounted
 ## What every plugin sees of CRT XR. Video sources get video_sources.gd's
-## VideoApi, which adds page updates and playback checks.
+## VideoApi (playback checks); ROM sources get rom_sources.gd's RomApi (the ROM
+## folder and the library).
 var owner: Node
 var plugin_id := ""
 
@@ -13,3 +14,10 @@ func data_dir() -> String:
 
 func load_script(relative: String) -> GDScript:
 	return owner.Registry.load_script(str(owner.registry.plugins[plugin_id].dir).path_join(relative))
+
+## The page's data changed: rebuilds it. Use sparingly; it redraws every row.
+func redraw() -> void: owner.changed.emit()
+## A progress line for `page` (all pages when empty), written in place. "" clears it.
+func status(text: String, page := "") -> void: owner.videos.status_changed.emit(text, page)
+## The loading item's progress() changed: updated in place, nothing is rebuilt.
+func progress_changed() -> void: owner.videos.progress_changed.emit()

@@ -74,6 +74,7 @@ func items() -> Array:
 	rows.append(catalog.action("plugin_page.about", "About this plugin", func(): menu.open_help(name, about_text(found)),
 		"Version, where it is installed, what it adds%s, and any problems found." % (", its emulator and licence" if "emulator" in found.capabilities else "")))
 	if "video_source" in found.capabilities: rows.append_array(video_rows(found, enabled))
+	if "rom_source" in found.capabilities: rows.append_array(rom_rows(found, enabled))
 	var systems := consoles(found)
 	if not systems.is_empty() and not enabled:
 		rows.append(catalog.unavailable(catalog.action("plugin_page.off", "Its consoles' settings", func(): pass, "", true, ""),
@@ -82,6 +83,13 @@ func items() -> Array:
 	var several := systems.size() > 1
 	for system in systems: rows.append_array(console_rows(found, system, several))
 	return rows
+
+## Opening a ROM source (its pages hold its settings too).
+func rom_rows(found: Dictionary, enabled: bool) -> Array:
+	var name := str(found.name)
+	var open_row: Dictionary = menu.catalog.action("plugin_page.open_rom", "Open " + name, func(): menu.plugins.open(plugin_id), "Opens %s, as Games → Library locations → %s does." % [name, name], not enabled)
+	open_row["section"] = "GAMES"
+	return [menu.catalog.unavailable(open_row, "Switch the plugin on first.")]
 
 ## Opening a video source, and its settings page ("settings_page" in its manifest).
 func video_rows(found: Dictionary, enabled: bool) -> Array:
@@ -187,6 +195,9 @@ func about_text(found: Dictionary) -> String:
 	if "video_source" in found.capabilities:
 		lines.append("## What it adds")
 		lines.append("- Videos → " + str(found.name))
+	if "rom_source" in found.capabilities:
+		lines.append("## What it adds")
+		lines.append("- Games → Library locations → " + str(found.name) + ": games it brings in go into your ROM folder")
 	var problems: Array = (Array(hub().registry.diagnostics) + Array(host.emulator.Registry.plugin_diagnostics)).filter(func(line): return str(line).begins_with(str(found.name) + ":") or str(line).contains(folder))
 	if not problems.is_empty():
 		lines.append("## Problems")

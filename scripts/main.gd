@@ -1322,6 +1322,10 @@ func toggle_settings() -> void:
 ## game playing keeps its console until it closes; the library is found again.
 func emulator_plugins_changed() -> void:
 	CoreRegistry.reload_systems(null, emulator.system_id if emulator.loaded else "")
+	rom_library_changed()
+
+## Games were added to or removed from the ROM folder (by a ROM source plugin, say): find the library again.
+func rom_library_changed() -> void:
 	if is_instance_valid(settings_panel) and settings_panel.get("rom_index") != null and not default_rom_dir.is_empty():
 		settings_panel.rom_index.start(default_rom_dir)
 

@@ -1,0 +1,9 @@
+{
+	"id": "romm",
+	"name": "RomM",
+	"version": "0.1.0",
+	"api": 1,
+	"summary": "Games sent from your RomM server with Install on device",
+	"capabilities": ["rom_source"],
+	"entry": "romm.gd"
+}

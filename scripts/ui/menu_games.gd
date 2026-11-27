@@ -123,6 +123,11 @@ func library_tool_items() -> Array:
 		result.append(menu.entry(menu.catalog.action("library.default","Change ROM folder",browse_folders,"Pick a different main ROM folder. Your files stay where they are.",false,"›"),rom,"folder","",menu.short_path(h.default_rom_dir)+(" · "+menu.count_caption(games,"game") if games>0 else "")))
 		result.append(menu.entry(menu.catalog.action("library.refresh","Refresh library",refresh_library,"Rescans the ROM folder for added or removed games.",false,""),rom,"refresh"))
 		result.append(menu.entry(menu.catalog.action("library.clear","Forget ROM folder",func(): set_default(""),"Forget the folder without changing any files.",false,""),rom,"clear","danger"))
+	# ROM source plugins (RomM): games sent to this device land in the ROM folder.
+	if h.plugin_host != null:
+		for record in h.plugin_host.roms.providers():
+			var id: String = record.id
+			result.append(menu.entry(menu.catalog.action("library.source:"+id,str(record.name),func(): menu.plugins.open(id),str(record.summary)+".",false,"›"),"GET GAMES","network","",str(record.summary)))
 	if menu.rom_index.total() > 0:
 		var art := "BOX ART"
 		var fetch = box_art_fetcher()
