@@ -166,7 +166,7 @@ func run() -> void:
 	check(plugin.run("pair", {}).ok, "Pair with RomM starts pairing")
 	check(await wait_until(func(): return plugin.pairing.get("state", "") == "waiting"), "RomM gives a code")
 	var labels: Array = plugin.page("root", {}).rows.map(func(row): return row.label)
-	check(labels.has("Your code: ABCD-1234") and labels.has("Open http://192.168.0.5:8080/pair/device"), "The code and where to approve it are shown: %s" % [labels])
+	check(labels.has("Your code: ABCD-1234") and labels.has("In a browser, open http://192.168.0.5:8080/pair/device?user_code=ABCD-1234"), "The code and where to approve it are shown: %s" % [labels])
 	check(await wait_until(func(): return fake.token_polls >= 2), "It keeps asking while the code waits for approval")
 	check(not plugin.paired(), "Not paired until approved")
 	fake.approved = true

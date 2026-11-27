@@ -161,8 +161,9 @@ While a game or video is loaded nothing may cost it frames: the plugin gets
 Games → Library locations → **RomM** (RomM 5.4 or later).
 
 1. **RomM address**: the address of RomM's web page, such as `http://192.168.1.10:8080`.
-2. **Pair with RomM** shows a code. Open the address shown (`/pair/device`) in a
-   browser, enter the code and approve. No password is typed on the TV; CRT XR keeps
+2. **Pair with RomM** shows a code and a link (`/pair/device?user_code=…`; RomM's
+   page has no box to type the code into, so the link must carry it). Open the link in a
+   browser, sign in if asked, check the code matches and approve. No password is typed on the TV; CRT XR keeps
    only the device key RomM issues, in `user://plugin_data/romm`.
 3. In RomM, open a game's menu → **Install on device** → *CRT XR on …*. Within 30
    seconds it downloads into that console's folder in your ROM library (an existing

@@ -357,7 +357,7 @@ func begin_pairing() -> void:
 	var answer: Dictionary = result.json
 	pairing = {"state": "waiting", "device_code": str(answer.device_code), "user_code": str(answer.get("user_code", "")),
 		"short_link": server() + str(answer.get("verification_path", "/pair/device")),
-		"link": server() + str(answer.get("verification_path_complete", answer.get("verification_path", ""))),
+		"link": server() + str(answer.get("verification_path_complete", "/pair/device?user_code=" + str(answer.get("user_code", "")).uri_encode())),
 		"interval": maxf(min_pair_interval, float(answer.get("interval", 5))), "expires": Time.get_unix_time_from_system() + float(answer.get("expires_in", 600))}
 	api.redraw()
 	while mine == pair_generation:
@@ -486,8 +486,9 @@ func page(_page_id: String, _args: Dictionary) -> Dictionary:
 		rows.append({"id": "pairing", "label": "Asking RomM for a code…", "section": "PAIR", "go": {"info": true}})
 	elif pairing.get("state", "") == "waiting":
 		rows.append({"id": "code", "label": "Your code: " + str(pairing.user_code), "section": "PAIR", "go": {"info": true}})
-		rows.append({"id": "link", "label": "Open " + str(pairing.short_link), "section": "PAIR", "go": {"info": true}})
-		rows.append({"id": "how", "label": "Enter the code there and choose Approve", "section": "PAIR", "go": {"info": true}})
+		# RomM's /pair/device page has no box to type the code into: the link must carry it.
+		rows.append({"id": "link", "label": "In a browser, open " + str(pairing.link), "section": "PAIR", "go": {"info": true}})
+		rows.append({"id": "how", "label": "Sign in to RomM if asked, check the code matches, and choose Approve", "section": "PAIR", "go": {"info": true}})
 		rows.append({"id": "cancel_pairing", "label": "Cancel pairing", "icon": "clear", "section": "PAIR", "go": {"call": "cancel_pairing"}})
 	else:
 		if pairing.get("state", "") == "error": rows.append({"id": "pair_error", "label": str(pairing.message), "section": "PAIR", "go": {"info": true}})
