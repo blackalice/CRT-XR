@@ -181,6 +181,13 @@ Games → Library locations → **RomM** (RomM 5.4 or later).
   stops and starts again from the beginning once play ends (downloads cannot
   resume). Queued games keep in RomM for its `DEVICE_INSTALL_REQUEST_TTL_DAYS`
   (2 days by default).
+- A game already here is not downloaded again; RomM is told `already_installed`.
+  "Already here" means a file of the same name in the console's folder, or the same
+  contents anywhere in that console's library under any name, format or folder:
+  RomM's checksums of its largest file (or zip entry) are compared with library files
+  of the same size (a zip entry's CRC, a loose file's SHA-1, read a few MiB per frame)
+  and with a CHD's header SHA-1. A disc kept in a different format (CHD here, BIN/CUE
+  in RomM) is not recognised, nor is a cartridge with a different header.
 - Consoles CRT XR does not play, a missing ROM folder, too little free space, or a
   different file with the same name are reported to RomM as failed with the reason.
 - Unpairing removes the device in RomM. A key RomM refuses unpairs it, keeping the address.

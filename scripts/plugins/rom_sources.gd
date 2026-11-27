@@ -31,6 +31,8 @@ class RomApi extends PluginApi:
 	func busy() -> bool: return roms.busy()
 	## This plugin's page is on screen, so progress lines are worth sending.
 	func page_open() -> bool: return roms.page_open(plugin_id)
+	## Awaitable: a library file with the same contents as `piece`, or "". See find_in_library().
+	func find_in_library(system: String, piece: Dictionary) -> String: return await roms.find_in_library(system, piece)
 
 func make_api() -> RefCounted:
 	var api := RomApi.new()
@@ -96,6 +98,69 @@ func folder_for(names: Array) -> Dictionary:
 		if ConsoleFolders.key(sub) == ConsoleFolders.key(chosen): existing = sub; break
 		if existing.is_empty(): existing = sub
 	return {"path": root.path_join(existing if not existing.is_empty() else chosen), "system": system, "problem": ""}
+
+## Hashing reads this much per frame, so a large cartridge never stalls the menu.
+const HASH_CHUNK := 4 * 1024 * 1024
+## Files opened per frame while sizes are compared.
+const FILES_PER_FRAME := 32
+## A disc's sheet (.cue) names its tracks: files beside it are compared too.
+const SHEETS := ["cue", "gdi", "m3u", "ccd", "toc"]
+const Archive = preload("res://scripts/content/rom_archive.gd")
+
+## A library file of `system` with the same contents as `piece` ({size, crc,
+## sha1, chd_sha1}, from the source), whatever its name, format or folder; ""
+## when none is found or the library is not available. Only sizes are compared
+## until one matches: a ZIP entry then matches by its CRC, a CHD by the SHA-1 in
+## its header, and a loose file by its SHA-1, read a few MiB per frame.
+func find_in_library(system: String, piece: Dictionary) -> String:
+	var size := int(piece.get("size", 0))
+	var crc := str(piece.get("crc", "")).to_lower()
+	var sha1 := str(piece.get("sha1", "")).to_lower()
+	var chd_sha1 := str(piece.get("chd_sha1", "")).to_lower()
+	var menu = host.get("settings_panel") if host != null else null
+	var index = menu.get("rom_index") if menu != null and is_instance_valid(menu) else null
+	if index == null or (size <= 0 and chd_sha1.is_empty()): return ""
+	var opened := 0
+	for game in Array(index.games.get(system, [])).duplicate():
+		var path := str(game.path)
+		var extension := path.get_extension().to_lower()
+		if extension == "zip":
+			if crc.is_empty(): continue
+			for entry in Archive.entries(path):
+				if int(entry.size) == size and ("%08x" % int(entry.crc)) == crc: return path
+		elif extension == "chd":
+			if not chd_sha1.is_empty() and chd_sha1 in chd_hashes(path): return path
+		else:
+			var candidates: Array = [path]
+			if extension in SHEETS:
+				var dir := DirAccess.open(path.get_base_dir())
+				if dir != null:
+					for file in dir.get_files(): if file != path.get_file(): candidates.append(path.get_base_dir().path_join(file))
+			for candidate in candidates:
+				opened += 1
+				if opened % FILES_PER_FRAME == 0: await get_tree().process_frame
+				var file := FileAccess.open(candidate, FileAccess.READ)
+				if file == null or file.get_length() != size or sha1.is_empty(): continue
+				if await sha1_of(file) == sha1: return candidate
+		opened += 1
+		if opened % FILES_PER_FRAME == 0: await get_tree().process_frame
+	return ""
+
+func sha1_of(file: FileAccess) -> String:
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA1)
+	while file.get_position() < file.get_length():
+		hashing.update(file.get_buffer(mini(HASH_CHUNK, file.get_length() - file.get_position())))
+		await get_tree().process_frame
+	return hashing.finish().hex_encode()
+
+## The SHA-1s a CHD (v5) header records: of its raw data, and of data and metadata.
+static func chd_hashes(path: String) -> Array:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() < 124 or file.get_buffer(8).get_string_from_ascii() != "MComprHD": return []
+	file.seek(64)
+	var raw := file.get_buffer(20).hex_encode()
+	return [raw, file.get_buffer(20).hex_encode()]
 
 ## A game or a video is loaded (playing, or paused under the menu).
 func busy() -> bool:

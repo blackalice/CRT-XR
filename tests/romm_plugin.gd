@@ -14,9 +14,19 @@ func check(ok: bool, label: String) -> void:
 class FakePlayer extends RefCounted:
 	var loaded := false
 
+class FakeIndex extends RefCounted:
+	var games := {}
+	var scanning := false
+
+## The menu, as far as a ROM source sees it: closed, with the library index.
+class FakeMenu extends Control:
+	var rom_index := FakeIndex.new()
+	var mode := "pause"
+
 ## The main scene, as far as a ROM source sees it.
 class FakeHost extends Node:
 	var emulator := FakePlayer.new()
+	var settings_panel := FakeMenu.new()
 	var default_rom_dir := ""
 	var notices: Array = []
 	var library_changes := 0
@@ -111,6 +121,9 @@ class FakeRomm extends Node:
 
 func request(id: String, rom_id: int, file_ids: Array) -> Dictionary:
 	return {"id": id, "user_id": 1, "device_id": "device-1", "rom_id": rom_id, "file_ids": file_ids, "status": "taken", "reason": null, "created_at": "", "updated_at": ""}
+
+func history_has(plugin, entry: Dictionary, text: String) -> bool:
+	return str(plugin.history_label(entry)).contains(text)
 
 func wait_until(condition: Callable, frames := 600) -> bool:
 	for index in frames:
@@ -209,7 +222,51 @@ func run() -> void:
 	check(await wait_until(func(): return fake.reports.size() == 4), "A game sent again is reported")
 	check(fake.reports.back().status == "already_installed" and fake.downloads.size() == count, "A game already in the folder is not downloaded again")
 
+	# --- the same game already in the library under another name, format or folder
+	var zeros := PackedByteArray()
+	zeros.resize(16)
+	var hashing := HashingContext.new()
+	hashing.start(HashingContext.HASH_SHA1)
+	hashing.update(zeros)
+	var zeros_sha1 := hashing.finish().hex_encode()
+	var packer := ZIPPacker.new()
+	var local_zip := library.path_join("gba").path_join("My Copy.zip")
+	DirAccess.make_dir_recursive_absolute(local_zip.get_base_dir())
+	packer.open(local_zip)
+	packer.start_file("My Copy.gba"); packer.write_file("fixture gba game".to_utf8_buffer()); packer.close_file()
+	packer.close()
+	var zip_entry: Dictionary = load("res://scripts/content/rom_archive.gd").entries(local_zip)[0]
+	var local_chd := library.path_join("psx").path_join("Disc Saga.chd")
+	var chd_bytes := "MComprHD".to_utf8_buffer()
+	chd_bytes.resize(124)
+	for index in 20: chd_bytes[64 + index] = 0xA0 + index
+	var chd_file := FileAccess.open(local_chd, FileAccess.WRITE)
+	chd_file.store_buffer(chd_bytes); chd_file.close()
+	host.settings_panel.rom_index.games = {"snes": [{"path": cartridge}], "gba": [{"path": local_zip}], "psx": [{"path": local_chd}]}
+	fake.roms[4] = {"id": 4, "name": "Renamed Quest", "platform_fs_slug": "snes", "platform_slug": "snes", "platform_display_name": "Super Nintendo", "fs_name": "Renamed Quest (Europe).sfc",
+		"files": [{"id": 41, "file_name": "Renamed Quest (Europe).sfc", "file_size_bytes": 16, "crc_hash": "deadbeef", "sha1_hash": zeros_sha1}]}
+	fake.roms[5] = {"id": 5, "name": "Same Size Other Game", "platform_fs_slug": "snes", "platform_slug": "snes", "platform_display_name": "Super Nintendo", "fs_name": "Other (USA).sfc",
+		"files": [{"id": 51, "file_name": "Other (USA).sfc", "file_size_bytes": 16, "crc_hash": "01234567", "sha1_hash": "ffffffffffffffffffffffffffffffffffffffff"}]}
+	fake.roms[6] = {"id": 6, "name": "Zipped Pocket", "platform_fs_slug": "gba", "platform_slug": "gba", "platform_display_name": "Game Boy Advance", "fs_name": "Zipped Pocket.zip",
+		"files": [{"id": 61, "file_name": "Zipped Pocket.zip", "file_size_bytes": 200, "crc_hash": "11111111", "sha1_hash": "2222",
+			"archive_members": [{"name": "Zipped Pocket.gba", "size": int(zip_entry.size), "crc_hash": "%08x" % int(zip_entry.crc), "sha1_hash": "3333"}]}]}
+	fake.roms[7] = {"id": 7, "name": "Disc Saga CHD", "platform_fs_slug": "psx", "platform_slug": "psx", "platform_display_name": "PlayStation", "fs_name": "Disc Saga (USA).chd",
+		"files": [{"id": 71, "file_name": "Disc Saga (USA).chd", "file_size_bytes": 124, "crc_hash": "1", "sha1_hash": "2", "chd_sha1_hash": chd_bytes.slice(64, 84).hex_encode()}]}
+	count = fake.downloads.size()
+	var reported: int = fake.reports.size()
+	fake.taken = [request("r7", 4, [41]), request("r8", 6, [61]), request("r9", 7, [71]), request("r10", 5, [51])]
+	plugin.check()
+	check(await wait_until(func(): return fake.reports.size() == reported + 4), "Games already in the library under other names are reported")
+	var outcomes := {}
+	for report in fake.reports.slice(reported): outcomes[report.id] = report
+	check(outcomes.r7.status == "already_installed" and str(outcomes.r7.reason).contains("Fixture Quest (USA).sfc"), "A cartridge with another name is found by its SHA-1: %s" % [outcomes.r7])
+	check(outcomes.r8.status == "already_installed" and str(outcomes.r8.reason).contains("My Copy.zip"), "A game RomM keeps zipped is found in a local zip by its entry's CRC: %s" % [outcomes.r8])
+	check(outcomes.r9.status == "already_installed", "A CHD is found by the SHA-1 in its header: %s" % [outcomes.r9])
+	check(outcomes.r10.status == "done" and fake.downloads.size() == count + 1, "A different game of the same size still downloads")
+	check(plugin.history.any(func(entry): return history_has(plugin, entry, "already here: My Copy.zip")), "The page names the copy already there")
+
 	# --- cancelled in RomM mid-download: the download stops and nothing is reported
+	var reports_at_cancel: int = fake.reports.size()
 	fake.hold = true
 	fake.taken = [request("r5", 1, [11])]
 	DirAccess.remove_absolute(cartridge)
@@ -219,7 +276,7 @@ func run() -> void:
 	fake.taken = []
 	plugin.check()
 	check(await wait_until(func(): return plugin.active.is_empty()), "Cancelled in RomM, the download stops")
-	check(fake.cancelled.size() == 1 and fake.reports.size() == 4, "Nothing is reported for a request RomM already ended")
+	check(fake.cancelled.size() == 1 and fake.reports.size() == reports_at_cancel, "Nothing is reported for a request RomM already ended")
 	check(not FileAccess.file_exists(cartridge), "No file is left behind")
 	fake.hold = false
 

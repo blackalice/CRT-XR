@@ -262,10 +262,12 @@ func install(job: Dictionary, mine: int) -> Dictionary:
 	for id in request.get("file_ids", []): ids.append(int(id))
 	var sizes := {}
 	var names := {}
+	var wanted: Array = []
 	for file in rom.get("files", []):
 		if file is Dictionary:
 			sizes[int(file.get("id", 0))] = int(file.get("file_size_bytes", 0))
 			names[int(file.get("id", 0))] = str(file.get("file_name", ""))
+			if int(file.get("id", 0)) in ids: wanted.append(file)
 	var single := ids.size() == 1
 	var name := str(names.get(ids[0], rom.get("fs_name", ""))) if single else str(rom.get("fs_name", "")) + ".zip"
 	name = safe_name(name)
@@ -278,6 +280,13 @@ func install(job: Dictionary, mine: int) -> Dictionary:
 	if FileAccess.file_exists(dest):
 		if not single or expected <= 0 or file_length(dest) == expected: return {"status": "already_installed", "file": dest}
 		return failed("A different file called %s is already in %s" % [name, str(folder.path)])
+	# The same game under another name, format or folder (by size, then checksum).
+	var piece := content_piece(wanted)
+	if not piece.is_empty():
+		var found: String = await api.find_in_library(str(folder.system), piece)
+		if mine != generation: return failed("Stopped")
+		if bool(job.get("held", false)): return {"status": "held"}
+		if not found.is_empty(): return {"status": "already_installed", "reason": "Already in your library as " + found.get_file(), "file": found}
 	DirAccess.make_dir_recursive_absolute(str(folder.path))
 	var space := space_left(str(folder.path))
 	if space >= 0 and space < expected + SPACE_MARGIN:
@@ -299,6 +308,27 @@ func install(job: Dictionary, mine: int) -> Dictionary:
 		DirAccess.remove_absolute(dest)
 		return failed("The download was incomplete")
 	return {"status": "done", "file": dest}
+
+## What identifies a game's contents, from RomM's file records: its largest
+## file, or largest entry inside a zip (a disc's track, not its .cue), as
+## {size, crc, sha1, chd_sha1}; {} when RomM has no checksums for it.
+static func content_piece(files: Array) -> Dictionary:
+	var best := {}
+	for file in files:
+		if not file is Dictionary: continue
+		var chd := str(file.get("chd_sha1_hash", "")) if file.get("chd_sha1_hash") is String else ""
+		if not chd.is_empty(): return {"size": 0, "crc": "", "sha1": "", "chd_sha1": chd}
+		var members = file.get("archive_members")
+		var pieces: Array = []
+		if members is Array and not members.is_empty():
+			for member in members:
+				if member is Dictionary: pieces.append({"size": int(member.get("size", 0)), "crc": str(member.get("crc_hash", "")), "sha1": str(member.get("sha1_hash", ""))})
+		else:
+			pieces.append({"size": int(file.get("file_size_bytes", 0)), "crc": str(file.get("crc_hash", "")) if file.get("crc_hash") is String else "",
+				"sha1": str(file.get("sha1_hash", "")) if file.get("sha1_hash") is String else ""})
+		for piece in pieces:
+			if int(piece.size) > int(best.get("size", 0)) and (not str(piece.crc).is_empty() or not str(piece.sha1).is_empty()): best = piece
+	return best
 
 func watch_progress(job: Dictionary, mine: int) -> void:
 	while mine == generation and is_same(active, job) and not job.get("downloaded", false):
@@ -523,7 +553,7 @@ static func history_label(entry: Dictionary) -> String:
 	var where := (" · " + str(entry.platform)) if not str(entry.get("platform", "")).is_empty() else ""
 	match str(entry.status):
 		"done": return "✓ %s%s" % [entry.name, where]
-		"already_installed": return "✓ %s%s (already here)" % [entry.name, where]
+		"already_installed": return "✓ %s%s (already here%s)" % [entry.name, where, (": " + str(entry.file).get_file()) if not str(entry.get("file", "")).is_empty() else ""]
 		"cancelled": return "✗ %s: cancelled in RomM" % entry.name
 	return "✗ %s: %s" % [entry.name, entry.reason]
 
