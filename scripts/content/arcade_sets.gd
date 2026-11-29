@@ -47,27 +47,63 @@ static func is_game(path: String) -> bool:
 static func title(path: String) -> String:
 	return str(info(path).get("title", ""))
 
+## Other folders a BIOS or parent set may be in, after the game's own (the
+## registry fills it: the other arcade folders and the BIOS folders, since
+## RomM and ES-DE often keep neogeo.zip in neogeo/ or bios/).
+static var other_folders: Array[String] = []
+
+## Where a set's ZIP is: beside the game first, then the other folders; "" if nowhere.
+static func find_set(set_name: String, folder: String) -> String:
+	if set_name.is_empty(): return ""
+	var folders: Array[String] = [folder]
+	folders.append_array(other_folders)
+	for each in folders:
+		var candidate := each.path_join(set_name + ".zip")
+		if FileAccess.file_exists(candidate): return candidate
+	return ""
+
+## The game's parent set and BIOS, by set name ("" for none).
+static func companions(path: String) -> Array[String]:
+	var known := info(path)
+	if known.is_empty(): return ["", ""]
+	var parent_name: String = known.parent
+	var bios_name: String = known.romof if known.romof != known.parent else (str(sets.get(parent_name, {}).get("romof", "")) if not parent_name.is_empty() else "")
+	return [parent_name, bios_name]
+
+## The parent and BIOS ZIPs the game needs that aren't beside it but were
+## found elsewhere: the host copies these where the core looks.
+static func needed_elsewhere(path: String) -> Array[String]:
+	var found: Array[String] = []
+	for set_name in companions(path):
+		if set_name.is_empty() or FileAccess.file_exists(path.get_base_dir().path_join(set_name + ".zip")): continue
+		var where := find_set(set_name, path.get_base_dir())
+		if not where.is_empty(): found.append(where)
+	return found
+
 ## What's wrong with a set, in plain words, or "" when every ROM is there (in
-## its ZIP, its parent's or its BIOS's, beside it). Unknown sets aren't judged.
+## its ZIP, its parent's or its BIOS's, beside it or in the other folders).
+## Unknown sets aren't judged.
 static func problem(path: String) -> String:
 	var known := info(path)
 	if known.is_empty(): return ""
 	var folder := path.get_base_dir()
 	var have := crcs(path)
-	var parent_name: String = known.parent
-	var bios_name: String = known.romof if known.romof != known.parent else (str(sets.get(parent_name, {}).get("romof", "")) if not parent_name.is_empty() else "")
-	if not parent_name.is_empty(): have.merge(crcs(folder.path_join(parent_name + ".zip")))
+	var names := companions(path)
+	var parent_name := names[0]
+	var bios_name := names[1]
+	var parent_zip := find_set(parent_name, folder)
+	if not parent_zip.is_empty(): have.merge(crcs(parent_zip))
 	# A BIOS's ROMs ride in its own ZIP; the set's own list has only the game's.
-	if not bios_name.is_empty() and sets.has(bios_name) and sets[bios_name].bios and crcs(folder.path_join(bios_name + ".zip")).is_empty():
-		return "%s needs %s.zip (the %s BIOS) in the same folder." % [known.title, bios_name, sets[bios_name].title]
+	if not bios_name.is_empty() and sets.has(bios_name) and sets[bios_name].bios and crcs(find_set(bios_name, folder)).is_empty():
+		return "%s needs %s.zip (the %s BIOS), beside it, in another arcade folder or in your BIOS folder." % [known.title, bios_name, sets[bios_name].title]
 	var missing := 0
 	var total := 0
 	for rom in known.roms:
 		total += 1
 		if not have.has(rom[0]): missing += 1
 	if missing == 0: return ""
-	if not parent_name.is_empty() and not FileAccess.file_exists(folder.path_join(parent_name + ".zip")) and missing < total:
-		return "%s is a clone: it also needs its parent set, %s.zip, in the same folder." % [known.title, parent_name]
+	if not parent_name.is_empty() and parent_zip.is_empty() and missing < total:
+		return "%s is a clone: it also needs its parent set, %s.zip, beside it or in another arcade folder." % [known.title, parent_name]
 	if missing == total:
 		return "%s doesn't match FinalBurn Neo's set (none of its ROMs are the ones it expects). It may be for another emulator version." % known.title
 	return "%s is missing %d of %d ROMs for FinalBurn Neo. The set may be for another emulator version." % [known.title, missing, total]

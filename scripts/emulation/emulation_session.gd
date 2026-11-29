@@ -313,6 +313,7 @@ func _load_rom(path: String, background: bool) -> bool:
 		return false
 	var staging = func():
 		Registry.stage_bios(detected, saves)
+		Registry.stage_arcade_sets(path, saves)
 		return CoreData.stage(Registry.SYSTEMS[detected], saves)
 	var stage_error: int = await run_job(staging) if background else staging.call()
 	if stage_error != OK:
@@ -805,6 +806,7 @@ func prepare_preview_copy() -> void:
 	var directory := ProjectSettings.globalize_path("user://preview/" + system_id)
 	DirAccess.make_dir_recursive_absolute(directory)
 	Registry.stage_bios(system_id, directory)
+	Registry.stage_arcade_sets(content_path, directory)
 	preview_copy = "ready" if core.load_preview(Registry.core_path(system_id), content_path, directory) else "failed"
 
 func separate_preview_frame(buttons: int, frames: int) -> Dictionary:

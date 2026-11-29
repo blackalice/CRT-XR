@@ -327,6 +327,48 @@ static func arcade_game(path: String, console: String) -> Dictionary:
 	for item in Archive.entries(path): total += item.size
 	return {"system": system, "entry": "", "romset": true, "size": total}
 
+## Folders where an arcade game's BIOS or parent set may be besides its own:
+## the other arcade folders in the same ROM folder (and the library's), then
+## the BIOS folders.
+static func arcade_folders(path: String) -> Array[String]:
+	var folders: Array[String] = []
+	var own := path.get_base_dir()
+	var roots: Array[String] = [own.get_base_dir()]
+	if not library_root.is_empty() and library_root != roots[0]: roots.append(library_root)
+	for root in roots:
+		if not DirAccess.dir_exists_absolute(root): continue
+		for name in DirAccess.get_directories_at(root):
+			var folder := root.path_join(name)
+			if folder != own and not folders.has(folder) and detects(Folders.system(name), "arcade_romset"): folders.append(folder)
+	for folder in bios_sources():
+		if not folders.has(folder): folders.append(folder)
+	return folders
+
+## What's wrong with an arcade set, in plain words ("" when it's complete).
+static func arcade_problem(path: String) -> String:
+	var system := identify(path)
+	if not detects(system, "arcade_romset"): return ""
+	ArcadeSets.load_table(game_db_path(system))
+	ArcadeSets.other_folders = arcade_folders(path)
+	return ArcadeSets.problem(path)
+
+## An arcade game's BIOS and parent found away from it are copied into the
+## core's own folder in its system directory (FinalBurn Neo looks beside the
+## game, then in <system>/fbneo/). A copy already the same size is kept.
+static func stage_arcade_sets(path: String, system_directory: String) -> void:
+	var system := identify(path)
+	if not detects(system, "arcade_romset"): return
+	ArcadeSets.load_table(game_db_path(system))
+	ArcadeSets.other_folders = arcade_folders(path)
+	var needed := ArcadeSets.needed_elsewhere(path)
+	if needed.is_empty(): return
+	var destination := system_directory.path_join(str(SYSTEMS[system].core))
+	DirAccess.make_dir_recursive_absolute(destination)
+	for source in needed:
+		var target := destination.path_join(source.get_file().to_lower())
+		if FileAccess.file_exists(target) and FileAccess.get_size(target) == FileAccess.get_size(source): continue
+		DirAccess.copy_absolute(source, target)
+
 ## A disc in a ZIP, judged by its folder like a CHD: its tracks are compressed.
 ## The cue leads; a ZIP holding just one image plays that image.
 static func archived_disc(path: String) -> Dictionary:

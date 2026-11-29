@@ -37,6 +37,7 @@ func run_one(rom: String, saves: String) -> bool:
 	DirAccess.make_dir_recursive_absolute(saves)
 	if not Registry.bios_satisfied(system): fail("BIOS missing for " + system); return false
 	Registry.stage_bios(system, saves)
+	Registry.stage_arcade_sets(rom, saves)
 	if CoreData.stage(spec, saves) != OK: fail("Core data cannot be staged"); return false
 	var core = ClassDB.instantiate("RetroCore")
 	core.set_hardware_rendering(spec.get("hardware", false))

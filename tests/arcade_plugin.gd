@@ -61,6 +61,16 @@ func run() -> void:
 	DirAccess.remove_absolute(roms.path_join("neogeo/testbios.zip"))
 	Registry.archive_cache.clear()
 	check(ArcadeSets.problem(roms.path_join("neogeo/neogame.zip")).contains("testbios.zip"), "A missing BIOS is named: " + ArcadeSets.problem(roms.path_join("neogeo/neogame.zip")))
+	# RomM and ES-DE keep a BIOS in its own folder: one in another arcade folder
+	# counts, and is copied where FinalBurn Neo looks (<system>/fbneo/).
+	zip(roms.path_join("arcade/testbios.zip"), {"bios.rom": "bios"})
+	var neo_path := roms.path_join("neogeo/neogame.zip")
+	check(Registry.arcade_problem(neo_path).is_empty(), "A BIOS in another arcade folder counts: " + Registry.arcade_problem(neo_path))
+	var system_dir := ProjectSettings.globalize_path("user://arcade-test/system")
+	Registry.stage_arcade_sets(neo_path, system_dir)
+	check(FileAccess.file_exists(system_dir.path_join("fbneo/testbios.zip")), "It's copied where FinalBurn Neo looks")
+	DirAccess.remove_absolute(roms.path_join("arcade/testbios.zip"))
+	ArcadeSets.other_folders.clear()
 	DirAccess.remove_absolute(game_path)
 	check(ArcadeSets.problem(roms.path_join("cps2/testclone.zip")).contains("parent set, testgame.zip"), "A clone without its parent says so")
 	zip(game_path, {"tg.01": "program"})

@@ -1568,11 +1568,7 @@ func play_video(path: String, from_seconds := 0.0) -> bool:
 ## What's wrong with an arcade romset, or "" (not arcade, or complete).
 func arcade_set_problem(path: String) -> String:
 	if path.get_extension().to_lower() != "zip": return ""
-	var system: String = emulator.Registry.identify(path)
-	if not emulator.Registry.detects(system, "arcade_romset"): return ""
-	var Sets = emulator.Registry.ArcadeSets
-	Sets.load_table(emulator.Registry.game_db_path(system))
-	return Sets.problem(path)
+	return emulator.Registry.arcade_problem(path)
 
 ## After a programme change that didn't start anything: nothing is playing, so
 ## the TV goes to the one for no programme.
