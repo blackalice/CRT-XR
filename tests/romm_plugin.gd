@@ -46,6 +46,8 @@ class FakeRomm extends Node:
 	var holding: Dictionary = {}
 	var cancelled: Array = []
 	var hold := false
+	## GET /api/roms waits while true: the game stays at "Getting ready".
+	var hold_info := false
 	var reject := false
 	var deleted := ""
 	var roms := {
@@ -90,6 +92,7 @@ class FakeRomm extends Node:
 			reports.append({"id": id, "status": data.status, "reason": data.get("reason", "")})
 			return answer(200, held[0])
 		if path.begins_with("/api/roms/"):
+			while hold_info: await tree.process_frame
 			var rom_id := int(path.get_file())
 			if roms.has(rom_id): return answer(200, roms[rom_id])
 			return answer(404, {"detail": "Rom not found"})
@@ -163,6 +166,7 @@ func run() -> void:
 	plugin.poll_seconds = 1000.0
 	plugin.progress_seconds = 0.01
 	plugin.min_pair_interval = 0.02
+	plugin.retry_seconds = 0.1
 
 	# --- addresses
 	check(plugin.normalise_server(" 192.168.0.5:8080/ ") == "http://192.168.0.5:8080", "A bare host:port gets http:// and loses the trailing /")
@@ -208,7 +212,7 @@ func run() -> void:
 	var first: Dictionary = fake.downloads[0]
 	check(first.signed and str(first.url).contains("/api/roms/1/content/Fixture%20Quest%20") and str(first.url).ends_with(".sfc?file_ids=11"), "Downloads ask for the request's files, signed: %s" % [first.url])
 	check(str(fake.downloads[1].url).contains("file_ids=21,22"), "A several-file game asks for all its files")
-	check(host.library_changes == 2, "The library is found again after each new game (%d)" % host.library_changes)
+	check(host.library_changes == 1, "The library is found again once for the batch, not after each game (%d)" % host.library_changes)
 	check(host.notices.any(func(text): return text.contains("Fixture Quest") and text.contains("library")), "The TV says a game arrived")
 	check(not statuses.any(func(text): return str(text).begins_with("Downloading")), "No progress lines are sent while the RomM page is closed")
 	var history_labels: Array = plugin.page("root", {}).rows.map(func(row): return row.label)
@@ -310,10 +314,72 @@ func run() -> void:
 	host.emulator.loaded = false
 	check(await wait_until(func(): return host.library_changes == changes_before + 1 and host.notices.back() == "Fixture notice"), "Both happen once play ends")
 
-	# --- RomM stops accepting the key
+	# --- cancelled on the TV while still getting ready: nothing downloads
+	reported = fake.reports.size()
+	count = fake.downloads.size()
+	fake.hold_info = true
+	fake.taken = [request("r11", 1, [11])]
+	plugin.check()
+	check(await wait_until(func(): return not plugin.active.is_empty()), "A game is getting ready")
+	check(not plugin.active.has("dest") and plugin.run("cancel_active", {}).ok, "It can be stopped before its download starts")
+	fake.hold_info = false
+	check(await wait_until(func(): return fake.reports.size() == reported + 1), "Stopping it is reported")
+	check(fake.reports.back().status == "failed" and str(fake.reports.back().reason).contains("Cancelled on CRT XR") and fake.downloads.size() == count, "…as cancelled, and nothing was downloaded")
+
+	# --- a request with no files fails cleanly instead of jamming the queue
+	reported = fake.reports.size()
+	var empty_request := request("r12", 1, [])
+	empty_request["file_ids"] = null
+	fake.taken = [empty_request]
+	plugin.check()
+	check(await wait_until(func(): return fake.reports.size() == reported + 1 and plugin.active.is_empty()), "A request with no files is reported")
+	check(str(fake.reports.back().reason).contains("no files"), "…as failed, with why: %s" % [fake.reports.back()])
+
+	# --- Install on device not switched on in RomM: shown on the page and tried again
+	plugin.state.remote_install = false
+	fake.device_update = {}
+	check(plugin.page("root", {}).rows.any(func(row): return row.id == "setup_problem"), "The page says RomM hasn't turned on Install on device")
+	fake.taken = []
+	plugin.check()
+	check(await wait_until(func(): return plugin.state.remote_install == true and fake.device_update.has("capabilities")), "The next check asks RomM again, and it sticks")
+	check(not plugin.page("root", {}).rows.any(func(row): return row.id == "setup_problem"), "…and the warning goes")
+
+	# --- no ROM folder: the game waits instead of failing, and arrives once there is one
+	reported = fake.reports.size()
+	DirAccess.remove_absolute(cartridge)
+	host.default_rom_dir = ""
+	fake.taken = [request("r13", 1, [11])]
+	plugin.check()
+	check(await wait_until(func(): return plugin.waiting_note.contains("No ROM folder") and plugin.queue.size() == 1), "Without a ROM folder the game waits: %s" % plugin.waiting_note)
+	check(fake.reports.size() == reported, "…and RomM is not told it failed")
+	host.default_rom_dir = library
+	check(await wait_until(func(): return fake.reports.size() == reported + 1), "With a ROM folder again it is tried by itself")
+	check(fake.reports.back().id == "r13" and fake.reports.back().status == "done" and FileAccess.file_exists(cartridge), "…and arrives")
+
+	# --- a download that stalls is stopped and tried again
+	reported = fake.reports.size()
+	DirAccess.remove_absolute(cartridge)
+	plugin.stall_seconds = 0.2
+	fake.hold = true
+	fake.taken = [request("r14", 1, [11])]
+	plugin.check()
+	check(await wait_until(func(): return plugin.waiting_note.contains("stalled")), "A download with no progress counts as stalled: %s" % plugin.waiting_note)
+	check(fake.reports.size() == reported, "…without failing it in RomM")
+	fake.hold = false
+	check(await wait_until(func(): return fake.reports.size() == reported + 1), "It is tried again")
+	check(fake.reports.back().id == "r14" and fake.reports.back().status == "done", "…and arrives")
+	plugin.stall_seconds = 60.0
+
+	# --- RomM stops accepting the key: one refusal is not enough (it may be a proxy or a restart)
+	fake.taken = []
 	fake.reject = true
 	plugin.check()
-	check(await wait_until(func(): return not plugin.paired()), "A refused key unpairs the device")
+	check(await wait_until(func(): return plugin.unauthorized == 1 and not plugin.checking), "A refused claim is counted")
+	check(plugin.paired() and plugin.last_problem.contains("1 of 3"), "One refusal keeps the pairing: %s" % plugin.last_problem)
+	plugin.check()
+	await wait_until(func(): return plugin.unauthorized == 2 and not plugin.checking)
+	plugin.check()
+	check(await wait_until(func(): return not plugin.paired()), "Three refusals in a row unpair the device")
 	check(plugin.last_problem.contains("Pair it again") and plugin.server() == "http://192.168.0.5:8080", "It says to pair again and keeps the address")
 	fake.reject = false
 
@@ -323,6 +389,7 @@ func run() -> void:
 	hub.set_enabled("romm", true)
 	check(plugin.running, "Switching it on starts it again")
 
+	host.settings_panel.free()
 	remove_tree(library)
 	remove_tree(ProjectSettings.globalize_path(data_dir))
 	quit(1 if failures > 0 else 0)

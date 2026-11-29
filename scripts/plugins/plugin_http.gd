@@ -60,7 +60,7 @@ var downloads: Dictionary = {}
 
 ## Streams `url` to disk (never held in memory, so multi-gigabyte discs are fine):
 ## writes `dest`.part and renames it to `dest` when the whole body arrived.
-## {ok, code, path, message}. Downloads run outside the MAX_ACTIVE pool so a
+## {ok, code, path, message, kind}. Downloads run outside the MAX_ACTIVE pool so a
 ## long one never blocks pages. cancel_download(dest) ends one early.
 func download(url: String, dest: String, headers: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var part := dest + ".part"
@@ -76,22 +76,35 @@ func download(url: String, dest: String, headers: PackedStringArray = PackedStri
 	downloads[dest] = entry
 	var all := PackedStringArray(["User-Agent: CRT-XR"])
 	all.append_array(headers)
-	var result := {"ok": false, "code": 0, "path": dest, "message": ""}
+	# kind: "ok", "cancelled", "storage" (the file could not be written: a full or
+	# missing drive), "network" (the connection failed or dropped) or "server".
+	var result := {"ok": false, "code": 0, "path": dest, "message": "", "kind": "server"}
 	var error := request.request(url, all)
 	if error != OK: result.message = "Could not start the download (error %d)" % error
 	else:
 		var done: Array = await request.request_completed
 		result.code = int(done[1])
-		if entry.cancelled: result.message = "Cancelled"
-		elif done[0] != HTTPRequest.RESULT_SUCCESS: result.message = "The download failed (network error %d)" % int(done[0])
+		var outcome := int(done[0])
+		if entry.cancelled:
+			result.message = "Cancelled"
+			result.kind = "cancelled"
+		elif outcome in [HTTPRequest.RESULT_DOWNLOAD_FILE_CANT_OPEN, HTTPRequest.RESULT_DOWNLOAD_FILE_WRITE_ERROR]:
+			result.message = "Could not write %s (is the drive full or missing?)" % dest.get_file()
+			result.kind = "storage"
+		elif outcome != HTTPRequest.RESULT_SUCCESS:
+			result.message = "The connection failed (error %d)" % outcome
+			result.kind = "network"
 		elif result.code >= 400 or result.code == 0: result.message = "The server answered %d" % result.code
-		else: result.ok = true
+		else:
+			result.ok = true
+			result.kind = "ok"
 	downloads.erase(dest)
 	request.queue_free()
 	if result.ok:
 		if FileAccess.file_exists(dest): DirAccess.remove_absolute(dest)
 		if DirAccess.rename_absolute(part, dest) != OK:
 			result.ok = false
+			result.kind = "storage"
 			result.message = "Could not save %s" % dest.get_file()
 	if not result.ok and FileAccess.file_exists(part): DirAccess.remove_absolute(part)
 	return result

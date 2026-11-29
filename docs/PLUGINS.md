@@ -188,8 +188,16 @@ Games → Library locations → **RomM** (RomM 5.4 or later).
   of the same size (a zip entry's CRC, a loose file's SHA-1, read a few MiB per frame)
   and with a CHD's header SHA-1. A disc kept in a different format (CHD here, BIN/CUE
   in RomM) is not recognised, nor is a cartridge with a different header.
-- Consoles CRT XR does not play, a missing ROM folder, too little free space, or a
-  different file with the same name are reported to RomM as failed with the reason.
+- A game that can't be fetched for a reason that passes waits in the queue and is
+  tried again by itself: RomM or the network unreachable, no ROM folder yet, its SD
+  card out or full, or a download that receives nothing for 60 s. Games that arrive
+  together cause one library rescan, when the queue empties.
+- Consoles CRT XR does not play, too little free space, a different file with the
+  same name, or a ROM folder that is another console's folder are reported to RomM as
+  failed with the reason. A game can be stopped from its row at any step.
+- Three refused claims in a row (about 90 s) unpair the device; one may come from a
+  proxy or a restart. If RomM hasn't switched on Install on device for it, the page
+  says so and each check asks again.
 - Unpairing removes the device in RomM. A key RomM refuses unpairs it, keeping the address.
 - Measured against RomM 5.4.1: pairing, a Game Boy cartridge and a zipped GBA game
   sent with Install on device. Not exercised yet: the Steam Deck, and large disc images.
