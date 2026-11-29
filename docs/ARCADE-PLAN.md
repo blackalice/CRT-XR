@@ -3,13 +3,49 @@
 Status: exploration (29 November 2026). Nothing here is built yet; the concept
 renders are CSG blockouts made to check proportions and viewing positions.
 
+## Decisions (29 November 2026)
+
+- Arcade games: yes.
+- Candy cabinet: start from the downloaded CC BY 4.0 model (see Model below).
+- Cocktail table: set aside. Looking down at a table works poorly in XR.
+
+## Model
+
+The candy cabinet starts from a CC BY 4.0 Sketchfab model by MATT
+(hendanagugar), listed as "Astro City"
+([listing](https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93),
+evidence in `docs/license-evidence/candy-cab.json`). It's at real scale
+(0.75 × 1.67 × 0.91 m), with a 0.50 × 0.376 m 4:3 screen leaning back 21°.
+
+The download carries third-party art that the CC BY grant can't cover: SEGA and
+ASTRO CITY logos, Capcom, Konami, Taito, Midway and other publishers' logos,
+character art (Ryu, Bubble Bobble, Mortal Kombat II, Gauntlet, Lock 'n' Chase,
+Terra Cresta) and a Street Fighter II screenshot. None of it ships.
+
+- `scripts/make-candy-cab-art.py` draws CRT XR's own marquee, side stripes,
+  control panel overlay, topper card, instruction strip and caution seal
+  (`artwork/candy-cab/`, CC0). Only the control panel's plate outline comes
+  from the source, so the black panels still sit under the buttons.
+- `scripts/prepare-candy-cab.gd` drops the character vinyls, rear serial
+  plates, the screenshot and the model's own glass, swaps in the new art,
+  removes the underside screws, merges 310 meshes into 17 surfaces (plain
+  colours share one surface through vertex colour), compresses textures to BC7,
+  and records the screen rectangle in `build/candy-cab/manifest.json`.
+- Result: about 63k triangles, 17 draws per eye, 6.5 MB of textures.
+- Even without names or logos, the cabinet's shape follows a real Sega product.
+  Treat that as a judgement call to confirm before release.
+
+| Prepared cabinet | Seated view |
+| --- | --- |
+| ![](images/arcade/prepared-front34.jpg) | ![](images/arcade/prepared-seated.jpg) |
+
 ## What we want
 
 1. A **Japanese-style candy cabinet**: the sit-down, rounded, cream-shelled
    cabinet of 90s Japanese game centres, with a tilted monitor, a deep control
    panel and a lit marquee under a rounded hood. Original design, no
    manufacturer names or logos.
-2. A second style: a **cocktail table cabinet**, the sit-down table with the
+2. (Set aside for now.) A second style: a **cocktail table cabinet**, the sit-down table with the
    monitor facing up under glass and a control panel at each end. It suits
    vertical shoot-'em-ups and puts the screen where a seated head naturally
    looks.

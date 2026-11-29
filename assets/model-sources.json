@@ -28,5 +28,17 @@
     "author": "ELIZION",
     "license": "CC-BY-4.0",
     "included_in_launch": false
+  },
+  {
+    "name": "Candy arcade cabinet",
+    "source": "build/candy-cab-source/source/astro-city.glb",
+    "source_sha256": "e9eec2baaf9cafc9ea83a57a8f5e852e1cd4ad85b4afcc9529b667ec8075b74c",
+    "prepared": "build/candy-cab/cabinet.scn",
+    "source_url": "https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93",
+    "author": "MATT (hendanagugar)",
+    "license": "CC-BY-4.0",
+    "license_evidence": "docs/license-evidence/candy-cab.json",
+    "license_review": "CC BY 4.0 confirmed on the API listing at download. Third-party logos and game art in the download are removed or replaced by scripts/prepare-candy-cab.gd.",
+    "included_in_launch": false
   }
 ]

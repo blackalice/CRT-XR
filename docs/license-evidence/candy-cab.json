@@ -1,0 +1,25 @@
+{
+  "asset": "Japanese-style candy arcade cabinet (Sketchfab title: \"Astro City\")",
+  "author": "MATT (hendanagugar)",
+  "author_url": "https://sketchfab.com/hendanagugar",
+  "model_id": "1b3d3548ef9e4e3aa0fffb43f5b0df93",
+  "listing": "https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93",
+  "retrieval_url": "https://api.sketchfab.com/v3/models/1b3d3548ef9e4e3aa0fffb43f5b0df93",
+  "verified_date": "2026-11-29",
+  "response_json_sha256": "8719dba49c04311ce98107d4997b2264471d3530a87e13db5c4868d4ac35b1bd",
+  "license_label": "CC Attribution",
+  "license_url": "http://creativecommons.org/licenses/by/4.0/",
+  "license": "CC-BY-4.0",
+  "published_at": "2026-11-29T01:24:06.592518",
+  "updated_at": "2026-11-29T17:10:55.293125",
+  "download": {
+    "file": "astro-city.zip (user download, 5,907,118 bytes)",
+    "glb": "source/astro-city.glb",
+    "glb_sha256": "e9eec2baaf9cafc9ea83a57a8f5e852e1cd4ad85b4afcc9529b667ec8075b74c",
+    "faces": 64003,
+    "materials": 41,
+    "textures": 24
+  },
+  "third_party_content": "The CC BY grant covers the uploader's own work only. The download also contains artwork the uploader cannot licence: SEGA and ASTRO CITY names and logos (marquee badge, side art, coin caution seal, rear decals), Capcom, Konami, Taito, Midway, Data East and Namco logos and box/flyer art (topper card, instruction card), character art from Street Fighter (Ryu), Bubble Bobble, Mortal Kombat II, Gauntlet, Lock 'n' Chase and Terra Cresta, and a Street Fighter II screenshot on the screen. None of these may be shipped; the preparation step must drop or replace every material listed in docs/ARCADE-PLAN.md (Model) before export.",
+  "scope": "Listing checked through the public Sketchfab API on the day of download (the HTML page returned an empty 202). The model was published the same day and updated later that day; the downloaded GLB is the version current at download time. An archived copy of the listing should be made before release."
+}
