@@ -36,7 +36,7 @@ supported by CRT XR; emulation does not require FFmpeg.
 Open **CRT XR** from your application menu. This uses a mono fixed/simulated
 view without changing your display layout or driver configuration. Keyboard and
 gamepad controls are the same as the other builds. Choose your ROM folder under
-**Game library → Library locations**; games and BIOS files are not supplied.
+**Game library → Sources**; games and BIOS files are not supplied.
 
 ## Play with XR glasses
 

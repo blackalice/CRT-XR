@@ -35,7 +35,7 @@ SD detection reads mounted `mmcblk` volumes from Linux mount information, handle
 escaped paths, and rescan occurs whenever X is pressed. Multiple card volumes
 are listed for selection. Missing or removed cards produce an explanation and
 retain the saved default. No paths are hard-coded to a specific card UUID.
-Library locations are stored separately in `user://recent.cfg`, alongside the
+The ROM folder and other library locations are stored separately in `user://recent.cfg`, alongside the
 last game; resetting picture/view settings does not erase them.
 The mount reader streams lines to EOF because procfs reports zero-length files;
 whole-file reads returned no mount information on the Deck.

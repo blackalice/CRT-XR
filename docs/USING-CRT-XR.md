@@ -4,7 +4,7 @@ Your games, videos and music, and how to drive it all. For glasses setup see [gl
 
 ## ROM folders
 
-In **Game Library → Library locations**, select your **main ROM folder**—the folder containing the console folders. An existing EmuDeck-style layout can stay where it is, including on an SD card:
+In **Game Library → Sources**, select your **main ROM folder**—the folder containing the console folders. An existing EmuDeck-style layout can stay where it is, including on an SD card:
 
 ```text
 roms/
@@ -102,6 +102,17 @@ Continue or library setup leads the home screen. Home and game pause menus inclu
 
 Looks are linked, not copied. A game's picture is your defaults, then its console's look and changes, then its own look and changes. Fitting (Fit, Fill, Stretch, position) always stays with each game. If one game looks different, **Picture → Looks** says why and offers **Clear this game's own changes**.
 
+## Games from RomM
+
+If you run a [RomM](https://romm.app) server (5.4 or later), CRT XR can receive games from it. Open **Game Library → Sources → RomM**, type RomM's address, choose **Pair with RomM** and approve the link it shows in a browser. Then choose **Install on device** on any game in RomM's web page: it downloads into that console's folder, the library refreshes, and the game waits on the **Recently added** shelf, marked NEW until you play it. Details and limits: [RomM plugin](../plugins/romm/README.md).
+
+## Activity and storage
+
+- **Activity** (Scenes & help → System) lists everything on its way: games from RomM, box art, video downloads, FFmpeg and yt-dlp, and updates. **Needs you** comes first, then what is running, waiting and done (the last 20). A opens what a job made or retries it; Y stops a job or dismisses a problem. While anything is under way a chip appears beside the clock; press Up from the top of Home to select it.
+- **During a game** background downloads pause so it runs smoothly (videos don't pause them), and nothing appears over the game. What happened shows once as **While you played** on the pause menu.
+- **Storage** (Scenes & help → System) shows free space where your games and CRT XR's files live, and everything CRT XR keeps that it can make again: downloaded videos, thumbnails (kept to 500 MB), box art and unpacked discs, each with its size and Clear. Your games, saves and settings are never cleared there.
+- **Sources**: Games, Videos and Music each have a **Sources** row listing your folders next to their plugins, with **Add a source** for plugins that are installed but switched off.
+
 ## Basic and advanced settings
 
 Settings start with the everyday options. Fine-tuning rows (signal detail, lens calibration, picture position, lamp placement and more) are one press away: select the **advanced settings hidden** row on any page, or turn on **Menu & access → Accessibility → Show advanced settings**. Hidden settings keep working.
@@ -115,7 +126,7 @@ Settings start with the everyday options. Fine-tuning rows (signal detail, lens 
 - **Saturday Morning TV** (Video Library): your videos as an always-on channel. Each day has its own running order from 6 am, so you tune in mid-programme. Up and Down change programme.
 - **Rewind and fast-forward** (Games → Play, off by default): hold L2 to rewind, R2 to fast-forward, on 8- and 16-bit consoles.
 - **Surprise me** on the Game Library picks a random game.
-- **Box art**: **Get box art** on the Game Library (or **Download missing box art** in Library locations) fetches covers from libretro-thumbnails for games your scrapes don't cover, matched by game name. Art is kept in CRT XR's own folder and shows beside your games, on Continue, when you start a game and on the box on the table. Library locations also has **Show box art** and **Download for new games automatically**.
+- **Box art**: **Get box art** on the Game Library (or in Sources) fetches covers from libretro-thumbnails for games your scrapes don't cover, matched by game name. Art is kept in CRT XR's own folder and shows beside your games, on Continue, when you start a game and on the box on the table. **Games → Library** also has **Show box art** and **Download for new games automatically**.
 - **A game's page**: press **Y** on a game for its cover, details (release year, genre, players, developer, publisher from your gamelist; play time) and description, with Play and Favourite. With no description in your gamelist, **Look up a description online** fetches a short Wikipedia summary (only the game's name is sent); **Games → Library → Look up descriptions online** does it automatically.
 - **Continue watching**: press **Y** on a video under Continue watching to remove it.
 - **Flat view**: press **Y** on Home or the pause menu to switch between the room and Flat view; the chip beside Exit shows which is in use.

@@ -263,8 +263,8 @@ picture, lighting and real head tracking continue updating immediately.
 ## ROM library
 
 The empty library shows one setup action and explanation. Once games are found,
-the library shows supported system cards, Recent, Favourites and Library locations.
-Folder, drive and SD-card management remain inside Library locations. Select the main
+the library shows supported system cards, Recently added, Recent, Favourites and Sources.
+Folder, drive and SD-card management, and source plugins such as RomM, are inside Sources. Select the main
 ROM folder containing `snes`, `megadrive`, etc. with R1, rather than a single
 system folder. System lists include subfolders, use natural title sorting, and
 remember page/selection/scroll. Counts use singular/plural labels, and page numbers
@@ -453,7 +453,7 @@ Manual Save state and F5 show the game, slot and UTC save time. Load state and F
 
 Choose game is a two-column console shelf in the shared 960×720 menu. Recently played and Favourites sit above colour-accented cartridge cards for SNES, NES, Mega Drive, Master System and Game Gear. Only consoles with supported cartridges appear; cards show game counts. All five supported consoles and the locations card fit on the same page. D-pad or arrow keys select cards, A opens one, B returns, and R1 refreshes the library. Returning restores the originating card and the game page/scroll position.
 
-Library locations contains folder browsing, SD cards, computer drives, refresh, and default-folder management. The manual browser keeps its existing shortcuts and exposes all folders for unusual layouts. Game lists keep their 50-game pages and X favourite shortcut, with a second line showing system/collection or unavailable storage. They do not download cover art, contact metadata services or alter ROM filenames.
+Sources (Game sources) contains folder browsing, SD cards, computer drives, refresh, default-folder management, and ROM source plugins such as RomM. The manual browser keeps its existing shortcuts and exposes all folders for unusual layouts. Game lists keep their 50-game pages and X favourite shortcut, with a second line showing system/collection or unavailable storage. They do not download cover art, contact metadata services or alter ROM filenames.
 
 The incremental scanner recognises common console folder aliases (including Genesis, Super Nintendo, SMS and Game Gear). It prioritises supported system folders and skips known unsupported console trees such as PlayStation, Game Boy, arcade, Dreamcast, N64 and Sega CD. Metadata folders remain excluded. Custom collection folders still scan, and a folder such as `snes/Ports` remains valid inside a supported console tree. File detection still decides which core to use; directory names never turn an unsupported file into a supported game.
 

@@ -27,7 +27,7 @@ The real-account upgrade was tested on 17 October 2026: the original shortcut ID
 
 If it stays black, X retries. To leave, return the glasses to mono and press B / Escape. First-install Steam/display behaviour still needs a clean-device test. The tested resolution override for this profile is 3840×1080; Native alone did not work on our Deck.
 
-First-run setup finds your ROM folder, or open **Game Library → Library locations** and choose your main ROM folder, including an SD card. Relevant supported systems appear automatically. Open a game; bring your own games for any supported console (see the README list), as plain files or ZIPs.
+First-run setup finds your ROM folder, or open **Game Library → Sources** and choose your main ROM folder, including an SD card. Relevant supported systems appear automatically. Open a game; bring your own games for any supported console (see the README list), as plain files or ZIPs.
 
 L1 + R1 + Start opens the menu. Up/down selects, left/right adjusts, A activates and B returns. R3 recentres. Music controls sit above the normal menu actions without taking the default selection.
 
