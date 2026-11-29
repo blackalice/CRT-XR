@@ -93,12 +93,18 @@ static func problem(path: String) -> String:
 	var bios_name := names[1]
 	var parent_zip := find_set(parent_name, folder)
 	if not parent_zip.is_empty(): have.merge(crcs(parent_zip))
-	# A BIOS's ROMs ride in its own ZIP; the set's own list has only the game's.
-	if not bios_name.is_empty() and sets.has(bios_name) and sets[bios_name].bios and crcs(find_set(bios_name, folder)).is_empty():
-		return "%s needs %s.zip (the %s BIOS), beside it, in another arcade folder or in your BIOS folder." % [known.title, bios_name, sets[bios_name].title]
+	# A BIOS's ROMs ride in its own ZIP. FinalBurn Neo lists them in the game's
+	# set too (every Neo Geo BIOS version, of which the core needs only one), so
+	# with the BIOS present they aren't counted against the game.
+	var bios_roms := {}
+	if not bios_name.is_empty() and sets.has(bios_name) and sets[bios_name].bios:
+		if crcs(find_set(bios_name, folder)).is_empty():
+			return "%s needs %s.zip (the %s BIOS), beside it, in another arcade folder or in your BIOS folder." % [known.title, bios_name, sets[bios_name].title]
+		for rom in sets[bios_name].roms: bios_roms[rom[0]] = true
 	var missing := 0
 	var total := 0
 	for rom in known.roms:
+		if bios_roms.has(rom[0]): continue
 		total += 1
 		if not have.has(rom[0]): missing += 1
 	if missing == 0: return ""

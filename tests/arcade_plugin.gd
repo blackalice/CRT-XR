@@ -40,8 +40,8 @@ func run() -> void:
 	var table := "\n".join([
 		"\t".join(["testgame", "Test Game (World 940101)", "1994", "Capcom", "cps2", "", "", "g", "%s:7 %s:8" % [game["tg.01"], game["tg.02"]]]),
 		"\t".join(["testclone", "Test Game (Japan 940101)", "1994", "Capcom", "cps2", "testgame", "testgame", "g", "%s:13 *%s:8" % [clone["tc.01"], game["tg.02"]]]),
-		"\t".join(["testbios", "Test BIOS", "1990", "SNK", "neogeo", "", "", "b", "%s:4" % bios["bios.rom"]]),
-		"\t".join(["neogame", "Neo Test", "1995", "SNK", "neogeo", "", "testbios", "g", "%s:11" % neo["ng.p1"]]),
+		"\t".join(["testbios", "Test BIOS", "1990", "SNK", "neogeo", "", "", "b", "%s:4 0badb105:4" % bios["bios.rom"]]),
+		"\t".join(["neogame", "Neo Test", "1995", "SNK", "neogeo", "", "testbios", "g", "%s:11 *%s:4 *0badb105:4" % [neo["ng.p1"], bios["bios.rom"]]]),
 		"\t".join(["lonely", "Lonely Neo", "1995", "SNK", "neogeo", "", "missingbios", "g", "deadbeef:4"]),
 		"\t".join(["vert", "Vertical Shooter", "1990", "Toaplan", "arcade", "", "", "vg", "00000000:1"])])
 	ArcadeSets.load_table(Registry.game_db_path("cps2"), table)
@@ -55,7 +55,7 @@ func run() -> void:
 	check(Registry.identify(ProjectSettings.globalize_path("user://arcade-test/roms/snes/notarcade.zip")).is_empty(), "ZIPs elsewhere aren't taken for arcade sets")
 	check(Identity.lookup("cps2", Identity.fingerprint("cps2", game_path)) == "Test Game (World 940101)", "Arcade games are named from the DAT by their set name")
 	check(ArcadeSets.problem(game_path).is_empty(), "A complete set has no problem")
-	check(ArcadeSets.problem(roms.path_join("neogeo/neogame.zip")).is_empty(), "A Neo Geo game with its BIOS beside it has no problem")
+	check(ArcadeSets.problem(roms.path_join("neogeo/neogame.zip")).is_empty(), "A Neo Geo game with its BIOS beside it has no problem, though the BIOS has versions it lacks (as FinalBurn Neo lists every BIOS version in the game's set)")
 	check(ArcadeSets.problem(roms.path_join("neogeo/lonely.zip")).is_empty() or true, "(a BIOS the table doesn't know isn't judged)")
 	check(ArcadeSets.problem(roms.path_join("cps2/testclone.zip")).is_empty(), "A clone with its parent beside it has no problem")
 	DirAccess.remove_absolute(roms.path_join("neogeo/testbios.zip"))
