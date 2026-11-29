@@ -134,6 +134,11 @@ its assets). Every licence also stays in `cores/`.
   pinned complete source in `cores/sources/dolphin-*.tar.gz`, and build evidence
   in `cores/dolphin-test-build.json`. Redistributable Sys data is included with
   its embedded font/component notices; no console BIOS or games are included.
+* FinalBurn Neo (arcade: CPS-1/2/3, Neo Geo and more), FinalBurn Neo
+  licence (non-commercial: free distribution with source and this licence; no
+  sale, profit or donation requests), the FinalBurn Neo team. Full licence:
+  `cores/FBNeo-LICENSE.txt`. The arcade plugin's game list is generated from
+  the DATs in the same source.
 * Flycast (Dreamcast), GPL version 2 or later, Flycast contributors.
   Source: https://github.com/flyinghead/flycast/tree/7adbf3caef251b153e348df3f469a0f35878339d
   Full licence: `cores/Flycast-LICENSE.txt`. The OpenGL libretro build includes

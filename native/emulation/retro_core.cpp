@@ -295,6 +295,7 @@ Dictionary RetroCore::stream_info() {
     result["width"] = s.width; result["height"] = s.height;
     result["fps"] = s.fps; result["sample_rate"] = s.sample_rate;
     result["display_aspect"] = s.display_aspect;
+    result["rotation"] = host.rotation.load();
     result["failed"] = s.failed;
     result["error"] = String::utf8(s.error.c_str());
     result["frames"] = static_cast<int64_t>(s.frames_run);
@@ -421,6 +422,7 @@ Dictionary RetroCore::info() const { wait_frame();
     result["width"] = host.width; result["height"] = host.height;
     result["fps"] = host.fps; result["sample_rate"] = host.sample_rate;
     result["display_aspect"] = host.display_aspect.load();
+    result["rotation"] = host.rotation.load();
     result["step_usec"] = static_cast<int64_t>(host.step_usec);
     result["readback_usec"] = static_cast<int64_t>(host.readback_usec);
     result["video_changed"] = host.video_changed;

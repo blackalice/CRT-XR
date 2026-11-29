@@ -131,6 +131,7 @@ func remember_programme() -> void:
 	saved.rate = picture.source_rate
 	saved.aspect = picture.source_aspect
 	saved.raster = picture.raster_size
+	saved.rotation = picture.rotation
 	# The picture's own values may be the menu's by now; a video knows its own.
 	if host.video.loaded:
 		saved.rate = host.video.field_rate()
@@ -156,7 +157,7 @@ func leave() -> void:
 	if picture.source_texture == menu_texture():
 		picture.source_rate = saved.rate
 		picture.source_aspect = saved.aspect
-		picture.set_source(saved.texture, saved.driven, saved.raster)
+		picture.set_source(saved.texture, saved.driven, saved.raster, int(saved.get("rotation", 0)))
 		host.world.screen_light.set_image(saved.light)
 	else:
 		# A programme already replaced the menu: it keeps its own shape, not the menu's.

@@ -242,6 +242,25 @@ func set_cabinet(value: String) -> void:
 func reload_cabinet() -> void:
 	_rebuild_cabinet()
 
+## The arcade cabinet's control panel follows the player's controller: the
+## buttons they press go down and player 1's stick leans (main calls this every
+## frame with the pad's Libretro button bits and left stick; uniforms are only
+## written when something changes).
+var panel_shown := {}
+
+func update_panel(mask: int, analog: PackedInt32Array) -> void:
+	if cabinet != CandyCabinet.ID: return
+	var holder := television.get_node_or_null("ImportedCabinet")
+	if holder == null or holder.get_child_count() == 0: return
+	var cab := holder.get_child(0)
+	if not cab.has_meta("panel"): return
+	var state := CandyCabinet.panel_state(cab.get_meta("controls"), mask, analog)
+	if state == panel_shown: return
+	panel_shown = state
+	var material := cab.get_meta("panel") as ShaderMaterial
+	material.set_shader_parameter("pressed", state.pressed)
+	material.set_shader_parameter("stick_turn_1", state.stick)
+
 ## How many times the cabinet has been rebuilt (checks: a programme change
 ## should rebuild it at most once, never flick through another).
 var cabinet_builds := 0
@@ -249,6 +268,7 @@ var cabinet_builds := 0
 func _rebuild_cabinet() -> void:
 	if picture.screen == null: return
 	cabinet_builds += 1
+	panel_shown = {}
 	# Keep the live pipeline, playback, materials and TV transform intact.
 	television.remove_child(screen_light)
 	television.remove_child(key_light)

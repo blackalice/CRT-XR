@@ -12,9 +12,9 @@ func press(menu, button: int):
 	event.pressed=false; menu.handle(event); await settle()
 func run():
 	var path := ProjectSettings.globalize_path("user://library-cards-flycast-timing")
-	for folder in ["snes/Europe","snes/Ports","Nintendo Entertainment System","Genesis","Master System","Game Gear","3DO/deep","n64/collection","saturn","arcade","Handpicked classics"]:
+	for folder in ["snes/Europe","snes/Ports","Nintendo Entertainment System","Genesis","Master System","Game Gear","3DO/deep","n64/collection","saturn","amiga","Handpicked classics"]:
 		DirAccess.make_dir_recursive_absolute(path.path_join(folder))
-	for file in ["snes/Europe/Adventure.sfc","snes/Ports/Legitimate folder.sfc","Nintendo Entertainment System/Quest.nes","Master System/Runner.sms","Game Gear/Pocket.gg","Handpicked classics/Custom.sfc","3DO/deep/Unrelated.sfc","saturn/Unrelated.sfc","arcade/Unrelated.sms"]:
+	for file in ["snes/Europe/Adventure.sfc","snes/Ports/Legitimate folder.sfc","Nintendo Entertainment System/Quest.nes","Master System/Runner.sms","Game Gear/Pocket.gg","Handpicked classics/Custom.sfc","3DO/deep/Unrelated.sfc","saturn/Unrelated.sfc","amiga/Unrelated.sms"]:
 		var handle := FileAccess.open(path.path_join(file),FileAccess.WRITE); handle.store_8(0); handle.close()
 	var handle := FileAccess.open(path.path_join("Genesis/Adventure.md"),FileAccess.WRITE)
 	var bytes := PackedByteArray(); bytes.resize(0x110); bytes.encode_u32(0x100,0x41474553); handle.store_buffer(bytes); handle.close()

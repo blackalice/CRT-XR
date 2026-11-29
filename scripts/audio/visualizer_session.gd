@@ -87,9 +87,9 @@ func enter() -> bool:
  if OS.has_feature("editor"): library=ProjectSettings.globalize_path("res://extensions/bin/"+name)
  if not FileAccess.file_exists(library):
   host.menu.show_error("projectM is unavailable. Build or install the visualiser libraries."); return false
- saved={"texture":host.world.picture.source_texture,"rate":host.world.picture.source_rate,"aspect":host.world.picture.source_aspect,"raster":host.world.picture.raster_size,"driven":host.world.picture.frame_driven,"paused":host.was_paused_before_menu,"video_paused":host.video_was_paused_before_menu,"light":host.world.screen_light.source}
+ saved={"texture":host.world.picture.source_texture,"rate":host.world.picture.source_rate,"aspect":host.world.picture.source_aspect,"raster":host.world.picture.raster_size,"rotation":host.world.picture.rotation,"driven":host.world.picture.frame_driven,"paused":host.was_paused_before_menu,"video_paused":host.video_was_paused_before_menu,"light":host.world.screen_light.source}
  if host.tv_menu.active:
-  for key in ["texture","rate","aspect","raster","driven"]: saved[key]=host.tv_menu.saved[key]
+  for key in ["texture","rate","aspect","raster","driven","rotation"]: saved[key]=host.tv_menu.saved.get(key, 0)
  capture=AudioEffectCapture.new(); capture.buffer_length=0.1
  AudioServer.add_bus_effect(AudioServer.get_bus_index(host.music.bus_name),capture)
  backend=ClassDB.instantiate("MusicVisualizer"); backend.start(library,preset_data())
@@ -121,7 +121,7 @@ func leave(restore := true) -> void:
  if restore:
   var picture=host.world.picture
   picture.source_rate=saved.rate;picture.source_aspect=saved.aspect
-  picture.set_source(saved.texture,saved.driven,saved.raster)
+  picture.set_source(saved.texture,saved.driven,saved.raster,int(saved.get("rotation",0)))
   host.world.screen_light.set_image(saved.light)
   host.was_paused_before_menu=saved.paused;host.video_was_paused_before_menu=saved.video_paused
   if not host.settings_panel.visible:

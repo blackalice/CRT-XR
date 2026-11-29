@@ -98,6 +98,7 @@ void LibretroHost::close_game() {
         width = height = 0;
         video_changed = false;
         display_aspect.store(0.0);
+        rotation.store(0);
         insert_countdown = 0;
         std::fill(std::begin(analog), std::end(analog), 0);
         std::fill(std::begin(trigger_pressure), std::end(trigger_pressure), 0);
@@ -376,6 +377,12 @@ bool LibretroHost::environment(unsigned command, void* data) {
         return true; // callback dimensions still determine the uploaded raster
     }
     case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: return active->av_info(*static_cast<retro_system_av_info*>(data));
+    case RETRO_ENVIRONMENT_SET_ROTATION:
+        // The frontend turns the picture (vertical arcade games); the core keeps
+        // drawing in its own orientation and reports the aspect of that drawing.
+        if (!data) return false;
+        active->rotation.store(static_cast<int>(*static_cast<const unsigned*>(data) & 3u));
+        return true;
     case RETRO_ENVIRONMENT_GET_INPUT_BITMASKS: return true;
     // Bit 0 video, bit 1 audio. Preview instances skip audio synthesis.
     case RETRO_ENVIRONMENT_GET_AUDIO_VIDEO_ENABLE: *static_cast<int*>(data) = 1 | (active->want_audio ? 2 : 0); return true;

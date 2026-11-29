@@ -134,6 +134,10 @@ func entry(group: String, id: String) -> Dictionary:
 func preferred_screen(for_kind: String, platform: String, id: String) -> String:
 	var result: String = str(data.defaults.get(for_kind,"standard"))
 	if for_kind == "game" and data.get("game_tv_policy", "custom") == "console": result = console_cabinet(platform)
+	# A console with a cabinet of its own (arcade games: the arcade cabinet) starts
+	# there whatever the TV policy; the player's console or game choice still wins.
+	elif for_kind == "game" and str(preload("res://scripts/emulation/core_registry.gd").BASE.get(platform, {}).get("cabinet", "")) in SCREENS:
+		result = console_cabinet(platform)
 	if for_kind == "game": result=str(entry("platforms",platform).get("screen",result))
 	result=str(entry("games" if for_kind=="game" else "videos",id).get("screen",result))
 	return result if result in SCREENS else "standard"

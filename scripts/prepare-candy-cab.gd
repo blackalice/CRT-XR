@@ -18,6 +18,10 @@ extends SceneTree
 ##   textured, emissive or see-through material keeps one surface, so the whole
 ##   cabinet is a dozen or so draws per eye instead of hundreds.
 ## - Textures get mipmaps and BC7 compression.
+## - Tags the control panel's moving parts (button domes and plungers, stick
+##   shafts and balls) with an ID in vertex colour alpha, and records the press
+##   direction, the sticks' pivots and which pad button each button is, so the
+##   cabinet's shader can press them as the player does (manifest "controls").
 ##
 ## Run with the Godot editor/console executable:
 ##   Godot --headless --path . --script scripts/prepare-candy-cab.gd
@@ -28,6 +32,20 @@ const DROP := ["ACCharVinylBubBob", "ACCharVinylLockNChase", "ACCharVinylMKII", 
 	"ACCharVinylTerraCresta", "ACCharVinylRyu", "ACRearDecalAtlas", "ACCRTScreenPlay", "ACCRTGlassShield"]
 const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 const SOLID := "solid"
+## Moving control parts: 1-6 player 1's buttons, 7-12 player 2's, 13-14 the
+## start buttons, 20/21 the sticks. Collars and rims stay put.
+static var _button := RegEx.create_from_string(r"^AC_P([12])Btn_(\d)_(Dome|Wall|Pivot)$")
+static var _start := RegEx.create_from_string(r"^AC_StartBtn_(\d)_(Dome|Wall|Pivot)$")
+static var _stick := RegEx.create_from_string(r"^AC_P([12])Stick_(Ball|Shaft)$")
+
+static func control_id(name: String) -> int:
+	var m := _button.search(name)
+	if m: return (int(m.get_string(1)) - 1) * 6 + int(m.get_string(2)) + 1
+	m = _start.search(name)
+	if m: return 13 + int(m.get_string(1))
+	m = _stick.search(name)
+	if m: return 19 + int(m.get_string(1))
+	return 0
 
 func _initialize() -> void: call_deferred("run")
 
@@ -51,11 +69,17 @@ func run() -> void:
 	var groups := {}
 	var dropped := {}
 	var screen := {}
+	# Centres of control parts, for the panel's axes and the button layout.
+	var parts := {}
 	var source_triangles := 0
 	for part in scene.find_children("*", "MeshInstance3D", true, false):
 		var mesh := part.mesh as ArrayMesh
 		var transform: Transform3D = part.global_transform
 		if str(part.name) == "AC_CRTScreen": screen = describe_screen(mesh, transform)
+		var part_name := str(part.name)
+		var id := control_id(part_name)
+		if part_name.begins_with("AC_P") or part_name.begins_with("AC_StartBtn"):
+			parts[part_name] = (transform * part.get_aabb()).get_center()
 		for s in mesh.get_surface_count():
 			var material := mesh.surface_get_material(s) as StandardMaterial3D
 			var arrays := mesh.surface_get_arrays(s)
@@ -77,6 +101,7 @@ func run() -> void:
 			var uvs = arrays[Mesh.ARRAY_TEX_UV]
 			var basis := transform.basis.inverse().transposed()
 			var colour := material.albedo_color if material else Color.WHITE
+			colour.a = float(id) / 255.0
 			var finish := Vector2(material.roughness, material.metallic) if material else Vector2(0.8, 0.0)
 			for i in vertices.size():
 				group.vertices.append(transform * vertices[i])
@@ -92,6 +117,7 @@ func run() -> void:
 			if first: bounds = AABB(v, Vector3.ZERO); first = false
 			else: bounds = bounds.expand(v)
 	var offset := Vector3(-bounds.get_center().x, -bounds.position.y, -bounds.get_center().z)
+	var controls := describe_controls(parts, offset)
 	var turned := {}
 	for key in groups:
 		if CandyCabinet.ART.has(key): turned[key] = upright_art(groups[key])
@@ -142,7 +168,7 @@ func run() -> void:
 	var triangles := 0
 	for s in surfaces: triangles += s.triangles
 	var manifest := {"source_sha256": FileAccess.get_sha256(SOURCE), "source_triangles": source_triangles, "triangles": triangles,
-		"surfaces": surfaces, "dropped": dropped, "art_uvs_turned": turned, "size_m": vec(bounds.size), "screen": screen, "texture_count": cache.size(),
+		"surfaces": surfaces, "dropped": dropped, "art_uvs_turned": turned, "controls": controls, "size_m": vec(bounds.size), "screen": screen, "texture_count": cache.size(),
 		"gpu_texture_bytes_with_mips": gpu_bytes, "author": "MATT (hendanagugar)", "license": "CC-BY-4.0",
 		"source_url": "https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93",
 		"modifications": "Third-party artwork removed; marquee, side, control panel, topper, instruction and caution art replaced with CRT XR originals; underside screws removed; meshes merged by material; textures mipmapped and BC7-compressed."}
@@ -179,6 +205,36 @@ func describe_screen(mesh: ArrayMesh, transform: Transform3D) -> Dictionary:
 	return {"centre": [centre.x, centre.y, centre.z], "facing": vec(facing), "up": vec(up), "width": extent.x * 2.0,
 		"height": extent.y * 2.0, "tilt_degrees": rad_to_deg(acos(clampf(facing.dot(Vector3.BACK), -1.0, 1.0))),
 		"rim": nearest, "bulge": farthest - nearest}
+
+## The panel's frame (press direction: from a button's rim to its dome; across;
+## up the panel, away from the player), the sticks' pivots, and which pad button
+## each button is: player 1's two rows of three are, far row left to right,
+## Y X L (punches) and near row B A R (kicks), as FinalBurn Neo lays out six
+## buttons; player 1's start button is Start. Positions are in the prepared mesh.
+func describe_controls(parts: Dictionary, offset: Vector3) -> Dictionary:
+	if not parts.has("AC_P1Btn_0_Dome") or not parts.has("AC_P1Btn_0_Rim"): return {}
+	var press: Vector3 = (parts["AC_P1Btn_0_Dome"] - parts["AC_P1Btn_0_Rim"]).normalized()
+	var right := (Vector3.RIGHT - press * press.dot(Vector3.RIGHT)).normalized()
+	var forward := press.cross(right).normalized()
+	if forward.z > 0.0: forward = -forward
+	var buttons: Array = []
+	var p1: Array = []
+	for i in range(6):
+		var key := "AC_P1Btn_%d_Dome" % i
+		if parts.has(key): p1.append([i + 1, (parts[key] as Vector3).dot(right), (parts[key] as Vector3).dot(forward)])
+	if p1.size() == 6:
+		p1.sort_custom(func(a, b): return a[2] > b[2])
+		var far := p1.slice(0, 3); var near := p1.slice(3, 6)
+		far.sort_custom(func(a, b): return a[1] < b[1]); near.sort_custom(func(a, b): return a[1] < b[1])
+		for pair in [[far, [1, 9, 10]], [near, [0, 8, 11]]]:
+			for k in range(3): buttons.append([pair[0][k][0], pair[1][k]])
+	if parts.has("AC_StartBtn_0_Dome"): buttons.append([13, 3])
+	var pivots: Array = []
+	for player in [1, 2]:
+		# The stick turns about where it passes through the panel: its dust washer.
+		var key := "AC_P%dStick_Washer" % player
+		pivots.append(vec(parts[key] + offset) if parts.has(key) else [0, 0, 0])
+	return {"press": vec(press), "right": vec(right), "forward": vec(forward), "stick_pivots": pivots, "buttons": buttons}
 
 ## Image rows run top to bottom (v grows downwards). If v grows towards "up"
 ## on the face (world up, laid onto the face's plane: up the slope for the

@@ -1,0 +1,80 @@
+extends RefCounted
+## Arcade romsets, from the arcade plugin's table (scripts/build-arcade-db.py,
+## read from FinalBurn Neo's DATs): what each set is called, whether it's a game
+## (not a BIOS), whether it runs vertically, and whether a ZIP on disk has the
+## ROMs the core needs, so a wrong or incomplete set gets a plain message
+## instead of a black screen.
+const Archive = preload("res://scripts/content/rom_archive.gd")
+
+## set name -> {title, year, maker, system, parent, romof, bios, vertical, status, roms: [[crc, size, shared]]}
+static var sets: Dictionary = {}
+static var loaded_from := ""
+
+## Reads a table (gzip TSV) once per path; `text` replaces it (checks).
+static func load_table(path: String, text := "") -> void:
+	if text.is_empty() and loaded_from == path and not sets.is_empty(): return
+	if text.is_empty():
+		var packed := FileAccess.get_file_as_bytes(path)
+		if packed.is_empty(): return
+		text = packed.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
+	sets.clear()
+	loaded_from = path
+	for line in text.split("\n", false):
+		var f := line.split("\t")
+		if f.size() < 9: continue
+		var roms: Array = []
+		for item in f[8].split(" ", false):
+			var shared := item.begins_with("*")
+			var parts := item.trim_prefix("*").split(":")
+			if parts.size() == 2: roms.append([parts[0], int(parts[1]), shared])
+		sets[f[0]] = {"title": f[1], "year": f[2], "maker": f[3], "system": f[4], "parent": f[5], "romof": f[6],
+			"bios": f[7].contains("b"), "vertical": f[7].contains("v"),
+			"status": "good" if f[7].contains("g") else ("imperfect" if f[7].contains("i") else ("preliminary" if f[7].contains("p") else "")),
+			"roms": roms}
+
+static func romset_name(path: String) -> String:
+	return path.get_file().get_basename().to_lower()
+
+static func info(path: String) -> Dictionary:
+	return sets.get(romset_name(path), {})
+
+## A playable game: known to the core and not a BIOS. Unknown sets count as
+## games too (a newer set than the table), so the library still lists them.
+static func is_game(path: String) -> bool:
+	var known := info(path)
+	return known.is_empty() or not known.bios
+
+static func title(path: String) -> String:
+	return str(info(path).get("title", ""))
+
+## What's wrong with a set, in plain words, or "" when every ROM is there (in
+## its ZIP, its parent's or its BIOS's, beside it). Unknown sets aren't judged.
+static func problem(path: String) -> String:
+	var known := info(path)
+	if known.is_empty(): return ""
+	var folder := path.get_base_dir()
+	var have := crcs(path)
+	var parent_name: String = known.parent
+	var bios_name: String = known.romof if known.romof != known.parent else (str(sets.get(parent_name, {}).get("romof", "")) if not parent_name.is_empty() else "")
+	if not parent_name.is_empty(): have.merge(crcs(folder.path_join(parent_name + ".zip")))
+	# A BIOS's ROMs ride in its own ZIP; the set's own list has only the game's.
+	if not bios_name.is_empty() and sets.has(bios_name) and sets[bios_name].bios and crcs(folder.path_join(bios_name + ".zip")).is_empty():
+		return "%s needs %s.zip (the %s BIOS) in the same folder." % [known.title, bios_name, sets[bios_name].title]
+	var missing := 0
+	var total := 0
+	for rom in known.roms:
+		total += 1
+		if not have.has(rom[0]): missing += 1
+	if missing == 0: return ""
+	if not parent_name.is_empty() and not FileAccess.file_exists(folder.path_join(parent_name + ".zip")) and missing < total:
+		return "%s is a clone: it also needs its parent set, %s.zip, in the same folder." % [known.title, parent_name]
+	if missing == total:
+		return "%s doesn't match FinalBurn Neo's set (none of its ROMs are the ones it expects). It may be for another emulator version." % known.title
+	return "%s is missing %d of %d ROMs for FinalBurn Neo. The set may be for another emulator version." % [known.title, missing, total]
+
+## CRC-32s in a ZIP, as a set (hex string -> true).
+static func crcs(zip_path: String) -> Dictionary:
+	var result := {}
+	if not FileAccess.file_exists(zip_path): return result
+	for entry in Archive.entries(zip_path): result["%08x" % int(entry.crc)] = true
+	return result

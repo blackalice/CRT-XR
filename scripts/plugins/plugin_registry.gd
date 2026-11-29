@@ -20,10 +20,10 @@ const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "
 ## Behaviours the host has, which a console switches on by name. DETECTORS must
 ## match core_registry.gd's DETECTORS and FOLDER_DETECTORS (tests/console_traits.gd checks).
 const DETECTORS := ["gamecube_disc", "wii_disc", "sega_cd_header", "sega_header", "psx_disc", "ps2_disc", "psp_disc",
-	"psx_eboot", "psp_eboot", "chd_folder", "zip_disc", "m3u"]
-const BEHAVIOURS := {"identity": ["sha1", "sha1_skip_copier_header", "nintendo_id", "psp_serial", "ps2_serial"],
+	"psx_eboot", "psp_eboot", "chd_folder", "zip_disc", "m3u", "arcade_romset"]
+const BEHAVIOURS := {"identity": ["sha1", "sha1_skip_copier_header", "nintendo_id", "psp_serial", "ps2_serial", "arcade_set"],
 	"sram": ["keep_tail"], "memory_card": ["per_game"]}
-const NAME_SOURCES := ["game_db", "gametdb", "redump_csv"]
+const NAME_SOURCES := ["game_db", "gametdb", "redump_csv", "arcade_dat"]
 ## Libretro button names a console's "buttons" and layouts may use.
 const BUTTON_NAMES := ["b", "y", "select", "start", "up", "down", "left", "right", "a", "x", "l", "r", "l2", "r2", "l3", "r3"]
 const SYSTEM_PATTERN := "^[a-z0-9_]{2,32}$"

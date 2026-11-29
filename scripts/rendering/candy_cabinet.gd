@@ -42,6 +42,7 @@ static func load_cabinet(parent: Node3D) -> Dictionary:
 	var screen: Dictionary = manifest.screen
 	var cabinet := packed.instantiate() as MeshInstance3D
 	apply_art(cabinet)
+	panel_material(cabinet, manifest.get("controls", {}))
 	var holder := Node3D.new()
 	holder.name = "ImportedCabinet"
 	holder.set_meta("cabinet", ID)
@@ -81,6 +82,42 @@ static func screen_arrays(width: float, height: float, depth: float) -> Array:
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array()
 	return arrays
+
+## The control panel's material (the plain-coloured surface), set up with the
+## panel's frame so CRTWorld.update_panel() can press buttons and tilt sticks.
+## Its own copy, so a rebuilt cabinet starts with nothing pressed.
+static func panel_material(cabinet: MeshInstance3D, controls: Dictionary) -> void:
+	var mesh := cabinet.mesh as ArrayMesh
+	for i in mesh.get_surface_count():
+		if mesh.surface_get_name(i) != "solid": continue
+		var material := (mesh.surface_get_material(i) as ShaderMaterial).duplicate() as ShaderMaterial
+		if controls.has("press"):
+			material.set_shader_parameter("press", vector(controls.press))
+			material.set_shader_parameter("stick_pivot_1", vector(controls.stick_pivots[0]))
+			material.set_shader_parameter("stick_pivot_2", vector(controls.stick_pivots[1]))
+		cabinet.set_surface_override_material(i, material)
+		cabinet.set_meta("panel", material)
+		cabinet.set_meta("controls", controls)
+
+static func vector(values: Array) -> Vector3:
+	return Vector3(values[0], values[1], values[2])
+
+## The buttons pressed (bit per moving part) and each stick's turn, for a
+## controller's Libretro button bits and left stick (-32768..32767, down positive).
+## A stick leans up to `tilt` radians toward where it's pushed; the D-pad leans it fully.
+static func panel_state(controls: Dictionary, mask: int, analog: PackedInt32Array, tilt := 0.32) -> Dictionary:
+	var pressed := 0
+	for pair in controls.get("buttons", []):
+		if mask & (1 << int(pair[1])): pressed |= 1 << (int(pair[0]) - 1)
+	var push := Vector2(analog[0], analog[1]) / 32767.0 if analog.size() >= 2 else Vector2.ZERO
+	var digital := Vector2(float(mask & (1 << 7) != 0) - float(mask & (1 << 6) != 0), float(mask & (1 << 5) != 0) - float(mask & (1 << 4) != 0))
+	if digital != Vector2.ZERO: push = digital.normalized()
+	var turn := Vector4(1, 0, 0, 0)
+	if push.length() > 0.05 and controls.has("press"):
+		var lean := vector(controls.right) * push.x + vector(controls.forward) * -push.y
+		var axis := vector(controls.press).cross(lean).normalized()
+		turn = Vector4(axis.x, axis.y, axis.z, minf(push.length(), 1.0) * tilt)
+	return {"pressed": pressed, "stick": turn}
 
 ## Puts the art on its surfaces: the player's own PNG when there is one,
 ## otherwise CRT XR's (artwork/candy-cab).

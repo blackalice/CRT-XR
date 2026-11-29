@@ -738,8 +738,60 @@
           "sha256": "e057516b016a2cc74212a8ecc3465194122593e05686e607cfd98bdc7f7e943c"
         }
       ]
+    },
+    {
+      "core": "fbneo",
+      "platform": "linux",
+      "source_commit": "d31b38812e1b7bc810c864f038bbce6873490288",
+      "origin": "Local source build",
+      "binary_sha256": "3e054299567b9e6c134fd1162612c089231fabec463ffa2aed97f05435280014",
+      "source_archive": "sources/fbneo-d31b38812e1b7bc810c864f038bbce6873490288.tar.gz",
+      "source_sha256": "4591a6b04561c213be29b6c198f89548e81ada075ff21162aff7817937836fb8",
+      "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "cxx_compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+      "make_version": "GNU Make 4.3",
+      "make_arguments": [
+        "-C",
+        "<extracted-source>/src/burner/libretro",
+        "-f",
+        "Makefile",
+        "-j28",
+        "platform=unix",
+        "CC=gcc",
+        "CXX=g++",
+        "GIT_VERSION= d31b388"
+      ],
+      "source_date_epoch": "1795902467",
+      "build_log_sha256": "a04d24a34f24bfa66b980bd0f20658c920b2056dfc40a8bf7ca742ca57063863",
+      "patches": []
+    },
+    {
+      "core": "fbneo",
+      "platform": "windows",
+      "source_commit": "d31b38812e1b7bc810c864f038bbce6873490288",
+      "origin": "Local source build",
+      "binary_sha256": "6f841781c9ed94c5bb0845b4ccf72f37bae5b724fbaf24b95f7d0de372f2a559",
+      "source_archive": "sources/fbneo-d31b38812e1b7bc810c864f038bbce6873490288.tar.gz",
+      "source_sha256": "4591a6b04561c213be29b6c198f89548e81ada075ff21162aff7817937836fb8",
+      "compiler": "x86_64-w64-mingw32-gcc-posix (GCC) 13-posix",
+      "cxx_compiler": "x86_64-w64-mingw32-g++-posix (GCC) 13-posix",
+      "make_version": "GNU Make 4.3",
+      "make_arguments": [
+        "-C",
+        "<extracted-source>/src/burner/libretro",
+        "-f",
+        "Makefile",
+        "-j28",
+        "platform=win",
+        "CC=x86_64-w64-mingw32-gcc-posix -static -static-libgcc -static-libstdc++",
+        "CXX=x86_64-w64-mingw32-g++-posix -static -static-libgcc -static-libstdc++",
+        "GIT_VERSION= d31b388"
+      ],
+      "source_date_epoch": "1795902467",
+      "build_log_sha256": "0f934a01ab48b0d3e57103bb1336df95dcab6f9789c580ab78510da4edf75224",
+      "patches": []
     }
   ],
-  "build_environment": "PRETTY_NAME=\"Ubuntu 22.04.5 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"22.04\"\nVERSION=\"22.04.5 LTS (Jammy Jellyfish)\"\nVERSION_CODENAME=jammy\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=jammy\n",
-  "built_utc": "2026-11-03T11:27:55.617541+00:00"
+  "build_environment": "PRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.1 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "built_utc": "2026-11-29T20:01:17.757995+00:00"
 }

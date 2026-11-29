@@ -68,6 +68,9 @@ var core_identity := ""
 var system_id := "snes"
 var save_directory := "user://saves"
 var display_aspect := 4.0 / 3.0
+## Quarter turns counter-clockwise the core asks for (vertical arcade games):
+## the picture is turned for display, and its shape with it (shown_aspect()).
+var rotation := 0
 var fps := 60.0
 var accumulator := 0.0
 var texture: ImageTexture
@@ -861,9 +864,15 @@ func update_display_aspect(info: Dictionary) -> void:
 	if not info.has("display_aspect"): return
 	var reported := float(info.get("display_aspect",0.0))
 	var aspect: float = reported if is_finite(reported) and reported>=.2 and reported<=8.0 else Registry.SYSTEMS.get(system_id,{"aspect":4.0/3.0}).aspect
-	if not is_equal_approx(display_aspect,aspect):
+	var turned := int(info.get("rotation", rotation)) & 3
+	if not is_equal_approx(display_aspect,aspect) or turned != rotation:
 		display_aspect=aspect
-		aspect_changed.emit(aspect)
+		rotation=turned
+		aspect_changed.emit(shown_aspect())
+
+## The picture's shape as shown: a vertical game turned a quarter is taller than wide.
+func shown_aspect() -> float:
+	return display_aspect if rotation % 2 == 0 else 1.0 / maxf(display_aspect, 0.01)
 
 func update_texture(force := false, preview: Dictionary = {}) -> void:
 	var info: Dictionary = preview if not preview.is_empty() else core.info()

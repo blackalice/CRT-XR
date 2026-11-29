@@ -45,7 +45,7 @@ func run() -> void:
 	Registry.reload_systems([{"path": "res://plugins", "origin": "bundled"}])
 	var linux := PluginRegistry.platform_key() == "linuxbsd"
 	var linux_only: Array = ["gamecube", "wii", "ps2", "psp"].filter(func(system): return Registry.SYSTEMS.has(system))
-	check(linux_only.size() == (4 if linux else 0) and Registry.SYSTEMS.size() == (20 if linux else 16), "On %s a player has %d consoles; GameCube, Wii, PS2 and PSP only on Linux: %s" % [PluginRegistry.platform_key(), Registry.SYSTEMS.size(), linux_only])
+	check(linux_only.size() == (4 if linux else 0) and Registry.SYSTEMS.size() == (25 if linux else 21), "On %s a player has %d consoles; GameCube, Wii, PS2 and PSP only on Linux: %s" % [PluginRegistry.platform_key(), Registry.SYSTEMS.size(), linux_only])
 	OS.set_environment("CRT_XR_TEST_ALL_PLATFORMS", all_platforms)
 	Registry.reload_systems([{"path": "res://plugins", "origin": "bundled"}])
 

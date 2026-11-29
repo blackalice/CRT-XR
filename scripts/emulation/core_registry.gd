@@ -180,7 +180,9 @@ static func game_db_path(system: String) -> String:
 ## each reads. A console lists the ones that mean it ("detect"); a check no
 ## console lists is skipped, so removing a console's plugin changes nothing for
 ## the others. Besides these, "chd_folder" (a .chd in the console's folder),
-## "zip_disc" (a zipped disc in its folder) and "m3u" (playlists of its discs).
+## "zip_disc" (a zipped disc in its folder), "m3u" (playlists of its discs) and
+## "arcade_romset" (a ZIP in its folder is a whole arcade romset, given to the
+## core as it is, with its parent and BIOS sets beside it).
 const DETECTORS := [
 	["gamecube_disc", ["iso", "gcm", "rvz", "wia", "wbfs"]],
 	["wii_disc", ["iso", "gcm", "rvz", "wia", "wbfs"]],
@@ -192,7 +194,8 @@ const DETECTORS := [
 	["psx_eboot", ["pbp"]],
 	["psp_eboot", ["pbp"]],
 ]
-const FOLDER_DETECTORS := ["chd_folder", "zip_disc", "m3u"]
+const FOLDER_DETECTORS := ["chd_folder", "zip_disc", "m3u", "arcade_romset"]
+const ArcadeSets = preload("res://scripts/content/arcade_sets.gd")
 ## Extensions never claimed by "extensions" alone: .md also means Markdown.
 const NEEDS_DETECTOR := ["md"]
 ## The checks a cue sheet's first image goes through.
@@ -293,6 +296,11 @@ static func archive_game(path: String) -> Dictionary:
 	var cached: Dictionary = archive_cache.get(path, {})
 	if cached.get("stamp", -1) == stamp: return cached.game
 	var game := {}
+	var console := folder_system(path)
+	if detects(console, "arcade_romset"):
+		game = arcade_game(path, console)
+		archive_cache[path] = {"stamp": stamp, "game": game}
+		return game
 	for entry in Archive.entries(path):
 		var extension: String = entry.name.get_extension().to_lower()
 		var system := extension_system(extension)
@@ -306,6 +314,18 @@ static func archive_game(path: String) -> Dictionary:
 	if game.is_empty(): game = archived_disc(path)
 	archive_cache[path] = {"stamp": stamp, "game": game}
 	return game
+
+## An arcade romset: the whole ZIP is the game ({system, romset: true, size}).
+## BIOS sets aren't games. A set the table places on another installed arcade
+## console (a CPS-2 game in an "arcade" folder) is listed there.
+static func arcade_game(path: String, console: String) -> Dictionary:
+	ArcadeSets.load_table(game_db_path(console))
+	if not ArcadeSets.is_game(path): return {}
+	var system := str(ArcadeSets.info(path).get("system", console))
+	if not detects(system, "arcade_romset"): system = console
+	var total := 0
+	for item in Archive.entries(path): total += item.size
+	return {"system": system, "entry": "", "romset": true, "size": total}
 
 ## A disc in a ZIP, judged by its folder like a CHD: its tracks are compressed.
 ## The cue leads; a ZIP holding just one image plays that image.
@@ -356,8 +376,8 @@ static func content_hash(path: String) -> String:
 		return known.sha256
 	var game := archive_game(path)
 	if game.is_empty(): return ""
-	# A disc ZIP's directory already carries each track's CRC-32 and size.
-	if game.get("disc", false) and not game.has("sha256"):
+	# A disc ZIP's (or romset's) directory already carries each file's CRC-32 and size.
+	if (game.get("disc", false) or game.get("romset", false)) and not game.has("sha256"):
 		var listing := HashingContext.new()
 		listing.start(HashingContext.HASH_SHA256)
 		for item in Archive.entries(path): listing.update(("%s|%08x|%d\n" % [item.name.get_file(), item.crc, item.size]).to_utf8_buffer())
@@ -378,6 +398,8 @@ static func content_file(path: String) -> String:
 	if path.get_extension().to_lower() != "zip": return path
 	var game := archive_game(path)
 	if game.is_empty(): return ""
+	# The core opens a romset ZIP itself, finding its parent and BIOS beside it.
+	if game.get("romset", false): return path
 	if game.get("disc", false): return Archive.unpacked_disc(path, game.entry)
 	return Archive.extract(path, game.entry)
 

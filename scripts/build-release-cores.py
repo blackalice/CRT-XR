@@ -60,6 +60,11 @@ SPECS=[
    ['GLideN64/licenses/readerwriterqueue/LICENSE.md','GLideN64-readerwriterqueue-LICENSE.md']]},
  # OpenGL only, matching the host. Required submodules are archived at the gitlink
  # revisions from this pinned tree so source-only releases can rebuild offline.
+ # Arcade: FinalBurn Neo (CPS1/2/3, Neo Geo, Cave, Toaplan, Konami...). Non-commercial
+ # licence (free distribution, changes published, licence text verbatim; see
+ # docs/ARCADE-PLAN.md). Software rendering; no extra host libraries.
+ {'core':'fbneo','repository':'fbneo','revision':'d31b38812e1b7bc810c864f038bbce6873490288','directory':'src/burner/libretro','makefile':'Makefile',
+  'licenses':[['src/license.txt','FBNeo-LICENSE.txt']]},
  {'core':'flycast','repository':'flycast','patches':['flycast-vmu-lcd.patch'],'revision':'7adbf3caef251b153e348df3f469a0f35878339d','recipe':'cmake',
   'submodules':['core/deps/libchdr','core/deps/asio','core/deps/xbyak','core/deps/tinygettext','core/deps/tinygettext/external/tinycmmc'],
   'cmake_args':['-DLIBRETRO=ON','-DUSE_VULKAN=OFF','-DUSE_DX9=OFF','-DUSE_DX11=OFF',

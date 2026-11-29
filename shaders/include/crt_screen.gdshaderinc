@@ -9,6 +9,10 @@ uniform sampler2D signal_texture : source_color, filter_linear, repeat_disable;
 uniform vec2 signal_size = vec2(256.0,240.0);
 uniform vec2 raster_size = vec2(0.0);
 uniform vec4 picture_rect = vec4(.045,.045,.91,.91);
+// Quarter turns counter-clockwise for display (vertical arcade games). The
+// scanlines, mask and edges follow the game's own raster, as on a monitor
+// turned on its side.
+uniform int rotation = 0;
 uniform float scanlines = .22;
 uniform float mask_strength = .10;
 uniform float glow_strength = .12;
@@ -72,6 +76,9 @@ vec3 crt_screen(vec2 screen_uv) {
   uv.x += sin(uv.y*17.0+TIME*31.0)*.010*degauss;
   uv.y += sin(uv.x*11.0+TIME*23.0)*.006*degauss;
  }
+ if(rotation==1) uv = vec2(1.0-uv.y, uv.x);
+ else if(rotation==2) uv = vec2(1.0)-uv;
+ else if(rotation==3) uv = vec2(uv.y, 1.0-uv.x);
  vec2 raster = raster_size.x>0.0 ? raster_size : signal_size;
  vec2 pixel = uv*raster;
  vec2 footprint = fwidth(pixel);

@@ -578,7 +578,7 @@ func start_application() -> void:
 	for device in Input.get_connected_joypads():
 		print("Controller ", device, ": ", Input.get_joy_name(device))
 	emulator.content_changed.connect(func(texture):
-		if loading_path.is_empty() and (not is_instance_valid(visualizer) or not visualizer.active): world.picture.set_source(texture, true))
+		if loading_path.is_empty() and (not is_instance_valid(visualizer) or not visualizer.active): world.picture.set_source(texture, true, Vector2.ZERO, emulator.rotation))
 	emulator.frame_presented.connect(func(image: Image):
 		if is_instance_valid(visualizer) and visualizer.active: return
 		# The loading card stays up through a disc's black boot frames.
@@ -597,7 +597,7 @@ func start_application() -> void:
 		if not active and not loading_game: end_loading()
 		profile_boot_action("cover", func(): show_game_cover(emulator.rom_path if active else ""))
 		profile_boot_action("preferences", func(): change_game_preferences(active))
-		profile_boot_action("programme", func(): show_programme(active, emulator.fps, emulator.display_aspect))
+		profile_boot_action("programme", func(): show_programme(active, emulator.fps, emulator.shown_aspect()))
 		# The outgoing game keeps its play; the clock starts again for the new one.
 		save_play_clock()
 		play_clock_game = emulator.rom_path if active else ""
@@ -1008,6 +1008,7 @@ func _process(delta: float) -> void:
 	if world.television.position != tv_position: world.television.position = tv_position
 	if world.television.scale != Vector3.ONE * tv_scale: world.television.scale = Vector3.ONE * tv_scale
 	vmu_display.tick(delta,emulator)
+	if world.cabinet == "candy": world.update_panel(emulator.gamepad.mask(false), emulator.gamepad.analog())
 	emulator.tv_audio.update_pose(displayed,Vector3(0,1.25,0),world.television.position,delta)
 	music.update_pose(displayed,Vector3(0,1.25,0),world.television.position,delta)
 	diagnostics_elapsed += delta
@@ -1431,9 +1432,11 @@ func show_programme(active: bool, rate: float, aspect: float) -> void:
 		world.picture.set_source(card_view.get_texture(), false, Vector2(Pattern.SIZE))
 
 func update_programme_aspect(aspect: float) -> void:
-	if tv_menu != null and tv_menu.active: tv_menu.saved.aspect=aspect
+	var turns: int = emulator.rotation if emulator.loaded and not video.loaded else 0
+	if tv_menu != null and tv_menu.active: tv_menu.saved.aspect=aspect; tv_menu.saved.rotation=turns
 	elif loading_path.is_empty():
 		world.picture.source_aspect=aspect
+		world.picture.rotation=turns
 		world.picture.refresh()
 
 ## Puts the loading card for a disc game on the TV, with progress 0..1 while it
@@ -1490,8 +1493,8 @@ func end_loading() -> void:
 	if emulator.loaded and emulator.texture != null:
 		signal_view.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		world.picture.source_rate = emulator.fps
-		world.picture.source_aspect = emulator.display_aspect
-		world.picture.set_source(emulator.texture, true)
+		world.picture.source_aspect = emulator.shown_aspect()
+		world.picture.set_source(emulator.texture, true, Vector2.ZERO, emulator.rotation)
 	elif not emulator.loaded and not video.loaded: show_programme(false, 60.0, 4.0 / 3.0)
 
 ## A game's picture has started once a frame shows something other than black,
@@ -1532,6 +1535,15 @@ func play_video(path: String, from_seconds := 0.0) -> bool:
 	programme_changing = false
 	if not opened: settle_programme()
 	return opened
+
+## What's wrong with an arcade romset, or "" (not arcade, or complete).
+func arcade_set_problem(path: String) -> String:
+	if path.get_extension().to_lower() != "zip": return ""
+	var system: String = emulator.Registry.identify(path)
+	if not emulator.Registry.detects(system, "arcade_romset"): return ""
+	var Sets = emulator.Registry.ArcadeSets
+	Sets.load_table(emulator.Registry.game_db_path(system))
+	return Sets.problem(path)
 
 ## After a programme change that didn't start anything: nothing is playing, so
 ## the TV goes to the one for no programme.
@@ -1657,6 +1669,14 @@ func load_game_async(path: String, background := true) -> bool:
 func _load_game(path: String, background: bool) -> bool:
 	if visualizer.active: visualizer.leave()
 	startup_message = ""
+	# An arcade set missing ROMs (or its BIOS, or its parent) would only show a
+	# black screen: say what's wrong instead, before anything is stopped.
+	var arcade_problem := arcade_set_problem(path)
+	if not arcade_problem.is_empty():
+		startup_message = arcade_problem
+		if not settings_panel.visible: toggle_settings()
+		menu.show_error(arcade_problem)
+		return false
 	var restore_paused := was_paused_before_menu
 	programme_changing = true
 	if video.loaded: stop_video()

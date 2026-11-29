@@ -42,6 +42,9 @@ var elapsed := 0.0
 var safe_rect := Rect2(0.03, 0.03, 0.94, 0.94)
 var tube_aspect := 4.0 / 3.0
 var source_aspect := 4.0 / 3.0
+## Quarter turns counter-clockwise for the picture (a vertical arcade game);
+## source_aspect is already the turned shape. Menus and cards are never turned.
+var rotation := 0
 var source_size := Vector2(256, 240)
 ## Native cards retain sharp text while the phosphor/scanline raster is 240 lines.
 var raster_size := Vector2(256, 240)
@@ -94,7 +97,8 @@ func configure(material: ShaderMaterial, texture: Texture2D, aperture: Rect2, as
 	screen.set_shader_parameter("beam_texture",beam.get_texture())
 	set_source(texture)
 
-func set_source(texture: Texture2D, driven_by_frames := false, raster := Vector2.ZERO) -> void:
+func set_source(texture: Texture2D, driven_by_frames := false, raster := Vector2.ZERO, turns := 0) -> void:
+	rotation = turns & 3
 	frame_driven = driven_by_frames
 	frame_pending = true
 	source_texture = texture
@@ -159,6 +163,7 @@ func refresh() -> void:
 	var shown := shown_values()
 	var area := picture_rect()
 	screen.set_shader_parameter("picture_rect", Vector4(area.position.x, area.position.y, area.size.x, area.size.y))
+	screen.set_shader_parameter("rotation", 0 if menu_fitting else rotation)
 	screen.set_shader_parameter("signal_size", source_size)
 	screen.set_shader_parameter("raster_size", raster_size)
 	screen.set_shader_parameter("fitting_guides", guides)

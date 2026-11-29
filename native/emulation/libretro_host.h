@@ -89,6 +89,9 @@ public:
     bool want_audio = true;
     double fps = 60.0, sample_rate = 32040.0;
     std::atomic<double> display_aspect{0.0}; // zero: frontend/platform fallback
+    // RETRO_ENVIRONMENT_SET_ROTATION: 0-3, the picture turned that many quarter
+    // turns counter-clockwise for display (vertical arcade games).
+    std::atomic<int> rotation{0};
     std::string error, name;
     std::vector<std::uint8_t> rgba;
     std::vector<std::int16_t> pcm;

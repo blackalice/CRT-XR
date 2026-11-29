@@ -7,6 +7,7 @@ extends RefCounted
 ## downloaded. What each file matched is cached by path and modified time,
 ## so only new or changed files are read again.
 const Registry = preload("res://scripts/emulation/core_registry.gd")
+const ArcadeSets = preload("res://scripts/content/arcade_sets.gd")
 const Archive = preload("res://scripts/content/rom_archive.gd")
 const CoreData = preload("res://scripts/emulation/core_data.gd")
 const GameTitle = preload("res://scripts/content/game_title.gd")
@@ -80,6 +81,7 @@ static func fingerprint(system: String, path: String) -> String:
 		if discs.is_empty(): return ""
 		path = discs[0]; extension = path.get_extension().to_lower()
 	match identity(system):
+		"arcade_set": return "a:" + ArcadeSets.romset_name(path)
 		"nintendo_id": return nintendo_id(path)
 		"psp_serial": return psp_serial(path)
 		"ps2_serial": return ps2_serial(path)
@@ -196,6 +198,10 @@ static func table_for(system: String) -> Dictionary:
 	if tables.has(system): return tables[system]
 	var table: Dictionary = {}
 	match names_source(system):
+		"arcade_dat":
+			# Arcade sets by their set name, from FinalBurn Neo's DATs (arcade_sets.gd).
+			ArcadeSets.load_table(Registry.game_db_path(system))
+			for set_name in ArcadeSets.sets: table["a:" + set_name] = ArcadeSets.sets[set_name].title
 		"gametdb":
 			# Dolphin ships GameTDB's titles, "GALE01 = Super Smash Bros. Melee".
 			var spec: Dictionary = Registry.BASE.get(system, {})
