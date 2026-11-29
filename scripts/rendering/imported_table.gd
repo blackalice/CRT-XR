@@ -18,7 +18,9 @@ static func build(parent: Node3D, top: float, cabinet: AABB, compact := false) -
     stand.position=Vector3(cabinet.get_center().x,floor_y,cabinet.get_center().z)
     table.name="TopShelf"
     table.scale=Vector3.ONE*uniform_scale
-    if compact: table.scale.z=depth/bounds.size.z
+    # The wide TV fills a table its own width; stretch the top sideways (not
+    # taller) so the clock radio and game boxes still fit either side.
+    if compact: table.scale.z=depth/bounds.size.z; table.scale.x=(cabinet.size.x+1.60)/bounds.size.x
     table.position=-Vector3(bounds.get_center().x,bounds.position.y,bounds.get_center().z)*table.scale
     stand.set_meta("floor_y",floor_y)
     stand.set_meta("source","Wood Drawer & Tables Set / wide table")

@@ -2,7 +2,8 @@ shader_type spatial;
 // Soft contact darkening under props: multiplies the surface below, standing in
 // for the baked contact AO that the table and TV use. Vertex colour rg is the
 // prop footprint as a fraction of the quad.
-render_mode unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled;
+// No fog: fog's black would multiply the surface below to black.
+render_mode unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform float strength = 0.5;
 varying vec2 core;
 

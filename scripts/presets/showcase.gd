@@ -46,7 +46,11 @@ const ROOM := {
 	"follow_clock": false,
 	"ambience": 0,
 	"ambience_level": 0.5,
-	"crt_whine": false
+	"crt_whine": false,
+	"rim_light": 0.5,
+	"show_table_lamp": false,
+	"show_dust": true,
+	"lightning": false
 }
 const PICTURE := {
 	"width": 1.0,

@@ -132,8 +132,9 @@ Changes:
 
 * The key lamp's shadow map is skipped when nothing casts (contact baking
   disables casting on the cabinet and furniture; the floor no longer casts).
-* The distance-fade overlay, a second blended draw, is attached only to parts
-  reaching past `fade_begin` (6 of 7 skipped at the default view).
+* The distance fade is black depth fog, worked out in each surface's own draw.
+  (It replaced a black overlay that was a second blended draw on parts reaching
+  past `fade_begin`.)
 * Each eye's edge fade multiplies the eye copy instead of a full-screen blend.
 * The shared composite and beam passes redraw once per game frame (or composite
   frame index), not every display frame.

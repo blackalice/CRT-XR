@@ -78,7 +78,7 @@ not loaded into generative image tools or visually inspected by the assistant.
 | Game | ROM browser, last game, pause, states, test signal, input-delay preview |
 | View | Distance, screen height, stick binding and speed, scale, stereo, fullscreen, IPD, convergence, FOV, soft edges, smoothing |
 | Picture | Scanlines, phosphor mask and glow, glass reflection, screen curvature |
-| Room | Room presets (built-in moods and three of your own), ambient/lamp/fill energy, warmth, lamp position, floor style and brightness, props (clock radio, 24-hour clock, VCR, game boxes, your game on the box), room sound and tube whine, follow the time of day, fade distances, shadows |
+| Room | Room presets (built-in moods and three of your own), ambient/lamp/fill energy, warmth, lamp position, floor style and brightness, props (clock radio, 24-hour clock, VCR, game boxes, your game on the box, table lamp), rim light, dust in the light, lightning with the rain, room sound and tube whine, follow the time of day, fade distances, shadows |
 | Setup | Tracking provider, axis inversion, diagnostic overlay |
 
 ## Lighting and furniture
@@ -158,12 +158,25 @@ models or textures; `scripts/rendering/room_props.gd`, `shaders/prop_*.gdshader`
 - Three **game boxes** (a plastic clamshell between two cardboard cartons)
   right of the TV. Each box uses cover, spine and edge artwork from
   `artwork/game-boxes/`, lit by the room and screen without emission.
-  **Your game on the box** (on by default) prints the playing game's front cover
-  on the top carton, from the player's existing scrapes (`covers` or
-  `box2dfront`; never screenshots or 3D renders), loaded at 512 px on a worker
-  thread. Portrait covers lie turned, like a box put down sideways; any spare
-  edge and the spine take the cover's average colour. Without a cover, or with no
-  game loaded, the box keeps its own print.
+  **Your game on the box** (on by default) stands the playing game's own box in
+  front of the pile, facing you and leaning back on it, with its front cover from
+  the player's scrapes (`covers` or `box2dfront`; never screenshots or 3D renders)
+  or downloaded box art, loaded at 512 px on a worker thread. (The cover used to
+  be printed on the top carton, but from a seated view that face is edge-on.)
+  The box is sized for the console (`RoomExtras.BOX_SIZES`): a cardboard carton
+  for NES, SNES, N64 and the handhelds, a plastic case for Sega and the DVD-era
+  consoles, a CD jewel case for PlayStation, PC Engine and Dreamcast. The cover's
+  own shape sets the other side, so a US SNES carton lies wide and a PAL one
+  stands tall. The spine, edges and back take the cover's average colour. The
+  pile moves back to make room, and returns when there's no cover.
+- A **table lamp** (off by default) at the back of the table, on the clock
+  radio's side: a procedural foot, stem and fabric shade. When it's on it carries
+  the room's warm light (its colour and the lamp brightness) in place of the
+  unseen spot, its shade glows, and the lamp position controls step aside. One
+  unshadowed omni light; off with the lights off.
+
+The **widescreen** TV gets a table stretched sideways (not taller), so the clock
+radio, game boxes and lamp fit beside it as they do beside the standard TV.
 
 ### Room sound and time of day
 
@@ -175,6 +188,31 @@ it. **Room → Lighting → Follow the time of day** (off by default) shifts you
 lighting by the hour: brighter and cooler by day, warmer in the evening, dimmer
 in the small hours. The saved values don't change, so turning it off restores
 the room exactly. These are room settings, so room presets keep them.
+By day the sun comes through the blinds onto the floor in front of the table: a
+slatted patch that slides across the carpet from morning to evening (maths in
+the floor shader, no texture or light).
+
+The **glass reflections** follow the room too: no window with the lights off, a
+dim one late at night, a bright one in a lit room or by day; a warm glint where
+the lamp actually is; and, with a rain room sound, drops running down the
+window. **Lightning with the rain** (off by default) adds a distant flash in the
+window and a cool lift of the room's light every half minute or so, with
+synthesised thunder a moment later. Reduced animation holds the rain still and
+stops the lightning.
+
+**Rim light** (advanced, default 0.5) is a cool unshadowed light up and to the
+right of the TV that picks out the bezel's edges against the dark. (Straight
+behind the set it lit nothing you can see from a seated view.) It's off with the
+lights off. **Dust in the light** (on by default) is 72 specks drifting in the
+screen's light, coloured by the picture's halves from the screen light's
+existing samples, in one mesh moved by the vertex shader. They only show in the
+screen's beam, and fade as the room's own lights come up.
+
+The room fades to black with distance through **depth fog** (black, so glasses
+still see through it), worked out within each surface's own draw. This replaced
+a black overlay that was a second blended draw on every part reaching past the
+fade start. The picture, its halo, the floor (which keeps its own fade with the
+soft patch edge) and contact shading opt out with `fog_disabled`.
 
 ### TV moments
 
@@ -189,7 +227,7 @@ The sounds are synthesised by `scripts/make-tv-sounds.py` (CC0, no recordings).
 
 Displays are emissive but add no lights and never blink. Props are built at 2.3×
 real size to match the oversized TV and table, cast no
-shadows, receive the screen light and distance fade, and sit on a soft
+shadows, receive the screen light and fade with the room's fog, and sit on a soft
 multiply contact patch in place of baked AO. Together they add about four draw
 calls per eye and no video memory (measured +8 draws for both eyes, +0.016 ms
 GPU per eye on Windows). The floor patch has soft black edges as well as distance fading.

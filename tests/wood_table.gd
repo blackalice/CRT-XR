@@ -17,7 +17,7 @@ func run():
     check(material.texture_filter==BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC,"Mipmaps and anisotropic filtering keep wood stable at distance")
     var image:=material.albedo_texture.get_image()
     check(image.has_mipmaps() and image.is_compressed() and image.get_width()==2048,"Table textures are compressed and limited to 2K")
-    check(table.material_overlay==app.world.distance_fade,"Table uses the existing distance fade")
+    check(table.material_overlay==null and app.world.room_environment.fog_enabled,"Table fades with the room's depth fog")
     var bounds:AABB=stand.global_transform*table.transform*table.get_aabb()
     var relative:AABB=app.world.television.global_transform.affine_inverse()*bounds
     check(absf(relative.position.y-app.world.support_floor_y)<.001,"Feet meet the adjusted floor reference")

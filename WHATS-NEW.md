@@ -1,4 +1,11 @@
 @@ logo
+## A livelier room
+- Your game's own box now stands on the table facing you, sized for its console: a carton for Nintendo, a plastic case for Sega and the DVD consoles, a jewel case for PlayStation. Covers from Get box art show on it too. (Before, the cover lay flat on top of the pile, where you could hardly see it.)
+- The TV's glass reflects the room you're in: no window with the lights off, a bright one by day, a glint where the lamp is, and rain running down it with a rain room sound.
+- Room › Lighting: Dust in the light (in a dark room), Lightning with the rain (a distant flash and thunder), and a rim light that picks out the TV's edges. With Follow the time of day, the sun comes through the blinds onto the floor.
+- Room › Furniture & props › Table lamp puts a lamp on the table that lights the room.
+- The widescreen TV's table is wider, so the clock radio and game boxes fit beside it.
+- The room fades into the dark more cheaply, with fewer draws each frame.
 ## Looks you can share between games
 - Picture › Looks › New look from this picture saves the picture as a named look. Give it to one game, a whole console, or a hand-picked set from your library with Choose games and consoles.
 - Looks are linked, not copied: edit a look once and every game using it changes. A game's own tweaks still sit on top.

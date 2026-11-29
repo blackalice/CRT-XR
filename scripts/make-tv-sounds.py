@@ -1,7 +1,8 @@
 """Synthesises the TV and room sounds into assets/audio/tv/.
 
 Original, procedurally generated sounds (CC0-1.0, like the VCR sounds): a channel
-change, a degauss, the power-off, and quiet room ambience. No recordings.
+change, a degauss, the power-off, quiet room ambience and distant thunder. No
+recordings.
 Deterministic: the same script always writes the same files.
 
     python scripts/make-tv-sounds.py
@@ -158,6 +159,22 @@ def whine() -> np.ndarray:
     return np.sin(2 * np.pi * 15734 * t) * 0.25
 
 
+def thunder() -> np.ndarray:
+    """Distant thunder after a lightning flash: a low roll that swells in and
+    dies away over a few seconds, with two nearer rumbles inside it. Uses its
+    own seed, so adding it leaves the other sounds unchanged."""
+    local = np.random.default_rng(1989)
+    length = seconds(4.5)
+    t = np.arange(length) / RATE
+    brown = np.cumsum(local.standard_normal(length))
+    brown -= one_pole(brown, 3.0)
+    roll = one_pole(brown, 140)
+    swell = np.clip(t / 0.35, 0.0, 1.0) * np.exp(-np.maximum(t - 0.35, 0.0) / 1.3)
+    cracks = np.exp(-np.abs(t - 0.55) * 9.0) * 0.6 + np.exp(-np.abs(t - 1.4) * 7.0) * 0.4
+    rumble = band(local.standard_normal(length), 60, 400) * cracks
+    return roll * (swell + cracks * 0.6) + rumble * 0.4
+
+
 def main() -> None:
     write("channel.wav", faded(channel()))
     write("degauss.wav", faded(degauss()))
@@ -167,6 +184,7 @@ def main() -> None:
     write("clock-tick.wav", clock_tick(3200))
     write("clock-tock.wav", clock_tick(2500))
     write("crt-whine.wav", whine())
+    write("thunder.wav", faded(normalise(thunder(), 0.6), 0.5))
     print("Wrote TV and room sounds to", OUT)
 
 

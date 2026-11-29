@@ -32,6 +32,9 @@ var strength := 0.5
 ## already scaled down for a lit room; it shares this light's picture samples.
 var halo: MeshInstance3D
 var bloom := 0.0
+## The dust in the picture's light (RoomExtras), 0 to 1; it shares these samples too.
+var dust: MeshInstance3D
+var dust_strength := 0.0
 ## The room's own ambient light, before the bounce is added to it.
 var room: Environment
 var room_colour := Color.BLACK
@@ -107,9 +110,18 @@ func set_bloom(value: float) -> void:
 	applied_bloom = -1.0
 	_follow_picture()
 
+func set_dust(level: float) -> void:
+	dust_strength = clampf(level, 0.0, 1.0)
+	if dust != null and dust_strength <= 0.0: dust.hide()
+	applied_bloom = -1.0
+	_follow_picture()
+
+func _sampling_needed() -> bool:
+	return strength > 0.0 or bloom > 0.0 or dust_strength > 0.0
+
 ## Samples the picture while the glow or the bloom needs it.
 func _follow_picture() -> void:
-	var needed := strength > 0.0 or bloom > 0.0
+	var needed := _sampling_needed()
 	set_process(needed)
 	if not needed:
 		current = Vector3.ZERO
@@ -148,7 +160,7 @@ static func half_radiance(image: Image, settings: Dictionary) -> Array[Vector3]:
 	return [totals[0] / 96.0, totals[1] / 96.0]
 
 func _process(delta: float) -> void:
-	if strength <= 0.0 and bloom <= 0.0: return
+	if not _sampling_needed(): return
 	elapsed += delta
 	if elapsed >= SAMPLE_PERIOD and not grading.is_empty() and (picture_dirty or grading != sampled_grading or picture_area != sampled_area):
 		elapsed = fmod(elapsed,SAMPLE_PERIOD)
@@ -175,6 +187,7 @@ func _process(delta: float) -> void:
 	if (side_current[0] - applied[0]).length() + (side_current[1] - applied[1]).length() < 0.0005 and scales == applied_scale and bloom == applied_bloom: return
 	applied = side_current.duplicate(); applied_scale = scales; applied_bloom = bloom
 	_show_halo()
+	_show_dust()
 	_show_bounce()
 	if strength <= 0.0: return
 	for side in range(2):
@@ -207,6 +220,18 @@ func _show_halo() -> void:
 		var peak := maxf(radiance.x, maxf(radiance.y, radiance.z))
 		var shaped := radiance / maxf(peak, 0.00001) * pow(peak, BLOOM_CURVE)
 		material.set_shader_parameter("left_colour" if side == 0 else "right_colour", shaped)
+
+## The dust takes each half's own radiance.
+func _show_dust() -> void:
+	if dust == null: return
+	var level := dust_strength * power_level
+	var peak := maxf(maxf(side_current[0].x, side_current[0].y), maxf(side_current[0].z, maxf(side_current[1].x, maxf(side_current[1].y, side_current[1].z))))
+	dust.visible = level > 0.001 and peak > 0.0005
+	if not dust.visible: return
+	var material := dust.material_override as ShaderMaterial
+	material.set_shader_parameter("strength", level)
+	material.set_shader_parameter("left_colour", side_current[0])
+	material.set_shader_parameter("right_colour", side_current[1])
 
 func _show_bounce() -> void:
 	if room == null: return

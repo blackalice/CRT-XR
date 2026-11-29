@@ -2909,6 +2909,7 @@ func open_help(title: String, copy: String) -> void:
 
 func apply_accessibility() -> void:
 	host.power_on.reduced_motion=host.menu_reduced_motion
+	host.world.set_reduced_motion(host.menu_reduced_motion)
 	MenuSkin.set_motion(not host.menu_reduced_motion)
 	if host.menu_reduced_motion and is_instance_valid(focus_tween): focus_tween.kill()
 	refresh()

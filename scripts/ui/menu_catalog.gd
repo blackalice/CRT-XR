@@ -115,7 +115,7 @@ const ADVANCED := ["tracking.diagnostics","view.tv_scale","view.distance_speed",
 	"view.ipd","view.convergence","view.vertical_fov","view.smoothing","view.motion_predict",
 	"picture.beam_softness","picture.vignette","picture.gamma","picture.hue","picture.composite_strength","picture.artifact_strength","picture.phase_noise","picture.signal_motion",
 	"picture.width","picture.height","picture.shift_x","picture.shift_y","picture.safe_border","picture.guides",
-	"room.screen_bloom","room.ambient","room.key_energy","room.fill_energy","room.shadow_strength","room.lamp_height","room.lamp_side","room.fade_begin","room.fade_end",
+	"room.screen_bloom","room.rim_light","room.ambient","room.key_energy","room.fill_energy","room.shadow_strength","room.lamp_height","room.lamp_side","room.fade_begin","room.fade_end",
 	"room.cabinet_ao_strength","room.cabinet_grain_strength","room.floor_brightness",
 	"music.duck_amount","audio.room_amount","audio.speaker_character","audio.directional_strength","music.directional","music.side",
 	"controls.separate_preview","emulation.game_fps","access.haptic_strength"]
@@ -825,6 +825,7 @@ func category_pages(category: int) -> Array:
 				"cabinet_grain_strength":"Subtle static plastic finish. Fine grain fades at distance to avoid shimmer.",
 				"spill_strength":"Casts the picture's colours onto the TV and nearby objects.",
 				"screen_bloom":"Adds a halo around the tube, most visible in a dark room.",
+				"rim_light":"A cool light behind the TV that picks out its edges against the dark. Off with the lights off.",
 				"floor_brightness":"","fade_begin":"Distance where the small room island begins fading to black.","fade_end":"Distance where the surroundings become fully black."}
 			for field in h.ROOM_FIELDS:
 				var key: String = field[0]
@@ -833,7 +834,18 @@ func category_pages(category: int) -> Array:
 					"unit":"m" if group=="Placement" else "percent",
 					"getter":func(): return w.get(key),"setter":func(value): h.set_room_value(key,value),"help":tips.get(key,"Moves the room lamp while the TV stays stationary.")})
 			groups.Lighting.append(toggle("room.shadows","Lamp shadows",w,"shadows",true,"Controls live shadows on unbaked objects. The TV and table keep their soft baked contact shading.",w.apply_room_settings))
-			groups.Lighting.append(toggle("room.follow_clock","Follow the time of day",w,"follow_clock",false,"Brighter and cooler by day, warmer in the evening and dimmer late at night, around your own lighting.",w.apply_room_settings))
+			groups.Lighting.append(toggle("room.follow_clock","Follow the time of day",w,"follow_clock",false,"Brighter and cooler by day, warmer in the evening and dimmer late at night, around your own lighting. By day the sun comes through the blinds onto the floor.",w.apply_room_settings))
+			groups.Lighting.append(toggle("room.dust","Dust in the light",w,"show_dust",true,"Specks drifting in the screen's light, seen only in a dark room. Held still with Reduced animation.",w.apply_room_settings))
+			var lightning := toggle("room.lightning","Lightning with the rain",w,"lightning",false,"Now and then a distant flash in the window and a roll of thunder, while a rain room sound plays.",w.apply_room_settings)
+			if not w.rain_falling():
+				lightning.disabled=true; lightning.disabled_reason="Choose a rain room sound first (Sound → Volumes)."; lightning.help += " " + lightning.disabled_reason
+			elif h.menu_reduced_motion:
+				lightning.disabled=true; lightning.disabled_reason="Off while Reduced animation is on."; lightning.help += " " + lightning.disabled_reason
+			groups.Lighting.append(lightning)
+			if w.show_table_lamp:
+				for row in groups.Placement:
+					if row.id in ["room.lamp_height","room.lamp_side"]:
+						row.disabled=true; row.disabled_reason="The table lamp is lighting the room."; row.help += " " + row.disabled_reason
 			# The old Room → Placement tab: the lamp's place and where the room fades out.
 			groups.Placement[0]["section"] = "LAMP POSITION & ROOM EDGE"
 			groups.Lighting.append_array(groups.Placement)
@@ -842,10 +854,8 @@ func category_pages(category: int) -> Array:
 				toggle("room.clock_24_hour","24-hour clock",w,"clock_24_hour",false,"Shows the clock radio and VCR time in 24-hour format.",w.apply_room_settings),
 				toggle("room.vcr","VCR",w,"show_vcr",true,"A video recorder on the shelf under the TV. Its display shows the time, or the tape counter while a video plays.",w.apply_room_settings),
 				toggle("room.game_boxes","Game boxes",w,"show_game_boxes",true,"",func(): w.apply_room_settings(); menu.refresh()),
-				toggle("room.game_cover","Your game on the box",w,"show_game_cover",true,"The top box shows the playing game's cover, from your existing scrapes (covers or box2dfront).",w.apply_room_settings)]
-			if w.widescreen:
-				for index in [0,3,4]:
-					props[index].disabled=true; props[index].disabled_reason="Hidden while the widescreen CRT fills the table."; props[index].help += " " + props[index].disabled_reason
+				toggle("room.game_cover","Your game on the box",w,"show_game_cover",true,"The playing game's box stands in front of the others, sized for its console, with its cover from your scrapes or downloaded box art.",w.apply_room_settings),
+				toggle("room.table_lamp","Table lamp",w,"show_table_lamp",false,"A lamp at the back of the table carries the room's warm light, instead of a lamp you can't see. Lamp brightness sets how bright it glows.",func(): w.apply_room_settings(); menu.refresh())]
 			if not w.show_game_boxes and not props[-1].get("disabled",false):
 				props[-1].disabled=true; props[-1].disabled_reason="Show the game boxes first."; props[-1].help += " " + props[-1].disabled_reason
 			var furniture: Array = [{"id":"room.floor_style","label":"Floor","kind":"choice","choices":w.FLOOR_STYLES,"default":h.Showcase.ROOM.floor_style,"visual":true,

@@ -1,4 +1,7 @@
 shader_type spatial;
+// The floor keeps its own distance fade (with its soft patch edge), so the
+// room's fog leaves it alone.
+render_mode fog_disabled;
 // Floor styles, chosen in Room settings. At 2-3 m a carpet's pile is far below
 // a pixel, so each style adds what reads at that distance: pattern, patches or
 // board structure. The branch follows a uniform, and each style reads only the
@@ -16,6 +19,13 @@ uniform sampler2D carpet_roughness : filter_linear_mipmap_anisotropic, repeat_en
 uniform sampler2D contact_ao : hint_default_white, filter_linear_mipmap, repeat_disable;
 uniform vec4 contact_rect = vec4(-3.0,-2.5,6.0,5.0);
 uniform bool contact_enabled = false;
+// Sun through the window blinds, while the room follows the time of day:
+// a slatted patch in front of the table that slides across the floor over the
+// day. 0 at night. Maths only: no texture, no light.
+uniform float daylight = 0.0;
+uniform vec3 daylight_colour : source_color = vec3(1.0, 0.92, 0.78);
+// 0 in the morning to 1 in the evening.
+uniform float sun_progress = 0.5;
 varying vec3 world_position;
 varying vec2 floor_position;
 
@@ -100,4 +110,12 @@ void fragment() {
 	// Native AO does not affect Compatibility direct lights.
 	ALBEDO *= contact_enabled ? mix(1.0, contact, 0.9) : 1.0;
 	AO = 1.0;
+	if (daylight > 0.001) {
+		// A slanted window shape, sheared as the sun moves, with blind slats.
+		vec2 sun = floor_position - vec2(mix(-2.1, -0.8, sun_progress), 0.7);
+		sun.x -= sun.y * mix(0.7, -0.2, sun_progress);
+		vec2 window = smoothstep(vec2(0.62, 0.42), vec2(0.5, 0.34), abs(sun));
+		float slats = smoothstep(0.25, 0.4, abs(fract(sun.y * 7.0) - 0.5));
+		EMISSION = ALBEDO * daylight_colour * daylight * window.x * window.y * mix(0.35, 1.0, slats) * 3.5;
+	}
 }

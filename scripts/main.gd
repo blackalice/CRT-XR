@@ -216,10 +216,11 @@ var right_stick_distance: bool = Showcase.VIEW.right_stick_distance
 var distance_speed: float = Showcase.VIEW.distance_speed
 var distance_save_delay := -1.0
 ## Room settings that are on or off, besides shadows.
-const ROOM_SWITCHES := ["show_clock_radio", "clock_24_hour", "show_vcr", "show_game_boxes", "show_game_cover", "follow_clock", "crt_whine"]
+const ROOM_SWITCHES := ["show_clock_radio", "clock_24_hour", "show_vcr", "show_game_boxes", "show_game_cover", "follow_clock", "crt_whine", "show_table_lamp", "show_dust", "lightning"]
 const ROOM_FIELDS := [
 	["spill_strength", "Screen glow (0 = off)", 0.0, 1.0, 0.05],
 	["screen_bloom", "Screen bloom in the dark (0 = off)", 0.0, 1.0, 0.05],
+	["rim_light", "Rim light behind the TV (0 = off)", 0.0, 1.0, 0.05],
 	["ambient", "Ambient fill", 0.0, 1.5, 0.02],
 	["key_energy", "Warm lamp brightness", 0.0, 8.0, 0.1],
 	["fill_energy", "Front fill brightness", 0.0, 4.0, 0.1],
@@ -695,7 +696,7 @@ func start_application() -> void:
 	box_art.name = "BoxArt"
 	add_child(box_art)
 	box_art.cover_ready.connect(func(rom_path, texture):
-		if emulator.loaded and emulator.rom_path == rom_path: world.set_game_cover(texture))
+		if emulator.loaded and emulator.rom_path == rom_path: world.set_game_cover(texture, emulator.system_id))
 	visualizer=preload("res://scripts/audio/visualizer_session.gd").new()
 	visualizer.host=self
 	add_child(visualizer)
@@ -830,6 +831,7 @@ func apply_settings(config: ConfigFile) -> void:
 	tv_effects.channel_change=bool(config.get_value("atmosphere","channel_change",true))
 	tv_effects.power_off_effect=bool(config.get_value("atmosphere","power_off",true))
 	tv_effects.reduced_motion=menu_reduced_motion
+	world.set_reduced_motion(menu_reduced_motion)
 	for key in emulator.tv_audio.DEFAULTS:
 		emulator.tv_audio.set(key,config.get_value("audio",key,emulator.tv_audio.DEFAULTS[key]))
 	emulator.tv_audio.apply()
@@ -1381,7 +1383,7 @@ func show_game_cover(rom_path: String) -> void:
 	if rom_path.is_empty(): return
 	box_art.set_root(default_rom_dir)
 	var cover: Texture2D = box_art.cover(rom_path)
-	if cover != null: world.set_game_cover(cover)
+	if cover != null: world.set_game_cover(cover, emulator.system_id)
 
 func preview_power_on() -> void:
 	var already_started: bool = power_on.started
@@ -1861,6 +1863,7 @@ func reset_all_options() -> void:
 	menu_screensaver_style = 0
 	power_on.enabled=true; power_on.sound_level=.60; power_on.reduced_motion=false; power_on.apply()
 	tv_effects.channel_change=true; tv_effects.power_off_effect=true; tv_effects.reduced_motion=false
+	world.set_reduced_motion(false)
 	rebuild_settings()
 	show_notice("All settings reset to defaults")
 

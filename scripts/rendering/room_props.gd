@@ -9,6 +9,8 @@ const CLOCK_SIZE := Vector3(0.26, 0.085, 0.13)     # 1990s rectangular clock rad
 const VCR_SIZE := Vector3(0.43, 0.095, 0.30)      # full-size 1990s VHS deck
 const CARTON_SIZE := Vector3(0.185, 0.035, 0.135) # cardboard cartridge box, lying flat
 const CLAMSHELL_SIZE := Vector3(0.19, 0.03, 0.27) # plastic clamshell case, lying flat
+## The pile of game boxes: carton, clamshell, carton.
+const STACK_HEIGHT := CARTON_SIZE.y * 2.0 + CLAMSHELL_SIZE.y
 
 static func box_into(surface: SurfaceTool, size: Vector3, transform: Transform3D, colour: Color, radius := 0.01) -> void:
 	# Bevelled box with per-face 0..1 UVs (x across, y down the face), matching

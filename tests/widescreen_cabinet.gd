@@ -27,7 +27,10 @@ func run():
 		world.free(); quit(); return
 	check(is_equal_approx(world.picture.tube_aspect,16.0/9.0),"Widescreen cabinet supplies a 16:9 tube")
 	check(absf(world.imported_screen.width-1.76)<.001,"Wide picture retains the standard picture height")
-	check(not world.clock_radio.visible and not world.game_boxes.visible,"Clock and boxes hidden while wide")
+	var cabinet_box: AABB = world.imported_screen.cabinet_bounds
+	var clock_box: AABB = world.clock_radio.transform * world.clock_radio.get_aabb()
+	var pile_box: AABB = world.game_boxes.transform * world.game_boxes.get_aabb()
+	check(world.clock_radio.visible and world.game_boxes.visible and clock_box.end.x < cabinet_box.position.x and pile_box.position.x > cabinet_box.end.x,"Clock and boxes fit beside the wide TV on its wider table")
 	var holder=world.television.get_node("ImportedCabinet")
 	check(is_zero_approx(holder.rotation.y),"Wide cabinet faces the viewer without legacy rotation")
 	var shelf=world.television.get_node("TelevisionSupport/TopShelf")

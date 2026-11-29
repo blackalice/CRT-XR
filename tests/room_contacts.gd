@@ -26,7 +26,7 @@ func run():
     check(ao!=null and ao.get_image().get_format()==Image.FORMAT_RGTC_R and ao.get_image().has_mipmaps(),"Cabinet AO loads as compressed single-channel data")
     var props:Array=[w.clock_radio,w.video_recorder,w.game_boxes]
     check(props.all(func(p):return p!=null and p.visible and p.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF),"Clock radio, VCR and game boxes are shown by default without shadow casting")
-    check(not w.fade_parts.any(func(p):return p.has_meta("contact_patch")),"Prop contact shading is never covered by the black distance overlay")
+    check(preload("res://shaders/prop_contact.gdshader").code.contains("fog_disabled"),"Prop contact shading opts out of the room fog (its black would multiply the table to black)")
     w._update_prop_clocks(1.0)
     var now:=Time.get_time_dict_from_system()
     var clock:ShaderMaterial=w.clock_radio.material_override
@@ -40,14 +40,8 @@ func run():
     w.show_vcr=false;w.show_clock_radio=false;w.apply_room_settings()
     check(not w.video_recorder.visible and not w.clock_radio.visible and w.game_boxes.visible and board.visible,"Each prop toggles independently; the shelf is part of the table")
     w.show_clock_radio=true;w.show_vcr=true;w.clock_24_hour=false;w.apply_room_settings()
-    w.update_fade_overlays(Vector3(0,1.25,0))
-    var faded:=0;var near_parts:=0
-    for part in w.fade_parts:
-        if part.material_overlay!=null:faded+=1
-        else:near_parts+=1
-    w.fade_begin=0.5;w.update_fade_overlays(Vector3(0,1.25,0))
-    var all_faded:bool=w.fade_parts.all(func(part):return part.material_overlay!=null)
-    check(near_parts>0 and all_faded,"Distance fade is drawn only for parts reaching past its start (%d of %d skipped)"%[near_parts,w.fade_parts.size()])
+    var overlaid:Array=w.television.find_children("*","GeometryInstance3D",true,false).filter(func(part):return part.material_overlay!=null)
+    check(overlaid.is_empty() and w.room_environment.fog_enabled and is_equal_approx(w.room_environment.fog_depth_begin,w.fade_begin),"Distance fade comes from depth fog, with no second blended draw on any part")
     var floor_image:Image=w.floor_material.get_shader_parameter("contact_ao").get_image()
     var table_image:Image=preload("res://scripts/rendering/room_contacts.gd").texture("table_ao.png").get_image()
     var vertices:PackedVector3Array=table.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

@@ -199,6 +199,8 @@ func box_art_fetcher():
 			else: box_art_job.running())
 		fetch.finished.connect(func(found: int, missing: int):
 			host.box_art.refresh()
+			# The playing game's cover may have just arrived: put it on its box.
+			if found > 0 and host.emulator.loaded and host.world.game_cover == null: host.show_game_cover(host.emulator.rom_path)
 			missing_cache = [-1, 0]
 			var tail := ""
 			match str(fetch.stopped):
