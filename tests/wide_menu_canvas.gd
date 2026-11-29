@@ -21,7 +21,7 @@ func run():
 	check(app.menu_view.size==Vector2i(1280,720),"Wide TV receives a native 16:9 menu canvas")
 	check(menu.reading_frame.size==frame and menu.body.size==body,"Reading area and main sections keep their standard-TV dimensions")
 	var wide: Rect2=menu.rows[0].get_global_rect()
-	check(wide.size==first.size and is_equal_approx(wide.position.x-first.position.x,160),"Rows stay the same size and centre in the wider canvas")
+	check(wide.size==first.size and is_equal_approx(wide.position.x-first.position.x,(1280-app.tv_menu.STANDARD_TV_CANVAS.x)/2.0),"Rows stay the same size and centre in the wider canvas")
 	check(menu.rows[0].title_label.get_theme_font_size("font_size")==font_size,"Widescreen leaves text at its original size")
 	check(menu.backdrop.size.x==menu.size.x and menu.backdrop.size.x>frame.x,"Background extends into the side space")
 	check(menu.position==Vector2.ZERO and menu.size==Vector2(app.menu_view.size),"Wide background reaches every canvas edge without an outer inset")
@@ -44,6 +44,6 @@ func run():
 	app.menu_clean_feed=true;await settle()
 	check(is_equal_approx(app.world.picture.source_aspect,16.0/9.0),"Clean feed also uses the complete wide menu")
 	app.set_widescreen(false);await settle()
-	check(app.menu_view.size==Vector2i(960,720) and menu.reading_frame.size==frame,"Standard TV restores its original canvas and unchanged content layout")
+	check(app.menu_view.size==app.tv_menu.STANDARD_TV_CANVAS and menu.reading_frame.size==frame,"Standard TV restores its original canvas and unchanged content layout")
 	app.queue_free();await process_frame
 	quit(1 if failures else 0)

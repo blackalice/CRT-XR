@@ -116,6 +116,8 @@ const RAIL_WIDTH := 68
 const DRAWER_WIDTH := 330
 ## The rail, the tab bar and the page below it share this height (canvas y 104 to 613).
 const RAIL_HEIGHT := 509
+## The title row's height on every page.
+const HEADER_HEIGHT := 56
 var drawer_open := false
 ## Seconds left before the open drawer closes: the one restartable timer.
 var drawer_time := 0.0
@@ -804,9 +806,13 @@ func draw_scope_bar() -> void:
 func apply_settings_layout(on: bool) -> void:
 	if not on: end_drawer()
 	var home := home_view()
-	top_row.custom_minimum_size.y = 58 if on else (56 if home else 0)
+	# One header height on every page, so the title and clock never jump when a
+	# page opens (Settings was 58, Home 56 and other pages their natural 48).
+	top_row.custom_minimum_size.y = HEADER_HEIGHT
 	body.add_theme_constant_override("separation", 9 if on else 16)
-	body.custom_minimum_size.y = RAIL_HEIGHT if on else 0
+	# A canvas taller than 720 (Flat view on a 16:10 display) lengthens the page;
+	# the rail, rows and help panel take that height like the other pages do.
+	body.custom_minimum_size.y = RAIL_HEIGHT + extra_height() if on else 0
 	body.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if on else Control.SIZE_EXPAND_FILL
 	settings_gap.visible = on
 	page_box.add_theme_constant_override("separation", 12 if on else 8)
@@ -1230,13 +1236,14 @@ func quick_controls(video_view := false) -> Array:
 	if host.flat_screen:
 		position_ids = []
 		var shape: Dictionary = catalog.flat_shape_row("pause.flat_shape")
-		shape.merge({"label":"Screen","row_icon":"view","help":"Whole display fits the game to this screen; TV's shape keeps the TV's outline."}, true)
+		# Tile values keep to the tile's one line: short names for the same choices.
+		shape.merge({"label":"Screen","row_icon":"view","choices":["Whole","TV's"],"help":"Whole display fits the game to this screen; TV's shape keeps the TV's outline."}, true)
 		position_tiles.append(shape)
 	for wanted in position_ids + ["quick.tv", "quick.fit"]:
 		if wanted == "quick.tv" and whole_display:
 			var game_shape := picture_row("picture.source_aspect")
 			if not game_shape.is_empty():
-				game_shape.merge({"id":"pause.game_shape","row_icon":"tv","help":"Automatic normally. 16:9 if a game's widescreen mode looks squeezed."}, true)
+				game_shape.merge({"id":"pause.game_shape","row_icon":"tv","choices":["Auto","4:3","16:9"],"help":"Automatic normally. 16:9 if a game's widescreen mode looks squeezed."}, true)
 				game_shape.erase("detail_getter") # the tiles beside it have no source line
 				tv_tile.append(game_shape)
 			continue
@@ -1886,12 +1893,22 @@ func _render(incremental: bool) -> void:
 		profile_stages["total_us"] = Time.get_ticks_usec() - profile_start
 		print("PROFILE_MENU ", mode, " ", JSON.stringify(profile_stages))
 
+## How far the canvas is taller than the usual 720 lines (Flat view on a 16:10
+## display): the page grows by this much.
+func extra_height() -> int:
+	# The standard TV's taller canvas is margin round the page, not more page.
+	return maxi(host.menu_view.size.y-720,0) if host.flat_screen else 0
+
 func fit_panel() -> void:
 	# The reading area keeps its width; only the backdrop grows with a wide feed.
 	# A canvas taller than 720 (flat view on a 16:10 display) lengthens the page.
-	var extra: int=maxi(host.menu_view.size.y-720,0)
+	var extra: int=extra_height()
+	if settings_view(): body.custom_minimum_size.y = RAIL_HEIGHT + extra
 	if reading_frame!=null: reading_frame.custom_minimum_size=Vector2(888,170 if preview else 664+extra)
-	var wide: bool=not preview and host.menu_view.size.x>960
+	# The backdrop fills the whole canvas wherever it is the picture itself (on
+	# the TV, in Flat view, or any canvas wider than 4:3); only the menu floating
+	# in the room is a framed card with the room showing round it.
+	var wide: bool=not preview and (host.menu_view.size.x>960 or host.flat_screen or (is_instance_valid(host.get("tv_menu")) and host.tv_menu.active))
 	position = Vector2.ZERO if wide else (Vector2(36,522) if preview else Vector2(36,28))
 	size = Vector2(host.menu_view.size) if wide else Vector2(888,170 if preview else 664)
 
@@ -2012,7 +2029,9 @@ func reveal_selected() -> void:
 	var position: int=rows.find(row)
 	var shown := within_column(row)
 	var top := shown.position.y
-	if position==0: top=0.0
+	# The first row that can be selected scrolls fully home too: greyed-out rows
+	# above it (a setting a running game locks) can't be reached to reveal them.
+	if position==0 or rows.slice(0, position).all(func(other): return other.disabled): top=0.0
 	elif block!=row:
 		if not block.is_ancestor_of(rows[position-1]): top=within_column(block).position.y
 	elif row.get_index()>0 and column.get_child(row.get_index()-1) is Label: top=within_column(column.get_child(row.get_index()-1)).position.y
@@ -2287,7 +2306,9 @@ func refresh_hints(row) -> void:
 	# Flat view: amber edge while flat screen is on, bright when selected.
 	flat_footer.visible=exit_footer.visible
 	# The chip is the indicator: which view is in use, amber while flat. Y switches.
-	flat_footer.text="Flat view · On" if host.flat_screen else "Room view"
+	# Names the view in use, like Room view; the amber edge marks Flat view as on.
+	# The same length both ways, so the hints beside it keep their width.
+	flat_footer.text="Flat view" if host.flat_screen else "Room view"
 	var flat_lit := false
 	var flat_edge: Color = MenuSkin.AMBER if host.flat_screen else Color("88a8e8")
 	flat_footer.add_theme_stylebox_override("normal",MenuSkin.box(Color("4a3a10") if host.flat_screen else Color("142852"),Color("ffffff") if flat_lit else flat_edge,2,6))

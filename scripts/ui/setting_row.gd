@@ -72,8 +72,10 @@ func configure(definition: Dictionary) -> void:
 	marker.add_theme_font_size_override("font_size",14)
 	marker.add_theme_color_override("font_color",VALUE)
 	add_child(marker)
-	marker.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	marker.position=Vector2(-14,2)
+	# Top-left, in the row's padding: the value is right-aligned, so a dot in the
+	# top-right corner sat on the last letter of short values ("On").
+	marker.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	marker.position=Vector2(3,-1)
 	if item.has("disclosure"):
 		var disclosure := Label.new()
 		disclosure.text = item.disclosure

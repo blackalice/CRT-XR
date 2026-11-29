@@ -918,7 +918,10 @@ func _process(delta: float) -> void:
 	world.vcr_transport = video.transport()
 	for bar in video_bars:
 		bar.track(video.title(), video.clock, float(video.info.get("duration", 0.0)), video.paused, delta, bar_allowed)
-	for notice in notices: notice.visible = notice_time > 0.0
+	# The open menu shows notices in its own status line (menu.notify); the room's
+	# copy would print over the menu's footer on the TV.
+	var menu_says: bool = settings_panel.visible and not menu.preview
+	for notice in notices: notice.visible = notice_time > 0.0 and not menu_says
 	var menu_open := settings_panel.visible
 	# A core that never shows a frame must not keep the card up for ever.
 	if not loading_path.is_empty() and emulator.loaded and Time.get_ticks_msec() - loading_started > LOADING_TIMEOUT_MSEC: end_loading()

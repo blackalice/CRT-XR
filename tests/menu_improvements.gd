@@ -92,7 +92,7 @@ func run():
 	for category in range(m.CATEGORIES.size()):
 		for subsection in range(m.catalog.pages(category).size()):
 			page(category,subsection); await settle()
-			check(m.get_rect().end.x<=960 and m.get_rect().end.y<=720,"Larger-text page fits canvas: %d/%d" % [category,subsection])
+			check(m.get_rect().end.x<=app.menu_view.size.x and m.get_rect().end.y<=app.menu_view.size.y,"Larger-text page fits canvas: %d/%d" % [category,subsection])
 	page(7); await capture("quick-large-controller")
 	check(m.hints.get_child_count()<=4,"Settings footer has at most four contextual groups")
 	check(m.hints.get_children().any(func(group):return group.get_children().any(func(child):return child.get_script()==preload("res://scripts/ui/input_glyph.gd"))),"Controller footer renders button icons")

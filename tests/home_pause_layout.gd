@@ -18,9 +18,16 @@ func _initialize() -> void: call_deferred("run")
 func settle(frames := 8) -> void:
 	for i in range(frames): await process_frame
 
+## Global rect in the brief's coordinates: the standard TV's canvas is larger
+## than the brief's 960 x 720 (margin round the same page), so measure from where
+## a 960 x 720 canvas would sit centred in it.
+func at(global: Rect2) -> Rect2:
+	var brief := Vector2(1280.0 if app.world.widescreen else 960.0, 720.0)
+	return Rect2(global.position - (Vector2(app.menu_view.size) - brief) * 0.5, global.size)
+
 func rect(id: String) -> Rect2:
 	for row in m.rows:
-		if row.item.id == id: return row.get_global_rect()
+		if row.item.id == id: return at(row.get_global_rect())
 	return Rect2(-1, -1, -1, -1)
 
 func row(id: String):
@@ -94,8 +101,8 @@ func run() -> void:
 		check(m.items.filter(func(item): return item.get("group", "") == "actions").map(func(item): return item.id) == ["home.settings", "home.glasses"], "%s: first-run Actions are Settings and Using glasses" % label)
 		check(near(rect("home.settings").position.x, left) and near(rect("home.settings").position.y, 525.0) and near(rect("home.settings").size.y, 44.0), "%s: Actions start at y = 525, 44 px tall" % label)
 		check(near(rect("home.settings").size.x, 206.0, 1.0) and near(rect("home.glasses").position.x - rect("home.settings").end.x, 9.0, 1.0) and rect("home.glasses").end.x < left + 2 * 206.25 + 9.0 + 1.0, "%s: Actions use 206.25 px slots 9 px apart (two filled, none stretched): %s %s" % [label, rect("home.settings"), rect("home.glasses")])
-		check(near(m.help_frame.get_global_rect().position.y, 588.0) and near(m.hints.get_global_rect().position.y, 638.0), "%s: help at y = 588, shortcuts at y = 638: %s / %s" % [label, m.help_frame.get_global_rect().position.y, m.hints.get_global_rect().position.y])
-		check(near(m.exit_footer.get_global_rect().end.x, right) and near(m.exit_footer.get_global_rect().position.y, 639.0, 2.0), "%s: Exit sits at the right of the shortcut row: %s" % [label, m.exit_footer.get_global_rect()])
+		check(near(at(m.help_frame.get_global_rect()).position.y, 588.0) and near(at(m.hints.get_global_rect()).position.y, 638.0), "%s: help at y = 588, shortcuts at y = 638: %s / %s" % [label, at(m.help_frame.get_global_rect()).position.y, at(m.hints.get_global_rect()).position.y])
+		check(near(at(m.exit_footer.get_global_rect()).end.x, right) and near(at(m.exit_footer.get_global_rect()).position.y, 639.0, 2.0), "%s: Exit sits at the right of the shortcut row: %s" % [label, at(m.exit_footer.get_global_rect())])
 		check(row("home.glasses").get_parent().get_parent() == m.pinned, "%s: Actions are pinned, outside the scrolling page" % label)
 
 		# Home with Continue.
@@ -111,8 +118,8 @@ func run() -> void:
 		check(actions == ["home.settings", "home.recenter", "home.glasses", "favourite"], "%s: Continue's Actions are Settings, Recentre view, Using glasses, Favourite: %s" % [label, actions])
 		check(near(rect("home.settings").position.x, left) and near(rect("favourite").end.x, right, 1.0) and near(rect("favourite").position.y, 525.0), "%s: four Actions fill x = %d..%d from y = 525: %s" % [label, left, right, rect("favourite")])
 		check(row("home.continue").detail_label.text.begins_with("SNES") and row("home.continue").detail_label.text.contains("Last played"), "%s: the Continue card names the console and when it was played: %s" % [label, row("home.continue").detail_label.text])
-		check(row("home.continue").trailing_label.text == "Continue ›" and near(row("home.continue").trailing_label.get_global_rect().end.x, right - 14.0, 1.0), "%s: Continue › sits at the card's right edge" % label)
-		var trailing: Rect2 = row("home.continue").trailing_label.get_global_rect()
+		check(row("home.continue").trailing_label.text == "Continue ›" and near(at(row("home.continue").trailing_label.get_global_rect()).end.x, right - 14.0, 1.0), "%s: Continue › sits at the card's right edge" % label)
+		var trailing: Rect2 = at(row("home.continue").trailing_label.get_global_rect())
 		check(near(trailing.get_center().y, continue_rect.get_center().y, 1.5), "%s: Continue › is vertically centred" % label)
 		m.notification_time = 0.0; m.refresh_labels()
 		check(m.help_label.text.begins_with("Open your last cartridge"), "%s: the help window explains Continue" % label)

@@ -137,7 +137,7 @@ func run():
                 check(not unique.has(item.id),"Unique setting ID: "+item.id);unique[item.id]=true;count+=1
             for kind in ["keyboard","controller"]:
                 m.set_input_kind(kind);await settle()
-                check(m.get_rect().end.x<=960 and m.get_rect().end.y<=720,"Page fits the shared canvas: %d/%d %s"%[cat_index,section,kind])
+                check(m.get_rect().end.x<=app.menu_view.size.x and m.get_rect().end.y<=app.menu_view.size.y,"Page fits the shared canvas: %d/%d %s"%[cat_index,section,kind])
             if DisplayServer.get_name()!="headless":
                 await RenderingServer.frame_post_draw
                 DirAccess.make_dir_recursive_absolute("res://build/ui-notes-review")

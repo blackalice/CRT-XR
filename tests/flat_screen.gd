@@ -202,7 +202,7 @@ func run() -> void:
 	app.toggle_settings()
 	await settle()
 	check(app.tv_menu.active, "The menu goes back on the TV")
-	check(app.world.widescreen or app.menu_view.size == Vector2i(960, 720), "The standard TV gets its 4:3 menu back")
+	check(app.world.widescreen or app.menu_view.size == app.tv_menu.STANDARD_TV_CANVAS, "The standard TV gets its 4:3 menu back")
 	app.set_flat_screen(true)
 	app.reset_all_options()
 	check(not app.flat_screen and app.capture_settings().get_value("display", "flat_screen") == false, "Reset all settings turns flat screen off")
@@ -218,7 +218,7 @@ func run() -> void:
 	var y := InputEventJoypadButton.new(); y.button_index = JOY_BUTTON_Y; y.pressed = true; y.device = 0
 	m.handle(y); y = y.duplicate(); y.pressed = false; m.handle(y)
 	await settle()
-	check(app.flat_screen and m.flat_footer.text.ends_with("On") and m.hints.text.contains("Room view"), "Y turns Flat view on; the chip and footer say so")
+	check(app.flat_screen and m.flat_footer.text == "Flat view" and m.hints.text.contains("Room view"), "Y turns Flat view on; the chip and footer say so")
 	y = y.duplicate(); y.pressed = true; m.handle(y); y = y.duplicate(); y.pressed = false; m.handle(y)
 	await settle()
 	check(not app.flat_screen and m.flat_footer.text == "Room view", "Y again goes back to the room")

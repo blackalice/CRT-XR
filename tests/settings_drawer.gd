@@ -48,7 +48,9 @@ func run() -> void:
 	# Geometry: a 68 px rail that opens into a 330 px drawer from the same corner.
 	UI.page(app, picture, 1); await settle()
 	var rail: Rect2 = m.sidebar_panel.get_global_rect()
-	check(rail.size == Vector2(68, 509) and rail.position.y == 104.0, "The rail is 68 px wide and 509 px tall from y = 104: %s" % [rail])
+	# Measured from a 960 x 720 canvas centred in the menu canvas (the standard TV's is larger).
+	var inset_y: float = (app.menu_view.size.y - 720) * 0.5
+	check(rail.size == Vector2(68, 509) and rail.position.y - inset_y == 102.0, "The rail is 68 px wide and 509 px tall from y = 102: %s" % [rail])
 	var first_icon_y: float = m.sidebar_buttons[order[0]].get_global_rect().position.y
 	var icon_rows := []
 	for category in order: icon_rows.append(m.sidebar_buttons[category].get_global_rect().position.y)

@@ -60,8 +60,13 @@ func menu_texture() -> Texture2D:
 ## The menu's canvas: 16:9 on the wide TV, 4:3 on the standard TV and while
 ## floating in the room. In flat view it takes the display's own shape
 ## (flat_canvas). The placement preview keeps its compact floating strip.
+## The standard TV's tube is curved to its edges, so its canvas is a little
+## larger than the floating one: the same 888x664 page sits further in from the
+## glass, as the wide TV's page does.
+const STANDARD_TV_CANVAS := Vector2i(1024, 768)
 func sync_canvas(on_tv: bool) -> bool:
-	var dimensions:=Vector2i(1280 if on_tv and host.world.widescreen else 960,720)
+	var dimensions:=Vector2i(960,720)
+	if on_tv: dimensions = Vector2i(1280,720) if host.world.widescreen else STANDARD_TV_CANVAS
 	if host.flat_screen and not host.menu.preview: dimensions = flat_canvas()
 	if host.menu_view.size==dimensions: return false
 	host.menu_view.size=dimensions
@@ -97,6 +102,7 @@ func enter() -> void:
 	apply_picture()
 	show_menu()
 	apply_tube()
+	host.menu.fit_panel() # full-bleed on the tube, a framed card when floating
 
 func apply_picture() -> void:
 	clean_feed = host.menu_clean_feed
@@ -139,6 +145,7 @@ func show_menu() -> void:
 
 func leave() -> void:
 	active = false
+	host.menu.fit_panel()
 	var picture: Node = host.world.picture
 	picture.menu_fitting = false
 	picture.override = {}
