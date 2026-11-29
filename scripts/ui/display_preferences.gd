@@ -466,7 +466,15 @@ func begin_context(active: bool, key: String, keep_screen := false) -> void:
 	scope=0
 	var desired:=preferred_screen(kind,system,content)
 	busy=true
-	if not keep_screen: host._switch_cabinet(desired)
+	# The old programme stopping for a new one: straight to the new one's screen
+	# when it's known (a game being launched), else stay put until it starts.
+	var launching = host.get("launch_screen")
+	if keep_screen:
+		if launching is String and not launching.is_empty(): host._switch_cabinet(launching)
+	else:
+		if active: host.set("choosing_game_screen", true)
+		host._switch_cabinet(desired)
+		host.set("choosing_game_screen", false)
 	busy=false
 	if active: data.last_screen=screen_id()
 

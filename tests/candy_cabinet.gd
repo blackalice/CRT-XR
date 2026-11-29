@@ -127,6 +127,8 @@ func run() -> void:
 		var games := ProjectSettings.globalize_path("user://candy-games")
 		DirAccess.make_dir_recursive_absolute(games)
 		for name in ["first.sfc", "second.sfc"]:
+			# Two different games (one byte apart), so each has its own identity.
+			if name == "second.sfc": probe[probe.size() - 1] ^= 0x5a
 			var f := FileAccess.open(games.path_join(name), FileAccess.WRITE); f.store_buffer(probe); f.close()
 		# The default TV is the standard one; only this console uses the cabinet.
 		app.display_settings.choose_tv("standard")
@@ -142,6 +144,62 @@ func run() -> void:
 		app.load_game(games.path_join("second.sfc"))
 		await settle()
 		check(world.cabinet == "candy" and world.cabinet_builds == builds and not "standard" in seen, "Loading another game on the cabinet doesn't flick to the TV and back (rebuilds %d, cabinets seen %s)" % [world.cabinet_builds - builds, seen])
+		# The menu's own launch, watched every frame: the screen goes straight to
+		# the game's and never shows another in between.
+		var shown: Array = []
+		var watching := [true]
+		var poll := func():
+			while watching[0]:
+				if shown.is_empty() or shown.back() != world.cabinet: shown.append(world.cabinet)
+				await process_frame
+		poll.call()
+		var built := [0]
+		var launch := func(file: String) -> void:
+			shown.clear()
+			if not app.settings_panel.visible: app.toggle_settings()
+			await settle(2)
+			shown.clear(); shown.append(world.cabinet)
+			built[0] = world.cabinet_builds
+			app.menu.games.launch_game(games.path_join(file), false)
+			for i in range(90):
+				await process_frame
+				if app.emulator.loaded and app.emulator.rom_path.ends_with(file) and not app.settings_panel.visible and i > 30: break
+			await settle(20)
+		await launch.call("first.sfc")
+		check(shown == ["candy"], "From the menu, a game on the same cabinet keeps it throughout: %s, %d builds" % [shown, world.cabinet_builds - built[0]])
+		# This game on the standard TV; the other stays on its console's cabinet.
+		app.display_settings.choose_tv("standard")
+		await settle()
+		await launch.call("second.sfc")
+		check(shown == ["standard", "candy"] and world.cabinet_builds - built[0] == 1, "From the menu, a game on another screen changes once: %s, %d builds" % [shown, world.cabinet_builds - built[0]])
+		await launch.call("first.sfc")
+		check(shown == ["candy", "standard"] and world.cabinet_builds - built[0] == 1, "And back once: %s, %d builds" % [shown, world.cabinet_builds - built[0]])
+		app.emulator.stop()
+		await settle()
+		await launch.call("second.sfc")
+		check(shown == ["standard", "candy"] and world.cabinet_builds - built[0] == 1, "From nothing playing, straight to the game's screen: %s, %d builds" % [shown, world.cabinet_builds - built[0]])
+		# The same with the menu shown on the TV (the Deck's usual way) and
+		# with Continue from the resume point.
+		app.menu_on_tv = true
+		await launch.call("first.sfc")
+		check(shown == ["candy", "standard"] and world.cabinet_builds - built[0] == 1, "Menu on the TV: one change: %s, %d builds" % [shown, world.cabinet_builds - built[0]])
+		app.emulator.save_auto()
+		await launch.call("second.sfc")
+		check(shown == ["standard", "candy"] and world.cabinet_builds - built[0] == 1, "Menu on the TV, back: one change: %s, %d builds" % [shown, world.cabinet_builds - built[0]])
+		# Mid-launch the chosen screen holds: a stray switch elsewhere is refused,
+		# the starting game's own choice isn't.
+		app.launch_screen = world.cabinet
+		var held: String = world.cabinet
+		app._switch_cabinet("wide")
+		var refused: bool = world.cabinet == held
+		app.choosing_game_screen = true
+		app._switch_cabinet("wide")
+		app.choosing_game_screen = false
+		check(refused and world.cabinet == "wide", "During a launch only the starting game changes the screen")
+		app.launch_screen = ""
+		app._switch_cabinet(held)
+		check(app.launch_screen.is_empty(), "The hold ends with the launch")
+		watching[0] = false
 		app.emulator.stop()
 		await settle()
 		app.set_cabinet("candy")

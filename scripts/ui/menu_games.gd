@@ -350,12 +350,21 @@ func select_file(path: String, versions: Array = []) -> void:
 		menu.clear_input(); menu.mode="launch"; menu.memory["launch"]={"id":"launch.continue" if saved else "launch.play","scroll":0}; menu.render()
 	else: launch_game(path,false)
 
+## Plays a game. Its screen (TV or cabinet) is chosen now and held until the
+## launch is over, so the loading card and the game appear on it and nothing
+## switches to another screen and back in between.
 func launch_game(path: String, continuing: bool, slot := -1) -> void:
 	launch_generation += 1
 	var generation := launch_generation
+	host.launch_screen = host.screen_for_game(path)
+	await _launch_game(path, continuing, slot, generation)
+	# A later launch holds its own screen.
+	if generation == launch_generation: host.launch_screen = ""
+
+func _launch_game(path: String, continuing: bool, slot: int, generation: int) -> void:
 	# A zipped disc is hundreds of megabytes: unpack it in the background while
 	# the room keeps tracking, then start it.
-	if host.emulator.needs_unpacking(path): unpack_then_launch(path, continuing); return
+	if host.emulator.needs_unpacking(path): await unpack_then_launch(path, continuing); return
 	# Draw one loading card before the background save/unload/boot sequence.
 	# The same card owns the complete transition to the selected game.
 	if host.shows_loading_card(path):

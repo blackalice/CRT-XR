@@ -274,6 +274,18 @@ var loading_game := false
 ## keeps the current TV, so the TV changes once, to the new programme's,
 ## instead of flicking to the default TV in between.
 var programme_changing := false
+## The screen a game being launched plays on, chosen when it's picked (""
+## otherwise). The old game's stop goes straight to it, and until the launch is
+## over only the new game itself may choose another.
+var launch_screen := ""
+## True while the starting game chooses its own screen (display_preferences).
+var choosing_game_screen := false
+
+## The screen a game will play on, from its console and its own choice.
+func screen_for_game(path: String) -> String:
+	var system := CoreRegistry.identify(path)
+	if system.is_empty(): return ""
+	return display_settings.preferred_screen("game", system, CoreRegistry.content_hash(path))
 var eyes: Array[Camera3D] = []
 var views: Array[SubViewport] = []
 var panels: Array[SubViewportContainer] = []
@@ -1842,6 +1854,8 @@ func set_cabinet(id: String) -> void:
 
 func _switch_cabinet(id: String) -> void:
 	if id not in world.CABINETS or (id == world.CandyCabinet.ID and not world.CandyCabinet.available()): id = "standard"
+	# Mid-launch, nothing but the starting game moves off its screen.
+	if not launch_screen.is_empty() and id != launch_screen and not choosing_game_screen: return
 	if world.cabinet == id: return
 	remember_screen_baseline()
 	display_settings.save_view()
