@@ -3,9 +3,9 @@ extends Node
 ## by plugin_host.gd as `roms`. A switched-on ROM source starts with CRT XR and
 ## runs in the background (a RomM server's install queue, say); this gives it
 ## the ROM folder, a console's folder in it, and a way to say the library changed.
-## While a game or video plays nothing may cost it frames: ROM sources are told
-## (busy_changed) so they hold downloads, and the library rescan and notices they
-## ask for wait until play ends.
+## While a game plays nothing may cost it frames: ROM sources are told
+## (busy_changed) so they hold downloads, the library rescan waits until play
+## ends, and notices are held for the pause menu (jobs.gd).
 const PluginApi = preload("res://scripts/plugins/plugin_api.gd")
 const ConsoleFolders = preload("res://scripts/content/console_folders.gd")
 const CAPABILITY := "rom_source"
@@ -13,11 +13,10 @@ const CAPABILITY := "rom_source"
 var hub: Node
 ## Ids of ROM sources whose start() has run.
 var running: Dictionary = {}
-## A game or video was playing at the last frame.
+## A game was loaded at the last frame.
 var was_busy := false
 ## Asked for while busy, done when play ends.
 var rescan_waiting := false
-var notices_waiting: Array = []
 
 ## What a ROM source sees of CRT XR, on top of the common plugin API.
 class RomApi extends PluginApi:
@@ -27,7 +26,7 @@ class RomApi extends PluginApi:
 	func library_changed() -> void: roms.library_changed()
 	func notify(text: String) -> void: roms.notify(text)
 	func timer(seconds: float) -> SceneTreeTimer: return roms.get_tree().create_timer(seconds)
-	## A game or video is playing: hold heavy work (downloads) until busy_changed(false).
+	## A game is loaded: hold heavy work (downloads) until busy_changed(false).
 	func busy() -> bool: return roms.busy()
 	## This plugin's page is on screen, so progress lines are worth sending.
 	func page_open() -> bool: return roms.page_open(plugin_id)
@@ -205,13 +204,10 @@ static func chd_hashes(path: String) -> Array:
 	var raw := file.get_buffer(20).hex_encode()
 	return [raw, file.get_buffer(20).hex_encode()]
 
-## A game or a video is loaded (playing, or paused under the menu).
+## A game is loaded (playing, or paused under the menu): background work waits.
+## Videos don't count (see jobs.gd).
 func busy() -> bool:
-	if host == null: return false
-	for name in ["emulator", "video"]:
-		var player = host.get(name)
-		if player != null and bool(player.get("loaded")): return true
-	return false
+	return hub.jobs.busy() if hub != null and hub.jobs != null else false
 
 func page_open(id: String) -> bool:
 	var menu = host.get("settings_panel") if host != null else null
@@ -221,7 +217,7 @@ func page_open(id: String) -> bool:
 ## Checked once a frame (two property reads): tells ROM sources when play starts
 ## and ends, and does what waited for it.
 func _process(_delta: float) -> void:
-	if running.is_empty() and not rescan_waiting and notices_waiting.is_empty(): return
+	if running.is_empty() and not rescan_waiting: return
 	var now := busy()
 	if now == was_busy: return
 	was_busy = now
@@ -232,8 +228,6 @@ func _process(_delta: float) -> void:
 	if rescan_waiting:
 		rescan_waiting = false
 		library_changed()
-	for text in notices_waiting: notify(text)
-	notices_waiting.clear()
 
 func library_changed() -> void:
 	if busy():
@@ -241,8 +235,6 @@ func library_changed() -> void:
 		return
 	if host != null and host.has_method("rom_library_changed"): host.rom_library_changed()
 
+## Held for the pause menu while a game is loaded (jobs.gd), shown now otherwise.
 func notify(text: String) -> void:
-	if busy():
-		notices_waiting.append(text)
-		return
-	if host != null and host.has_method("show_notice"): host.show_notice(text)
+	hub.jobs.notify(text)

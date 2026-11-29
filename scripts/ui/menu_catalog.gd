@@ -591,7 +591,7 @@ func library_page() -> Dictionary:
 	var fetch = menu.games.box_art_fetcher()
 	var busy: bool = fetch.running
 	var missing: int = menu.games.missing_box_art() if menu.rom_index.total() > 0 and not menu.rom_index.scanning else 0
-	var download := action("library.box_art_download", "Stop downloading box art" if busy else "Download missing box art", (func(): fetch.cancel(); menu.refresh()) if busy else (func(): menu.games.download_box_art()),
+	var download := action("library.box_art_download", "Stop box art" if busy else "Get box art", (func(): menu.games.stop_box_art()) if busy else (func(): menu.games.download_box_art()),
 		"Fetches front covers from the free libretro-thumbnails collection for games without art, matched by name. Kept in CRT XR's own folder; your ROM folders aren't touched.",
 		not busy and missing == 0, ("%d of %d" % [fetch.done, fetch.total]) if busy else (("%d without art" % missing) if missing > 0 else "Up to date"))
 	var auto := toggle("library.box_art_auto","Download for new games automatically",h,"library_box_art_auto",false,"When the Game Library opens, fetches covers for games that still have none, once a session. Needs an internet connection.",func(): menu.games.auto_box_art_done = false; h.settings_dirty = true,false)
@@ -898,6 +898,7 @@ func category_pages(category: int) -> Array:
 				action("system.setup","Run setup again",func(): menu.welcome.open(),"The first-run setup: the menu shortcut, your view, console region, game library, videos and music, and comfort options."),
 				action("system.version","About CRT XR",func(): menu.open_help("About CRT XR",about_page()),"A little CRT room for your XR glasses. About CRT XR, its maker and website.",false,str(ProjectSettings.get_setting("application/config/version")))]),
 				page("System",[
+				action("system.activity","Activity",func(): menu.activity.open(),"What's downloading, waiting or needs you: games from RomM, videos, box art and updates. Also the chip beside the clock while something is on its way.",false,menu.activity.subtitle_text() if menu.jobs() != null else ""),
 				action("system.device","Device status",func(): menu.open_help("Device status","!! "+menu.status_title+"\n"+menu.status_detail),"Current display and tracking status.",false,menu.status_title),
 				action("system.diagnostics","Copy diagnostics",func():
 					DisplayServer.clipboard_set("CRT XR "+str(ProjectSettings.get_setting("application/config/version"))+" | "+OS.get_name()+" | Godot "+str(Engine.get_version_info().string)+" | "+DisplayServer.get_name()); menu.notify("Version and platform details copied; no ROM or music paths included."),"Copies version and platform details for a bug report."),

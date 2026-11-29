@@ -103,8 +103,8 @@ func library_items() -> Array:
 		var fetch = box_art_fetcher()
 		var missing: int = missing_box_art()
 		if fetch.running or missing > 0:
-			result.append(menu.card(menu.catalog.action("library.get_boxart","Stop box art download" if fetch.running else "Get box art",
-				(func(): fetch.cancel(); menu.refresh()) if fetch.running else func(): download_box_art(),
+			result.append(menu.card(menu.catalog.action("library.get_boxart","Stop box art" if fetch.running else "Get box art",
+				(func(): stop_box_art()) if fetch.running else func(): download_box_art(),
 				"Downloads front covers from the free libretro-thumbnails collection for games without art. Kept in CRT XR's own folder; your ROM folders aren't touched.",false,
 				("%d of %d" % [fetch.done, fetch.total]) if fetch.running else ("%d without art" % missing)),"COVERS FOR YOUR SHELF","search",Color("dfb984"),"YOUR CONSOLES"))
 	# A random pick, like flicking through the shelf, beside Library locations.
@@ -132,7 +132,7 @@ func library_tool_items() -> Array:
 		var art := "BOX ART"
 		var fetch = box_art_fetcher()
 		var busy: bool = fetch.running
-		result.append(menu.entry(menu.catalog.action("library.boxart","Stop downloading box art" if busy else "Download missing box art",(func(): fetch.cancel(); menu.refresh()) if busy else download_box_art,
+		result.append(menu.entry(menu.catalog.action("library.boxart","Stop box art" if busy else "Get box art",(func(): stop_box_art()) if busy else download_box_art,
 			"For games your own scrapes don't cover, fetches front covers from the free libretro-thumbnails collection, matched by game name. They're kept in CRT XR's own folder; your ROM folders aren't touched. Needs an internet connection.",false,
 			("%d of %d" % [fetch.done, fetch.total]) if busy else ""),art,"search"))
 		result.append(menu.entry(menu.catalog.action("library.boxart_settings","Box art and list settings",func(): menu.open_settings_section(10, "Library"),
@@ -181,8 +181,15 @@ func box_art_fetcher():
 		var fetch = preload("res://scripts/content/box_art_fetch.gd").new()
 		fetch.name = "BoxArtFetch"
 		host.add_child(fetch)
-		fetch.progress.connect(func(done: int, total: int, _found: int):
+		var jobs = menu.jobs()
+		if jobs != null: fetch.hold = jobs.busy
+		fetch.progress.connect(func(done: int, total: int, found: int):
+			if box_art_job != null: box_art_job.progress(done, total, "%d of %d games · %d found" % [done, total, found])
 			if done % 10 == 0 and menu.mode == "library_tools": menu.refresh())
+		fetch.paused.connect(func(waiting: bool):
+			if box_art_job == null: return
+			if waiting: box_art_job.waiting("Paused while a game is open")
+			else: box_art_job.running())
 		fetch.finished.connect(func(found: int, missing: int):
 			host.box_art.refresh()
 			missing_cache = [-1, 0]
@@ -191,7 +198,14 @@ func box_art_fetcher():
 				"limit": tail = " · more next time (the download is spread over a few sessions)"
 				"busy": tail = " · the server is busy, so the rest will wait: try again later"
 				_: tail = (" · %d not in the collection" % missing) if missing > 0 else ""
-			host.show_notice("Box art: %d downloaded%s" % [found, tail])
+			var summary := "%d downloaded%s" % [found, tail]
+			if box_art_job != null:
+				if box_art_stopping: box_art_job.stopped("Stopped · %d downloaded" % found)
+				else: box_art_job.done(summary)
+			box_art_job = null
+			box_art_stopping = false
+			if jobs != null: jobs.notify("Box art: " + summary)
+			else: host.show_notice("Box art: " + summary)
 			if menu.visible: menu.refresh())
 	return host.get_node("BoxArtFetch")
 
@@ -212,11 +226,26 @@ func box_art_candidates(include_missing := false) -> Array:
 			games.append([system, path, names, host.box_art.console_folder(path)])
 	return games
 
+## The running box art download's job (jobs.gd), or null.
+var box_art_job = null
+var box_art_stopping := false
+
 func download_box_art(quiet := false, retry := false) -> void:
-	var queued: int = box_art_fetcher().start(box_art_candidates(retry), retry)
+	var fetch = box_art_fetcher()
+	var queued: int = fetch.start(box_art_candidates(retry), retry)
 	missing_cache = [-1, 0]
+	var jobs = menu.jobs()
+	if queued > 0 and jobs != null:
+		box_art_job = jobs.start({"title": "Box art", "source": "Library", "detail": "%s to look up" % menu.count_caption(queued, "game"), "state": "running", "opens": {"page": "library"},
+			"stop": func(): stop_box_art()})
 	if quiet and queued == 0: return
 	menu.notify(("Downloading box art for %s…" % menu.count_caption(queued, "game")) if queued > 0 else "Every game the collection can match already has box art.")
+	menu.refresh()
+
+## Stops the box art download (its row, or Y in Activity).
+func stop_box_art() -> void:
+	box_art_stopping = true
+	box_art_fetcher().cancel()
 	menu.refresh()
 
 func refresh_library() -> void:

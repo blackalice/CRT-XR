@@ -7,6 +7,10 @@ var plugin_id := ""
 
 func http() -> Node: return owner.http
 
+## Every job in progress (jobs.gd): start one per thing the player would recognise
+## (a game, a video, a tool update) and report its progress; the menu shows it.
+func jobs() -> Node: return owner.jobs
+
 func data_dir() -> String:
 	var path: String = owner.DATA_ROOT.path_join(plugin_id)
 	DirAccess.make_dir_recursive_absolute(path)

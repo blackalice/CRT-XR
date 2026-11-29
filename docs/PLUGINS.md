@@ -140,6 +140,25 @@ Videos → **YouTube**.
   through the FFmpeg decoder (this machine has FFmpeg 9, which the decoder
   does not load). The file is H.264/AAC, which the decoder handles.
 
+## Jobs: showing work in Activity
+
+Anything that takes time reports a job so the player sees it in one place:
+Activity (Settings → Scenes & help → System, or the chip beside the clock,
+which appears only while something is under way or needs you; Up from the top
+of Home selects it). `api.jobs().start({title, source, kind, detail, stop, opens})`
+returns a job; call `progress(received, total, line)`, `waiting(reason)`,
+`done(line, {"game": path})`, `failed(reason, retry_callable)` or `stopped(reason)`.
+
+- `kind` is `"wanted"` (the player is waiting: runs during a game),
+  `"background"` (default; give way while `api.jobs().busy()`, true while a game is
+  loaded, not a video) or `"quiet"` (small upkeep, shown only while it fails).
+- `stop` is called when the player presses Y on the job; without it the job can't
+  be stopped. A failed job with a retry callable is retried with A.
+- Notices go through `api.jobs().notify(text)`: shown at once, or held for the
+  pause menu while a game is loaded. Nothing appears over a game.
+- Finished jobs (the last 20) are kept across restarts in `user://activity.json`;
+  `api.jobs().history_of(source)` lists a plugin's own.
+
 ## Writing a ROM source
 
 A `rom_source` plugin brings games into the player's ROM folder. Extend

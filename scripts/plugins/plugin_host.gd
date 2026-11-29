@@ -11,6 +11,7 @@ const PluginHttp = preload("res://scripts/plugins/plugin_http.gd")
 const PluginApi = preload("res://scripts/plugins/plugin_api.gd")
 const VideoSources = preload("res://scripts/plugins/video_sources.gd")
 const RomSources = preload("res://scripts/plugins/rom_sources.gd")
+const Jobs = preload("res://scripts/activity/jobs.gd")
 const DATA_ROOT := "user://plugin_data"
 const STATE_PATH := Registry.STATE_PATH
 ## The main scene.
@@ -19,6 +20,8 @@ var registry: RefCounted
 var http: Node
 var videos: Node
 var roms: Node
+## Every job in progress or recently ended (jobs.gd), for plugins and built-in features alike.
+var jobs: Node
 var instances: Dictionary = {}
 ## Plugin ids the player has switched off. A plugin stays installed; it just is not offered.
 var disabled: Dictionary = {}
@@ -29,6 +32,9 @@ func _init(search_roots: Array = []) -> void:
 	videos.name = "VideoSources"
 	videos.hub = self
 	add_child(videos)
+	jobs = Jobs.new()
+	jobs.name = "Jobs"
+	add_child(jobs)
 	roms = RomSources.new()
 	roms.name = "RomSources"
 	roms.hub = self
@@ -71,6 +77,7 @@ func plugin_folders() -> Array:
 	return result
 
 func _ready() -> void:
+	jobs.host = host
 	disabled = Registry.disabled_ids()
 	http = PluginHttp.new()
 	http.name = "PluginHttp"

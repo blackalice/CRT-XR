@@ -26,6 +26,7 @@ class FakeMenu extends Control:
 ## The main scene, as far as a ROM source sees it.
 class FakeHost extends Node:
 	var emulator := FakePlayer.new()
+	var video := FakePlayer.new()
 	var settings_panel := FakeMenu.new()
 	var default_rom_dir := ""
 	var notices: Array = []
@@ -50,6 +51,7 @@ class FakeRomm extends Node:
 	var hold_info := false
 	var reject := false
 	var deleted := ""
+	var removed: Array = []
 	var roms := {
 		1: {"id": 1, "name": "Fixture Quest", "platform_fs_slug": "snes", "platform_slug": "snes", "platform_display_name": "Super Nintendo", "fs_name": "Fixture Quest (USA).sfc",
 			"fs_size_bytes": 16, "files": [{"id": 11, "file_name": "Fixture Quest (USA).sfc", "file_size_bytes": 16}]},
@@ -84,6 +86,11 @@ class FakeRomm extends Node:
 			deleted = "device-1"
 			return answer(200, null)
 		if path == "/api/devices/device-1/installs/claim": return answer(200, taken.duplicate(true))
+		if path.begins_with("/api/devices/device-1/installs/") and method == HTTPClient.METHOD_DELETE:
+			var gone := path.get_file()
+			taken = taken.filter(func(request): return request.id != gone)
+			removed.append(gone)
+			return answer(200, null)
 		if path.begins_with("/api/devices/device-1/installs/") and method == HTTPClient.METHOD_PUT:
 			var id := path.get_file()
 			var held := taken.filter(func(request): return request.id == id)
@@ -217,6 +224,13 @@ func run() -> void:
 	check(not statuses.any(func(text): return str(text).begins_with("Downloading")), "No progress lines are sent while the RomM page is closed")
 	var history_labels: Array = plugin.page("root", {}).rows.map(func(row): return row.label)
 	check(history_labels.has("✓ Disc Saga · PlayStation") and history_labels.any(func(label): return str(label).begins_with("✗ Office Game")), "The page lists what arrived and what didn't: %s" % [history_labels])
+	var romm_done: Array = hub.jobs.history_of("RomM")
+	check(romm_done.any(func(entry): return entry.title == "Disc Saga" and str(entry.opens.get("game", "")).ends_with("Disc Saga (Europe).zip")), "Each arrived game is a finished job that opens the game")
+	var needs: Array = hub.jobs.attention()
+	check(needs.size() == 1 and needs[0].title == "Office Game" and needs[0].source == "RomM", "A game that couldn't be installed waits under Needs you")
+	hub.jobs.dismiss(needs[0])
+	check(hub.jobs.attention().is_empty() and hub.jobs.history_of("RomM")[0].state == "failed", "Dismissing it moves it to the history")
+	check(hub.jobs.chip_text().is_empty(), "With nothing running or failed the clock chip is hidden")
 
 	# --- a request RomM hands back again (taken but not ended) is not downloaded twice
 	var count: int = fake.downloads.size()
@@ -267,7 +281,7 @@ func run() -> void:
 	check(outcomes.r8.status == "already_installed" and str(outcomes.r8.reason).contains("My Copy.zip"), "A game RomM keeps zipped is found in a local zip by its entry's CRC: %s" % [outcomes.r8])
 	check(outcomes.r9.status == "already_installed", "A CHD is found by the SHA-1 in its header: %s" % [outcomes.r9])
 	check(outcomes.r10.status == "done" and fake.downloads.size() == count + 1, "A different game of the same size still downloads")
-	check(plugin.history.any(func(entry): return history_has(plugin, entry, "already here: My Copy.zip")), "The page names the copy already there")
+	check(plugin.romm_history().any(func(entry): return history_has(plugin, entry, "already here: My Copy.zip")), "The page names the copy already there")
 
 	# --- cancelled in RomM mid-download: the download stops and nothing is reported
 	var reports_at_cancel: int = fake.reports.size()
@@ -311,8 +325,22 @@ func run() -> void:
 	hub.roms.library_changed()
 	hub.roms.notify("Fixture notice")
 	check(host.library_changes == changes_before and host.notices.size() == notices_before, "During play the library is not rescanned and no notice appears")
+	check(hub.jobs.held.size() == 1 and hub.jobs.held[0].text == "Fixture notice", "The notice is kept for the pause menu")
 	host.emulator.loaded = false
-	check(await wait_until(func(): return host.library_changes == changes_before + 1 and host.notices.back() == "Fixture notice"), "Both happen once play ends")
+	check(await wait_until(func(): return host.library_changes == changes_before + 1), "The rescan happens once play ends")
+	check(host.notices.size() == notices_before and hub.jobs.held.size() == 1, "The notice stays held until the pause menu shows it, never over the game")
+	hub.jobs.clear_held()
+
+	# --- a video playing doesn't hold downloads (only games do)
+	host.video.loaded = true
+	check(not hub.roms.busy() and not hub.jobs.busy(), "Only a loaded game counts as busy, not a video")
+	var during_video: int = fake.reports.size()
+	DirAccess.remove_absolute(cartridge)
+	fake.taken = [request("r15", 1, [11])]
+	plugin.check()
+	check(await wait_until(func(): return fake.reports.size() == during_video + 1), "A game sent while a video plays downloads straight away")
+	check(fake.reports.back().status == "done", "…and arrives")
+	host.video.loaded = false
 
 	# --- cancelled on the TV while still getting ready: nothing downloads
 	reported = fake.reports.size()
@@ -325,6 +353,21 @@ func run() -> void:
 	fake.hold_info = false
 	check(await wait_until(func(): return fake.reports.size() == reported + 1), "Stopping it is reported")
 	check(fake.reports.back().status == "failed" and str(fake.reports.back().reason).contains("Cancelled on CRT XR") and fake.downloads.size() == count, "…as cancelled, and nothing was downloaded")
+
+	# --- a queued game stopped from Activity leaves RomM's queue
+	fake.hold = true
+	DirAccess.remove_absolute(cartridge)
+	fake.taken = [request("r16", 1, [11]), request("r17", 4, [41])]
+	plugin.check()
+	check(await wait_until(func(): return fake.holding.size() == 1 and plugin.queue.size() == 1), "One game downloads while the next waits")
+	check(hub.jobs.chip_text().begins_with("▼ 2"), "The clock chip counts both: %s" % hub.jobs.chip_text())
+	var waiting_job = plugin.queue[0].job
+	check(waiting_job.can_stop() and hub.jobs.stop(waiting_job), "The waiting game can be stopped from Activity")
+	check(await wait_until(func(): return fake.removed.has("r17")) and plugin.queue.is_empty() and waiting_job.state == "stopped", "…which takes it off RomM's queue for this device")
+	var running_job = plugin.active.job
+	check(hub.jobs.stop(running_job), "The downloading game can be stopped too")
+	check(await wait_until(func(): return plugin.active.is_empty() and running_job.state == "stopped"), "…and its job ends as stopped")
+	fake.hold = false
 
 	# --- a request with no files fails cleanly instead of jamming the queue
 	reported = fake.reports.size()

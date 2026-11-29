@@ -156,6 +156,7 @@ var play := preload("res://scripts/ui/menu_play.gd").new()
 var keys := preload("res://scripts/ui/menu_keys.gd").new()
 var controls := preload("res://scripts/ui/menu_controls.gd").new()
 var welcome := preload("res://scripts/ui/menu_welcome.gd").new()
+var activity := preload("res://scripts/ui/menu_activity.gd").new()
 ## File screens share one structure: where you are (the location bar), what
 ## you can do here (THIS FOLDER), what is inside (CONTENTS) and other places
 ## (GO TO). Section names are shown as small headers between rows.
@@ -220,6 +221,12 @@ var flat_footer: Button
 ## it is Flat view rather than Exit. Left and right move between them.
 var exit_selected := false
 var footer_flat := false
+## The chip beside the clock: shown while a job is under way or needs you
+## (jobs.gd), and opens Activity. Up from the top row of Home or the pause menu
+## selects it; a pointer can click it anywhere.
+var activity_chip: Button
+var chip_selected := false
+var chip_connected := false
 var error_label: Control
 var body: HBoxContainer
 var sidebar: VBoxContainer
@@ -357,7 +364,7 @@ func _ready() -> void:
 	state_previews.ready_for.connect(func(path):
 		if not visible: return
 		if items.any(func(item): return item.get("thumbnail_path", "") == path) or (mode == "launch" and host.emulator.auto_path_for(games.launch_path) == path) or (mode == "confirm" and confirmation.get("preview", "") == path): refresh())
-	for helper in [pictures,looks,videos,plugins,plugin_settings,this_game,music,games,play,keys,controls,welcome]: helper.host=host; helper.menu=self
+	for helper in [pictures,looks,videos,plugins,plugin_settings,this_game,music,games,play,keys,controls,welcome,activity]: helper.host=host; helper.menu=self
 	# The menu stops processing once hidden, so the screensaver is put away here.
 	visibility_changed.connect(func(): if not visible: end_screensaver(); end_drawer())
 	theme = MenuSkin.create()
@@ -421,6 +428,13 @@ func _ready() -> void:
 	back_button.focus_mode = Control.FOCUS_NONE
 	back_button.pressed.connect(back)
 	status_line = StatusLine.new(); status_line.host = host
+	activity_chip = Button.new(); activity_chip.name = "ActivityChip"
+	activity_chip.focus_mode = Control.FOCUS_NONE
+	activity_chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	activity_chip.add_theme_font_size_override("font_size", 18)
+	activity_chip.pressed.connect(func(): activity.open())
+	activity_chip.hide()
+	top.add_child(activity_chip)
 	top.add_child(status_line)
 	top.add_child(back_button)
 	back_button.flat=true; back_button.add_theme_font_size_override("font_size",16); MenuSkin.weigh(back_button,MenuSkin.REGULAR)
@@ -1139,6 +1153,7 @@ func back() -> void:
 		"video_folder": restore(videos.folder_origin if not videos.folder_origin.is_empty() else {"mode":"videos","category":category,"subsection":subsection})
 		"plugin": plugins.back()
 		"plugin_text": mode="plugin"; render()
+		"activity": activity.back()
 		"radio_url": restore(music.radio_origin if not music.radio_origin.is_empty() else {"mode":"music_browser","category":category,"subsection":subsection})
 		"help": restore(help_origin)
 		"changed": restore(changed_origin if not changed_origin.is_empty() else {"mode":"settings","category":category,"subsection":subsection})
@@ -1445,6 +1460,7 @@ func get_items() -> Array:
 		"video_folder": return videos.video_folder_items()
 		"plugin": return plugins.items()
 		"plugin_text": return plugins.text_items()
+		"activity": return activity.items()
 		"video_launch": return videos.launch_items()
 		"pause":
 			if h.video.loaded: return videos.video_pause_items()
@@ -1503,6 +1519,7 @@ func get_items() -> Array:
 	return []
 
 func render() -> void:
+	connect_activity()
 	# Normal page changes keep the existing synchronous API. Background
 	# preparation is the only branch that yields between construction batches.
 	call("_render", false)
@@ -1780,7 +1797,7 @@ func _render(incremental: bool) -> void:
 		heading.text = CATEGORIES[category]
 		tab_position.text = "%d / %d" % [subsection + 1, pages.size()]
 		tab_position.visible = pages.size() > 1
-	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Library locations","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings"}.get(mode,"CRT XR")
+	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Library locations","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity"}.get(mode,"CRT XR")
 	confirm_panel.visible = mode=="confirm"
 	if mode=="confirm":
 		state_previews.request(confirmation.get("preview", ""))
@@ -1899,7 +1916,7 @@ func depth_layout() -> Dictionary:
 	return layout
 
 func selected_row():
-	if exit_selected: return null
+	if exit_selected or chip_selected: return null
 	for row in rows:
 		if row.item.id==selected_id: return row
 	return null
@@ -1943,7 +1960,9 @@ func selectable(row) -> bool:
 
 func select(id: String, user_action := true) -> void:
 	if rendering or selecting: return
-	exit_selected=false; footer_flat=false
+	var chip_was := chip_selected
+	exit_selected=false; footer_flat=false; chip_selected=false
+	if chip_was: update_activity_chip()
 	if user_action:
 		scan_preferred_id=""; notification_time=0
 	var candidate = null
@@ -2016,6 +2035,7 @@ func refresh_labels() -> void:
 	elif mode=="videos": subtitle.text=videos.video_view_dir+(" · Page %d" % [videos.video_page+1] if videos.video_page>0 else "")
 	elif mode=="video_folder": subtitle.text=videos.video_folder_dir
 	elif mode=="plugin": subtitle.text=plugins.subtitle_text()
+	elif mode=="activity": subtitle.text=activity.subtitle_text()
 	elif mode=="plugin_text": subtitle.text=str(plugins.text_prompt.get("hint","On-screen keys or keyboard"))
 	elif mode=="radio_url": subtitle.text="Direct MP3 streams · On-screen keys or keyboard"
 	elif mode=="browser": subtitle.text = library.current_dir
@@ -2068,6 +2088,7 @@ func refresh_labels() -> void:
 	elif mode=="library": help_label.text=""
 	elif exit_selected and footer_flat: help_label.text = ("Back to the room and the TV." if host.flat_screen else "Shows the game full-screen without the room or the TV, for playing without glasses.") + " Also F3, or View & glasses → Stereo & comfort."
 	elif exit_selected: help_label.text = "Exit CRT XR. Your settings will be saved."
+	elif chip_selected: help_label.text = "What's downloading, waiting, or needs you: games from RomM, videos, box art and updates."
 	elif row!=null: help_label.text = str(row.item.get("help",""))
 	else: help_label.text = library.message if mode=="browser" else "Nothing here yet. {B} goes back."
 	if mode=="library":
@@ -2308,6 +2329,7 @@ func refresh_hints(row) -> void:
 			elif row!=null and row.item.get("quick",false): parts.append("A Adjust" if pad else "Enter Adjust")
 			elif row!=null and row.item.kind in ["choice","number"]: parts.append("←→ Adjust")
 			elif exit_selected: parts.append(("A " if pad else "Enter ") + ("Switch" if footer_flat else "Exit"))
+			elif chip_selected: parts.append(("A " if pad else "Enter ") + "Activity")
 			else: parts.append(open)
 			if flat_shortcut_available(): parts.append("Y " + ("Room view" if host.flat_screen else "Flat view"))
 			parts.append(("B " if pad else "Backspace ")+back_caption)
@@ -2320,6 +2342,7 @@ func refresh_hints(row) -> void:
 	elif mode in ["folder_path","rename","radio_url"]: parts=["D-pad Keys","A Type",go_back] if pad else ["Type or click keys","Enter Submit",go_back]
 	elif mode=="videos" and row!=null and row.item.has("continue_path"): parts.append_array([open,"Y Remove",go_back])
 	elif mode=="plugin" and row!=null and row.item.has("alt_call"): parts.append_array([open,"Y "+str(row.item.alt_label),go_back])
+	elif row!=null and row.item.has("alt_run"): parts.append_array([open,"Y "+str(row.item.get("alt_label","")),go_back])
 	else: parts.append_array([open,go_back])
 	hints.text=" · ".join(parts)
 
@@ -2329,6 +2352,7 @@ func footer_pressed(action: String) -> void:
 	if control in ["A","Enter"]: activate()
 	elif control in ["B","Backspace"]: back()
 	elif control=="X" and action.ends_with("Preview"): toggle_preview()
+	elif control=="Y" and selected_row()!=null and selected_row().item.has("alt_run"): selected_row().item.alt_run.call()
 	elif control=="Y" and mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
 	elif control=="Y" and not action.ends_with("Full title") and not action.ends_with("Clear search"): reset_option()
 	elif control=="X" and action.ends_with("Skip setup"): welcome.skip()
@@ -2366,6 +2390,9 @@ func navigate(next: Vector2i) -> void:
 		return
 	if exit_selected:
 		if next.y<0: select(selected_id)
+		return
+	if chip_selected:
+		if next.y>0: select(selected_id)
 		return
 	if mode=="help": scroll.scroll_vertical+=next.y*80; return
 	if mode in ["library","alphabet"]: navigate_library(next); return
@@ -2419,6 +2446,8 @@ func navigate(next: Vector2i) -> void:
 			candidate+=next.y
 		# Setup pages with little to select scroll their content instead.
 		if mode=="welcome": scroll.scroll_vertical+=next.y*80; return
+		if mode=="pause" and next.y<0 and is_instance_valid(activity_chip) and activity_chip.visible:
+			select_activity_chip(); return
 		if mode=="pause" and next.y>0 and exit_footer.visible:
 			finish_editing(); exit_selected=true
 			for row in rows: row.set_selected(false)
@@ -2488,6 +2517,7 @@ func adjust(delta: int) -> void:
 	row.refresh(); notify("Changed · Saved when you finish setup" if mode=="welcome" else "Changed · Saved when you close the menu")
 
 func activate() -> void:
+	if chip_selected: chip_selected=false; activity.open(); return
 	if exit_selected and footer_flat: toggle_flat_view(); return
 	if exit_selected: request_exit(); return
 	# A with the drawer open is Done, and nothing more: the setting behind it is not touched.
@@ -2547,6 +2577,44 @@ func keep_position_tile() -> void:
 	if mode == "pause" and selected_id == "pause.view.height_offset":
 		selected_id = "pause.view.distance"
 		memory[state_key()] = {"id":selected_id, "scroll":memory.get(state_key(), {}).get("scroll", 0)}
+
+## Every job in progress or recently ended (jobs.gd), or null before plugins load.
+func jobs() -> Node:
+	var hub = host.get("plugin_host") if host != null else null
+	return hub.jobs if hub != null and is_instance_valid(hub) and hub.get("jobs") != null else null
+
+func connect_activity() -> void:
+	if chip_connected or jobs() == null: return
+	chip_connected = true
+	jobs().changed.connect(update_activity_chip)
+	jobs().moved.connect(func(_job): update_activity_chip())
+	update_activity_chip()
+
+## The chip shows the count and the lead job's progress; amber when something needs you.
+func update_activity_chip() -> void:
+	if not is_instance_valid(activity_chip): return
+	var text: String = jobs().chip_text() if jobs() != null else ""
+	activity_chip.text = " %s " % text
+	activity_chip.visible = not text.is_empty()
+	var alert := text.begins_with("!")
+	var lit := chip_selected and activity_chip.visible
+	var ink := MenuSkin.AMBER if alert else Color("68e8f8")
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: activity_chip.add_theme_color_override(state, ink)
+	activity_chip.add_theme_stylebox_override("normal", MenuSkin.box(Color("000c20"), Color("ffffff") if lit else (Color("a88820") if alert else Color("3858a0")), 2, 4))
+	activity_chip.add_theme_stylebox_override("hover", MenuSkin.box(Color("001a40"), Color("ffffff"), 2, 4))
+	activity_chip.add_theme_stylebox_override("pressed", MenuSkin.box(Color("001a40"), Color("ffffff"), 2, 4))
+	if chip_selected and not activity_chip.visible:
+		chip_selected = false
+		select(selected_id)
+
+func select_activity_chip() -> void:
+	finish_editing(); chip_selected = true
+	for row in rows: row.set_selected(false)
+	update_activity_chip(); play_menu_sound(); refresh_labels()
+
+## Only the subtitle and chip: a job's progress moved on the Activity page.
+func refresh_subtitle_only() -> void:
+	if mode == "activity" and is_instance_valid(subtitle): subtitle.text = activity.subtitle_text()
 
 func notify(message: String) -> void:
 	notification = message; notification_time=4.0; notification_context=state_key()
@@ -2609,7 +2677,8 @@ func handle(event: InputEvent) -> bool:
 			JOY_BUTTON_A: activate()
 			JOY_BUTTON_B: back()
 			JOY_BUTTON_Y:
-				if mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
+				if selected_row()!=null and selected_row().item.has("alt_run"): selected_row().item.alt_run.call()
+				elif mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
 				elif mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
 				elif flat_shortcut_available(): toggle_flat_view()
 				elif mode=="browser": games.open_default()
@@ -2676,7 +2745,8 @@ func handle(event: InputEvent) -> bool:
 				KEY_ENTER,KEY_SPACE: activate()
 				KEY_BACKSPACE: back()
 				KEY_Y:
-					if mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
+					if selected_row()!=null and selected_row().item.has("alt_run"): selected_row().item.alt_run.call()
+					elif mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
 					elif mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
 					elif flat_shortcut_available(): toggle_flat_view()
 					elif mode in ["games","recent","favourites","most_played"]: games.game_title_action()

@@ -16,6 +16,8 @@ extends Node
 
 signal progress(done: int, total: int, found: int)
 signal finished(found: int, missing: int)
+## The run is waiting for `hold` (a game is loaded), or carries on again.
+signal paused(waiting: bool)
 
 const BASE_URL := "https://thumbnails.libretro.com"
 const FOLDER := "user://boxart"
@@ -47,6 +49,8 @@ var throttles := 0
 var stopped := ""
 ## Seconds to wait before the next request (Retry-After), set on 429 / 503.
 var wait_before := 0.0
+## True while background work must wait (a game is loaded); checked before each request.
+var hold := Callable()
 
 ## The libretro playlist a ROM belongs to ("metadata": {"no_intro"}). Some
 ## extensions have their own ("no_intro_by_extension"): Game Boy Color and Neo
@@ -169,6 +173,12 @@ func _next() -> void:
 	if is_inside_tree() and gap > 0.0 and done + throttles > 0:
 		await get_tree().create_timer(gap).timeout
 		if not running or queue.is_empty(): return
+	# Background work gives way to a game: wait here, between requests.
+	if hold.is_valid() and hold.call():
+		paused.emit(true)
+		while running and hold.call(): await get_tree().create_timer(1.0).timeout
+		if not running or queue.is_empty(): return
+		paused.emit(false)
 	var job: Array = queue.front()
 	DirAccess.make_dir_recursive_absolute(str(job[1]).get_base_dir())
 	request.download_file = str(job[1]) + ".part"

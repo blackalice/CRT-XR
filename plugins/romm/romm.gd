@@ -18,9 +18,10 @@ extends "res://scripts/plugins/rom_source_base.gd"
 ## A game that can't be fetched for a reason that passes (RomM or the network
 ## unreachable, no ROM folder yet, its SD card out, a stalled download) waits in
 ## the queue and is tried again; only a reason that won't pass ends it as failed.
+## Each game shows as a job (Activity, the chip beside the clock) under this source.
+const SOURCE := "RomM"
 const SCOPES := ["devices.read", "devices.write", "roms.read", "platforms.read"]
 const NEEDED_SCOPES := ["devices.write", "roms.read"]
-const HISTORY_LIMIT := 20
 ## Left free on the drive after a download.
 const SPACE_MARGIN := 64 * 1024 * 1024
 ## RomM keeps at most 500 characters of a failure reason.
@@ -40,9 +41,7 @@ var progress_seconds := 0.5
 var min_pair_interval := 2.0
 ## {server, token, device_id, device_name, client_id, scopes, remote_install}
 var state: Dictionary = {}
-## Games handled, newest first: [{request_id, name, platform, status, reason, file, time}].
-var history: Array = []
-## Requests waiting their turn: [{request, name, platform}]. One downloads at a time.
+## Requests waiting their turn: [{request, name, platform, job}]. One downloads at a time.
 var queue: Array = []
 ## The game being fetched now ({} when none): a queue job plus dest, received, total.
 var active: Dictionary = {}
@@ -74,8 +73,6 @@ func setup(plugin_api) -> void:
 	super.setup(plugin_api)
 	var saved = read_json("state.json")
 	if saved is Dictionary: state = saved
-	var kept = read_json("history.json")
-	if kept is Array: history = kept
 	if text(state.get("client_id")).is_empty():
 		state["client_id"] = Crypto.new().generate_random_bytes(16).hex_encode()
 		save_state()
@@ -107,6 +104,7 @@ func stop() -> void:
 	if pairing.get("state", "") != "error": pairing = {}
 	# The request stays taken in RomM, so the next start's claim hands it back.
 	if not active.is_empty() and active.has("dest"): api.http().cancel_download(str(active.dest))
+	discard_jobs()
 	queue.clear()
 	known.clear()
 	api.status("", "root")
@@ -253,11 +251,14 @@ func take(taken: Array) -> void:
 		held[id] = true
 		if known.has(id) or unsent.has(id): continue
 		known[id] = true
-		queue.append({"request": request, "name": "Game %d" % int(request.get("rom_id", 0)), "platform": ""})
+		var entry := {"request": request, "name": "Game %d" % int(request.get("rom_id", 0)), "platform": ""}
+		entry["job"] = api.jobs().start({"title": entry.name, "source": SOURCE, "detail": "Waiting its turn", "stop": func(): stop_request(id)})
+		queue.append(entry)
 		changed = true
 	for job in queue.duplicate():
 		if not held.has(text(job.request.get("id"))):
 			queue.erase(job)
+			job.job.stopped("Cancelled in RomM")
 			changed = true
 	for id in unsent.keys():
 		if not held.has(id): unsent.erase(id)
@@ -300,6 +301,7 @@ func process(job: Dictionary) -> void:
 		for key in ["held", "dest", "downloaded", "received", "total", "stalled", "watch"]: job.erase(key)
 		queue.push_front(job)
 		active = {}
+		job.job.waiting("Paused while a game is open" if outcome.status == "held" else str(outcome.reason))
 		if outcome.status == "wait":
 			waiting_note = str(outcome.reason)
 			retry_after = Time.get_ticks_msec() + int(retry_seconds * 1000.0)
@@ -317,7 +319,7 @@ func process(job: Dictionary) -> void:
 		job.erase("reporting")
 		# A 404/409 means RomM ended the request meanwhile. No answer: send it after the next claim.
 		if answer.code == 0 or answer.code >= 500: unsent[text(job.request.get("id"))] = body
-	remember(job, outcome)
+	report_job(job, outcome)
 	if outcome.status == "done":
 		library_dirty = true
 		api.notify("“%s” is in your library" % job.name)
@@ -364,6 +366,9 @@ func install(job: Dictionary, mine: int) -> Dictionary:
 	if title.is_empty(): title = text(rom.get("fs_name"))
 	if not title.is_empty(): job.name = title
 	job.platform = text(rom.get("platform_display_name"))
+	if job.get("job") != null:
+		job.job.title = str(job.name)
+		job.job.running(str(job.platform) if not str(job.platform).is_empty() else "Getting ready")
 	api.redraw()
 	var folder: Dictionary = api.folder_for([text(rom.get("platform_fs_slug")), text(rom.get("platform_slug"))])
 	if not str(folder.problem).is_empty(): return later(str(folder.problem)) if bool(folder.get("wait", false)) else failed(str(folder.problem))
@@ -456,6 +461,7 @@ func watch_progress(job: Dictionary, mine: int) -> void:
 		var progress: Array = api.http().download_progress(str(job.dest))
 		job.received = int(progress[0])
 		if int(progress[1]) > 0: job.total = int(progress[1])
+		if job.get("job") != null: job.job.progress(int(job.received), int(job.total), "%s · %s of %s" % [job.platform, String.humanize_size(int(job.received)), String.humanize_size(int(job.total))] if int(job.total) > 0 else str(job.platform))
 		if int(job.received) != last_received:
 			last_received = int(job.received)
 			still_since = Time.get_ticks_msec()
@@ -486,11 +492,44 @@ static func space_left(path: String) -> int:
 	var dir := DirAccess.open(path)
 	return dir.get_space_left() if dir != null else -1
 
-func remember(job: Dictionary, outcome: Dictionary) -> void:
-	history.push_front({"request_id": text(job.request.get("id")), "name": str(job.name), "platform": str(job.platform), "status": str(outcome.status),
-		"reason": str(outcome.get("reason", "")), "file": str(outcome.get("file", "")), "time": int(Time.get_unix_time_from_system())})
-	if history.size() > HISTORY_LIMIT: history.resize(HISTORY_LIMIT)
-	write_json("history.json", history)
+## The game's job ends the way the game did.
+func report_job(job: Dictionary, outcome: Dictionary) -> void:
+	var tracked = job.get("job")
+	if tracked == null: return
+	tracked.title = str(job.name)
+	var where := str(job.platform)
+	var file := str(outcome.get("file", ""))
+	match str(outcome.status):
+		"done": tracked.done(where, {"game": file})
+		"already_installed": tracked.done((where + " · " if not where.is_empty() else "") + "already here: " + file.get_file(), {"game": file} if not file.is_empty() else {})
+		"cancelled": tracked.stopped("Cancelled in RomM")
+		_:
+			if bool(job.get("cancelled_here", false)): tracked.stopped("Stopped on CRT XR")
+			else: tracked.failed(str(outcome.get("reason", "")))
+
+## Y on a game's row in Activity: one downloading stops; one still queued is
+## taken off RomM's queue for this device.
+func stop_request(id: String) -> void:
+	if not active.is_empty() and text(active.request.get("id")) == id:
+		run("cancel_active", {})
+		return
+	for entry in queue.duplicate():
+		if text(entry.request.get("id")) != id: continue
+		queue.erase(entry)
+		send(HTTPClient.METHOD_DELETE, "/api/devices/%s/installs/%s" % [text(state.get("device_id")), id])
+		entry.job.stopped("Stopped on CRT XR")
+		api.redraw()
+
+## The plugin stopped or the pairing went: the games' jobs go quietly (RomM still
+## holds the requests and hands them back next time).
+func discard_jobs() -> void:
+	if not active.is_empty() and active.get("job") != null: api.jobs().discard(active.job)
+	for entry in queue:
+		if entry.get("job") != null: api.jobs().discard(entry.job)
+
+## Games this device received, newest first (shared with Activity).
+func romm_history() -> Array:
+	return api.jobs().history_of(SOURCE)
 
 # --- Pairing ---------------------------------------------------------------
 
@@ -570,6 +609,7 @@ func finish_pairing(answer: Dictionary) -> void:
 func forget_pairing(message: String) -> void:
 	generation += 1
 	if not active.is_empty() and active.has("dest"): api.http().cancel_download(str(active.dest))
+	discard_jobs()
 	active = {}
 	queue.clear()
 	known.clear()
@@ -625,8 +665,7 @@ func run(name: String, args: Dictionary) -> Dictionary:
 			if active.has("dest") and not active.get("downloaded", false): api.http().cancel_download(str(active.dest))
 			return {"ok": true, "message": "Stopping…"}
 		"clear_history":
-			history.clear()
-			write_json("history.json", history)
+			api.jobs().forget_source(SOURCE)
 			return {"ok": true}
 	return {"ok": false, "message": "Not supported"}
 
@@ -676,8 +715,11 @@ func page(_page_id: String, _args: Dictionary) -> Dictionary:
 		rows.append({"id": "waiting", "label": waiting_note, "section": section, "go": {"info": true}})
 	for job in queue:
 		rows.append({"id": "queued:" + text(job.request.get("id")), "label": "Waiting: " + str(job.name), "section": section, "go": {"info": true}})
+	for failed_job in api.jobs().attention().filter(func(job): return job.source == SOURCE):
+		rows.append({"id": "failed:%d" % failed_job.id, "label": "✗ %s: %s" % [failed_job.title, failed_job.reason], "section": section, "go": {"info": true}})
+	var history := romm_history()
 	for entry in history:
-		rows.append({"id": "done:%s:%d" % [str(entry.get("request_id", "")), int(entry.get("time", 0))], "label": history_label(entry), "section": section, "go": {"info": true}})
+		rows.append({"id": "done:%s:%d" % [str(entry.get("title", "")).md5_text().left(8), int(entry.get("time", 0))], "label": history_label(entry), "section": section, "go": {"info": true}})
 	if not history.is_empty():
 		rows.append({"id": "clear_history", "label": "Clear this list", "icon": "clear", "section": section, "go": {"call": "clear_history"}})
 	if active.is_empty() and queue.is_empty() and history.is_empty() and paired():
@@ -688,13 +730,13 @@ func page(_page_id: String, _args: Dictionary) -> Dictionary:
 		subtitle = "Waiting for games" if last_check == 0 or minutes < 1 else "Last checked %d min ago" % minutes
 	return {"title": "RomM", "subtitle": subtitle, "section": "SERVER", "rows": rows}
 
+## A finished game's line, from its job record (jobs.gd).
 static func history_label(entry: Dictionary) -> String:
-	var where := (" · " + str(entry.platform)) if not str(entry.get("platform", "")).is_empty() else ""
-	match str(entry.status):
-		"done": return "✓ %s%s" % [entry.name, where]
-		"already_installed": return "✓ %s%s (already here%s)" % [entry.name, where, (": " + str(entry.file).get_file()) if not str(entry.get("file", "")).is_empty() else ""]
-		"cancelled": return "✗ %s: cancelled in RomM" % entry.name
-	return "✗ %s: %s" % [entry.name, entry.reason]
+	var detail := str(entry.get("detail", ""))
+	match str(entry.get("state", "")):
+		"done": return "✓ %s%s" % [entry.get("title", ""), (" · " + detail) if not detail.is_empty() else ""]
+		"stopped": return "✗ %s: %s" % [entry.get("title", ""), str(entry.get("reason", "")).to_lower()]
+	return "✗ %s: %s" % [entry.get("title", ""), entry.get("reason", "")]
 
 # --- Files -----------------------------------------------------------------
 
