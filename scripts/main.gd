@@ -270,6 +270,10 @@ var loading_hold := 0
 var loading_resumed := false
 ## True while load_game swaps games behind the card, which must stay up.
 var loading_game := false
+## One programme is replacing another (a game, a video): the old one's stop
+## keeps the current TV, so the TV changes once, to the new programme's,
+## instead of flicking to the default TV in between.
+var programme_changing := false
 var eyes: Array[Camera3D] = []
 var views: Array[SubViewport] = []
 var panels: Array[SubViewportContainer] = []
@@ -1508,6 +1512,7 @@ func picture_started(image: Image) -> bool:
 ## Before a zipped disc unpacks: the playing game is saved and stopped (it would
 ## play on behind the card), any video too, and the card goes up.
 func stop_for_disc(path: String, background := false) -> bool:
+	programme_changing = true
 	if video.loaded: stop_video()
 	loading_game = true
 	var stopped := true
@@ -1516,11 +1521,24 @@ func stop_for_disc(path: String, background := false) -> bool:
 		stopped = emulator.save_auto()
 		if stopped: emulator.stop()
 	loading_game = false
+	programme_changing = false
 	if not stopped: return false
 	if loading_path.is_empty() or loading_path == path: show_loading(path, 0.0)
 	return true
 
 func play_video(path: String, from_seconds := 0.0) -> bool:
+	programme_changing = true
+	var opened := _play_video(path, from_seconds)
+	programme_changing = false
+	if not opened: settle_programme()
+	return opened
+
+## After a programme change that didn't start anything: nothing is playing, so
+## the TV goes to the one for no programme.
+func settle_programme() -> void:
+	if not emulator.loaded and not video.loaded: change_game_preferences(false)
+
+func _play_video(path: String, from_seconds := 0.0) -> bool:
 	channel.host = self
 	channel.leave()
 	if loading_game or emulator.transition_busy:
@@ -1640,6 +1658,7 @@ func _load_game(path: String, background: bool) -> bool:
 	if visualizer.active: visualizer.leave()
 	startup_message = ""
 	var restore_paused := was_paused_before_menu
+	programme_changing = true
 	if video.loaded: stop_video()
 	# Discs boot through seconds of black: the loading card covers them.
 	var carded := shows_loading_card(path)
@@ -1648,6 +1667,8 @@ func _load_game(path: String, background: bool) -> bool:
 	loading_game = true
 	var opened: bool = await emulator.load_rom_async(path) if background else emulator.load_rom(path)
 	loading_game = false
+	programme_changing = false
+	if not opened: settle_programme()
 	if opened and carded and loading_path == path:
 		# The hold counts from when the game has booted, not from the click.
 		loading_started = Time.get_ticks_msec()
@@ -1790,7 +1811,7 @@ func _switch_cabinet(id: String) -> void:
 
 func change_game_preferences(active: bool, key := "") -> void:
 	display_settings.leave_context()
-	display_settings.begin_context(active,key)
+	display_settings.begin_context(active,key,not active and programme_changing)
 	display_settings.base=display_settings.live_picture()
 	display_settings.migrate_picture()
 	display_settings.resolve_picture()

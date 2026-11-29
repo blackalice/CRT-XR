@@ -451,7 +451,9 @@ func leave_context() -> void:
 	if not base.is_empty(): apply_picture(base)
 	applied.clear();base.clear()
 
-func begin_context(active: bool, key: String) -> void:
+## keep_screen: the programme is being replaced by another, so its stop keeps
+## the current cabinet; the next programme chooses (main.programme_changing).
+func begin_context(active: bool, key: String, keep_screen := false) -> void:
 	if busy: return
 	applied.clear();base.clear()
 	kind="video" if active and key==host.VIDEO_PROFILE else "game"
@@ -460,7 +462,7 @@ func begin_context(active: bool, key: String) -> void:
 	scope=0
 	var desired:=preferred_screen(kind,system,content)
 	busy=true
-	host._switch_cabinet(desired)
+	if not keep_screen: host._switch_cabinet(desired)
 	busy=false
 	if active: data.last_screen=screen_id()
 
@@ -471,7 +473,8 @@ func choose_screen(selected: String) -> void:
 	elif scope==1 and kind=="game" and not system.is_empty(): set_preference("platforms",system,selected)
 	else:
 		data.defaults[kind]=selected
-		if kind == "game": data.game_tv_policy = selected
+		# The arcade cabinet for every game isn't one of the policies offered.
+		if kind == "game": data.game_tv_policy = selected if selected in TV_POLICIES else "custom"
 	busy=true
 	host._switch_cabinet(selected)
 	busy=false

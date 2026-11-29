@@ -242,8 +242,13 @@ func set_cabinet(value: String) -> void:
 func reload_cabinet() -> void:
 	_rebuild_cabinet()
 
+## How many times the cabinet has been rebuilt (checks: a programme change
+## should rebuild it at most once, never flick through another).
+var cabinet_builds := 0
+
 func _rebuild_cabinet() -> void:
 	if picture.screen == null: return
+	cabinet_builds += 1
 	# Keep the live pipeline, playback, materials and TV transform intact.
 	television.remove_child(screen_light)
 	television.remove_child(key_light)

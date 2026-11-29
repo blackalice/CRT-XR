@@ -90,6 +90,34 @@ func run() -> void:
 	app.apply_settings(config)
 	await settle()
 	check(world.cabinet == "candy", "Loading the saved settings brings the cabinet back")
+	# Loading a game over another that uses the same cabinet never flicks to
+	# the default TV and back (the old game's stop keeps the cabinet).
+	var probe := FileAccess.get_file_as_bytes("res://build/crt-xr-probe.sfc")
+	if probe.is_empty():
+		print("CHECK SKIPPED: no build/crt-xr-probe.sfc for the game-load checks")
+	else:
+		var games := ProjectSettings.globalize_path("user://candy-games")
+		DirAccess.make_dir_recursive_absolute(games)
+		for name in ["first.sfc", "second.sfc"]:
+			var f := FileAccess.open(games.path_join(name), FileAccess.WRITE); f.store_buffer(probe); f.close()
+		# The default TV is the standard one; only this console uses the cabinet.
+		app.display_settings.choose_tv("standard")
+		await settle()
+		app.display_settings.set_platform_screen("snes", 3)
+		app.load_game(games.path_join("first.sfc"))
+		await settle()
+		check(world.cabinet == "candy", "A console set to the arcade cabinet starts its games there")
+		var builds: int = world.cabinet_builds
+		var seen: Array = []
+		var watch := func(): seen.append(world.cabinet)
+		app.emulator.game_changed.connect(func(_active): watch.call())
+		app.load_game(games.path_join("second.sfc"))
+		await settle()
+		check(world.cabinet == "candy" and world.cabinet_builds == builds and not "standard" in seen, "Loading another game on the cabinet doesn't flick to the TV and back (rebuilds %d, cabinets seen %s)" % [world.cabinet_builds - builds, seen])
+		app.emulator.stop()
+		await settle()
+		app.set_cabinet("candy")
+		await settle()
 	app.menu.open_settings(); app.menu.category = 3
 	var rows: Array = app.menu.catalog.pages(3)[2].rows
 	var ids := rows.map(func(row): return row.id)
