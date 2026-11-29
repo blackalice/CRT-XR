@@ -398,7 +398,12 @@ func install(job: Dictionary, mine: int) -> Dictionary:
 	# The same game under another name, format or folder (by size, then checksum).
 	var piece := content_piece(wanted)
 	if not piece.is_empty():
-		var found: String = await api.find_in_library(str(folder.system), piece)
+		# Shown while it looks; Stop (or RomM cancelling) ends the look at once.
+		if job.get("job") != null: job.job.running("%s · checking your library for a copy" % job.platform)
+		var stop_looking := func() -> bool: return mine != generation or not interruption(job, mine).is_empty()
+		var looked := func(checked: int, total: int):
+			if job.get("job") != null: job.job.describe("%s · checking your library for a copy (%d of %d)" % [job.platform, checked, total])
+		var found: String = await api.find_in_library(str(folder.system), piece, stop_looking, looked)
 		halt = interruption(job, mine)
 		if not halt.is_empty(): return halt
 		if not found.is_empty(): return {"status": "already_installed", "reason": "Already in your library as " + found.get_file(), "file": found}

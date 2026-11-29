@@ -33,7 +33,7 @@ class RomApi extends PluginApi:
 	func page_open() -> bool: return roms.page_open(plugin_id)
 	## Awaitable: a library file with the same contents as `piece`, or "" (also when
 	## play started meanwhile). See find_in_library().
-	func find_in_library(system: String, piece: Dictionary) -> String: return await roms.find_in_library(system, piece)
+	func find_in_library(system: String, piece: Dictionary, stop := Callable(), progress := Callable()) -> String: return await roms.find_in_library(system, piece, stop, progress)
 
 func make_api() -> RefCounted:
 	var api := RomApi.new()
@@ -77,10 +77,12 @@ func folder_for(names: Array) -> Dictionary:
 
 ## A library file with the same contents as `piece`, or "" (also when play
 ## starts meanwhile): library_lookup.gd does the looking.
-func find_in_library(system: String, piece: Dictionary) -> String:
+## `stop` (optional) ends the look early, as play starting does; `progress` gets (checked, total).
+func find_in_library(system: String, piece: Dictionary, stop := Callable(), progress := Callable()) -> String:
 	var menu = host.get("settings_panel") if host != null else null
 	var index = menu.get("rom_index") if menu != null and is_instance_valid(menu) else null
-	return await LibraryLookup.find(get_tree(), index, system, piece, busy)
+	var give_up := func() -> bool: return busy() or (stop.is_valid() and stop.call())
+	return await LibraryLookup.find(get_tree(), index, system, piece, give_up, progress)
 
 ## A game is loaded (playing, or paused under the menu): background work waits.
 ## Videos don't count (see jobs.gd).

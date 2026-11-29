@@ -39,8 +39,12 @@ on the library's **Recently added** shelf and say NEW until you play them.
   same contents anywhere in that console's library under any name, format or
   folder: RomM's checksums for its largest file (or zip entry) are compared with
   library files of the same size (a zip entry's CRC, a loose file's SHA-1, a CHD's
-  header SHA-1). A disc kept in another format (CHD here, BIN/CUE in RomM) isn't
-  recognised, nor is a cartridge dump with a different header.
+  header SHA-1). Loose files over 128 MB (disc images such as GameCube or PS2 ISOs)
+  are matched by name only: they share fixed sizes, so hashing every one would
+  read gigabytes from the SD card. A disc kept in another format (CHD here,
+  BIN/CUE in RomM) isn't recognised, nor is a cartridge dump with a different header.
+- While it looks, the game's row says "checking your library for a copy"; Stop
+  ends the look at once.
 - A game that can't be fetched for a reason that passes waits and is tried again
   by itself: RomM or the network unreachable, no ROM folder yet, the SD card out
   or full, or a download that receives nothing for 60 s.

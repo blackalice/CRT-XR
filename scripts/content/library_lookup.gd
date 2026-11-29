@@ -11,7 +11,12 @@ extends RefCounted
 ## find(): compares sizes first within a small time budget per frame, then a ZIP
 ## entry's CRC, a CHD's header SHA-1, or a loose file's SHA-1 (hashed on a
 ## worker thread so frames are never held up). It waits for a library rescan to
-## finish (a rescan empties the list first) and gives up when play starts.
+## finish (a rescan empties the list first) and gives up as soon as `stop` says so
+## (play started, or the player cancelled).
+##
+## Only files up to HASH_LIMIT are hashed. Disc images share fixed sizes (every
+## full GameCube ISO is 1,459,978,240 bytes), so a size match means nothing and
+## hashing them all would read tens of gigabytes; for those only the name counts.
 const ConsoleFolders = preload("res://scripts/content/console_folders.gd")
 const Archive = preload("res://scripts/content/rom_archive.gd")
 ## Main-thread time the check may use per frame.
@@ -19,6 +24,10 @@ const SCAN_BUDGET_USEC := 2000
 ## Frames to wait for a library rescan to finish before checking anyway.
 const SCAN_WAIT_FRAMES := 3600
 const HASH_CHUNK := 1024 * 1024
+## Largest file hashed to look for a copy: every cartridge, no disc images.
+const HASH_LIMIT := 128 * 1024 * 1024
+## HASH_LIMIT, lowered by tests.
+static var hash_limit := HASH_LIMIT
 ## A disc's sheet (.cue) names its tracks: those files are compared too.
 const SHEETS := ["cue", "gdi", "m3u", "ccd", "toc"]
 const SHEET_LIMIT := 64 * 1024
@@ -56,8 +65,9 @@ static func folder_for(root: String, names: Array) -> Dictionary:
 
 ## A file of `system` in `index` (rom_index.gd) with the same contents as
 ## `piece` ({size, crc, sha1, chd_sha1}), or "" when none is found or `busy`
-## (a Callable) turns true meanwhile.
-static func find(tree: SceneTree, index, system: String, piece: Dictionary, busy: Callable) -> String:
+## (a Callable: play started, or the player cancelled) turns true meanwhile.
+## `progress` (optional) is called with (checked, total) as games are looked at.
+static func find(tree: SceneTree, index, system: String, piece: Dictionary, busy: Callable, progress := Callable()) -> String:
 	var size := int(piece.get("size", 0))
 	var crc := str(piece.get("crc", "")).to_lower()
 	var sha1 := str(piece.get("sha1", "")).to_lower()
@@ -70,8 +80,14 @@ static func find(tree: SceneTree, index, system: String, piece: Dictionary, busy
 		waited += 1
 	var listings := {}
 	var started := Time.get_ticks_usec()
-	for game in Array(index.games.get(system, [])).duplicate():
+	var games: Array = Array(index.games.get(system, [])).duplicate()
+	# Too big to hash, and no cheap fingerprint to compare: nothing more to look at.
+	if size > hash_limit and chd_sha1.is_empty() and crc.is_empty(): return ""
+	var checked := 0
+	for game in games:
+		checked += 1
 		if Time.get_ticks_usec() - started > SCAN_BUDGET_USEC:
+			if progress.is_valid(): progress.call(checked, games.size())
 			await tree.process_frame
 			if busy.call(): return ""
 			started = Time.get_ticks_usec()
@@ -83,7 +99,7 @@ static func find(tree: SceneTree, index, system: String, piece: Dictionary, busy
 				if int(entry.size) == size and ("%08x" % int(entry.crc)) == crc: return path
 		elif extension == "chd":
 			if not chd_sha1.is_empty() and chd_sha1 in chd_hashes(path): return path
-		elif not sha1.is_empty():
+		elif not sha1.is_empty() and size <= hash_limit:
 			var candidates: Array = [path]
 			if extension in SHEETS: candidates.append_array(sheet_files(path, listings))
 			for candidate in candidates:

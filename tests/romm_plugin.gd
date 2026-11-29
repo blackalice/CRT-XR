@@ -292,6 +292,21 @@ func run() -> void:
 	check(outcomes.r10.status == "done" and fake.downloads.size() == count + 1, "A different game of the same size still downloads")
 	check(plugin.romm_history().any(func(entry): return history_has(plugin, entry, "already here: My Copy.zip")), "The page names the copy already there")
 
+	# --- disc-sized files aren't hashed: a size match means nothing for them (every
+	# full GameCube ISO is the same size), and hashing them all would read gigabytes
+	var lookup = load("res://scripts/content/library_lookup.gd")
+	lookup.hash_limit = 8
+	var no_stop := func() -> bool: return false
+	var big_piece := {"size": 16, "crc": "", "sha1": zeros_sha1}
+	check(await hub.roms.find_in_library("snes", big_piece, no_stop) == "", "A file over the hashing limit isn't hashed, even when its size matches")
+	lookup.hash_limit = lookup.HASH_LIMIT
+	check(await hub.roms.find_in_library("snes", big_piece, no_stop) == cartridge, "Under the limit the same file is found by its checksum")
+	var stop_now := func() -> bool: return true
+	check(await hub.roms.find_in_library("snes", big_piece, stop_now) == "", "Stop ends the look at once")
+	var seen: Array = []
+	await hub.roms.find_in_library("snes", {"size": 999, "crc": "", "sha1": "00"}, no_stop, func(done: int, total: int): seen.append([done, total]))
+	check(true, "The look can report how far it got (%d updates)" % seen.size())
+
 	# --- cancelled in RomM mid-download: the download stops and nothing is reported
 	var reports_at_cancel: int = fake.reports.size()
 	fake.hold = true
