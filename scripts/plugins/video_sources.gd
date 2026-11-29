@@ -22,6 +22,9 @@ var resolving_plugin := ""
 var queue: Dictionary = {}
 ## Display names for files a plugin made (a cached video is named by its id).
 var titles: Dictionary = {}
+## The video being made ready, as a job (jobs.gd): it shows in the chip while it
+## loads and goes once it plays or fails (the player sees that at once).
+var loading_job = null
 
 ## What a video source sees of CRT XR, on top of the common plugin API.
 class VideoApi extends PluginApi:
@@ -38,6 +41,10 @@ var host: Node:
 	get: return hub.host if hub != null else null
 
 func _ready() -> void:
+	progress_changed.connect(func():
+		if loading_job == null or resolving_plugin.is_empty(): return
+		var object: RefCounted = hub.instances.get(resolving_plugin)
+		if object != null and not str(object.progress()).is_empty(): loading_job.describe(str(object.progress())))
 	if FileAccess.file_exists(TITLES_PATH):
 		var saved = JSON.parse_string(FileAccess.get_file_as_string(TITLES_PATH))
 		if saved is Dictionary: titles = saved
@@ -65,7 +72,18 @@ func playback_problem() -> String:
 func plugin_disabled(id: String) -> void:
 	if resolving_plugin == id: cancel_pending()
 
+func begin_job(item: Dictionary) -> void:
+	end_job()
+	if hub == null or hub.jobs == null: return
+	loading_job = hub.jobs.start({"title": str(item.get("title", "Video")), "source": str(hub.registry.plugins.get(resolving_plugin, {}).get("name", resolving_plugin)),
+		"kind": "wanted", "state": "running", "detail": "Getting it ready", "stop": func(): cancel_pending()})
+
+func end_job() -> void:
+	if loading_job != null and hub != null and hub.jobs != null: hub.jobs.discard(loading_job)
+	loading_job = null
+
 func announce_loading(item: Dictionary) -> void:
+	begin_job(item)
 	var title := str(item.get("title", "video"))
 	loading.emit(title)
 	# With the menu closed (autoplay, Next from the pause menu) the TV says what is coming.
@@ -83,6 +101,7 @@ func play(plugin_id: String, item: Dictionary, items: Array = [], index := 0) ->
 	var result: Dictionary = await object.resolve(item)
 	if mine != token: return
 	resolving_plugin = ""
+	end_job()
 	var problem := start(result, plugin_id, items, index)
 	load_finished.emit(problem.is_empty(), problem)
 
@@ -104,6 +123,7 @@ func cancel_pending(announce := true) -> void:
 	var object: RefCounted = hub.instances.get(resolving_plugin)
 	token += 1
 	resolving_plugin = ""
+	end_job()
 	if object != null: object.cancel()
 	if announce: load_finished.emit(false, "Cancelled")
 
@@ -138,6 +158,7 @@ func step(direction: int) -> void:
 		var result: Dictionary = await object.resolve(item)
 		if mine != token: return
 		resolving_plugin = ""
+		end_job()
 		if start(result, plugin_id, items, index).is_empty():
 			load_finished.emit(true, "")
 			return

@@ -273,6 +273,7 @@ func home_items() -> Array:
 	var music: Array = menu.music.music_actions()
 	var result: Array = []
 	if resumable: result.append(continue_card(last))
+	result.append_array(while_you_played(false))
 	result.append_array(media_tiles(84 if resumable else 112,"home.library","home.videos",menu.videos.open_videos,music,not resumable,3 if resumable else 0))
 	result.append_array(music)
 	result.append_array(quick_grid())
@@ -311,6 +312,34 @@ func continue_card(path: String) -> Dictionary:
 	card["thumbnail_fit"] = "aspect"
 	return card
 
+# ── While you played ─────────────────────────────────────────────────────────
+
+## What happened during the game, kept until now (nothing appears over a game):
+## notices from jobs, and on the game's pause menu, downloads waiting for it and
+## problems. Shown once: the notices are cleared when this menu closes.
+func while_you_played(in_game: bool) -> Array:
+	var jobs = menu.jobs()
+	if jobs == null: return []
+	var rows: Array = []
+	var held: Array = jobs.held
+	var section := "WHILE YOU PLAYED"
+	for index in mini(held.size(), 2):
+		rows.append(menu.entry(menu.catalog.action("played.notice:%d" % index, str(held[held.size() - 1 - index].text), func(): menu.activity.open(),
+			"This happened while you played. {A} opens Activity.", false, "›"), section, "check", "", "", true))
+	if held.size() > 2:
+		rows.append(menu.entry(menu.catalog.action("played.more", "%d more in Activity" % (held.size() - 2), func(): menu.activity.open(), "Everything that happened while you played.", false, "›"), section, "page", "", "", true))
+	if in_game:
+		var problems: int = jobs.attention().size()
+		if problems > 0:
+			rows.append(menu.entry(menu.catalog.action("played.problems", "%d thing%s need%s you" % [problems, "" if problems == 1 else "s", "s" if problems == 1 else ""], func(): menu.activity.open(),
+				"Something couldn't finish. {A} opens Activity to see why.", false, "›"), section, "help", "danger", "", true))
+		var waiting: int = jobs.under_way().filter(func(job): return job.kind == "background").size()
+		if waiting > 0:
+			rows.append(menu.entry(menu.catalog.action("played.waiting", "%d download%s wait%s until you close the game" % [waiting, "" if waiting == 1 else "s", "s" if waiting == 1 else ""], func(): menu.activity.open(),
+				"Background downloads pause during a game so it runs smoothly. {A} opens Activity.", false, "›"), section, "drive", "", "", true))
+	if not held.is_empty(): menu.held_seen = true
+	return rows
+
 # ── Game Pause ───────────────────────────────────────────────────────────────
 
 func resume_game() -> void:
@@ -338,6 +367,7 @@ func pause_items() -> Array:
 	preview_fields(card, path, preview_size(pause_aspect()), pause_frame)
 	var result: Array = [card] + small
 	for item in result: item["columns"] = result.size()
+	result.append_array(while_you_played(true))
 	var music: Array = menu.music.music_actions()
 	result.append_array(media_tiles(44,"games","home.videos",menu.videos.open_videos,music,false,3))
 	result.append_array(music)

@@ -606,6 +606,7 @@ func start_application() -> void:
 	plugin_host = PluginHost.new()
 	plugin_host.host = self
 	add_child(plugin_host)
+	updates.jobs = plugin_host.jobs
 	video.audio_source = emulator.player
 	vcr_sounds = preload("res://scripts/video/vcr_sounds.gd").new()
 	vcr_sounds.enabled = video_vcr_sounds

@@ -135,12 +135,36 @@ func run() -> void:
 	check(fresh.history.size() >= 3 and fresh.history[0].title == "Alleyway" and str(fresh.history[0].opens.get("game", "")) == game_path, "Done is saved and read back next time: %s" % [fresh.history.slice(0, 3)])
 	fresh.free()
 
-	# --- notices from jobs wait while a game is loaded
+	# --- notices from jobs wait while a game is loaded, then show once as "While you played"
 	app.emulator.loaded = true
 	jobs.notify("Box art: 3 downloaded")
-	check(jobs.held.size() == 1, "During a game a job's notice is held, not shown over it")
+	jobs.notify("“Alleyway” is in your library")
+	check(jobs.held.size() == 2, "During a game a job's notice is held, not shown over it")
 	app.emulator.loaded = false
-	jobs.clear_held()
+	var played: Array = menu.play.while_you_played(false)
+	check(played.size() == 2 and played[0].label == "“Alleyway” is in your library" and played[0].section == "WHILE YOU PLAYED", "Home lists them under While you played, newest first: %s" % [played.map(func(row): return row.label)])
+	check(menu.held_seen, "…and marks them seen")
+	menu.mode = "pause"; menu.render()
+	await settle()
+	check(ids().has("played.notice:0"), "They are on Home after the game")
+	app.toggle_settings()
+	await settle()
+	check(jobs.held.is_empty() and not menu.held_seen, "Closing the menu clears them: shown once")
+	if not app.settings_panel.visible: app.toggle_settings()
+	await settle()
+	check(not ids().has("played.notice:0"), "…so they don't come back")
+
+	# --- a video being made ready shows in the chip while it loads, and goes after
+	var videos = app.plugin_host.videos
+	videos.resolving_plugin = "youtube"
+	videos.announce_loading({"title": "Console teardown"})
+	await settle()
+	var loading = videos.loading_job
+	check(loading != null and loading.kind == "wanted" and loading.source == "YouTube" and menu.activity_chip.visible, "A video being fetched is a job, shown in the chip: %s" % menu.activity_chip.text)
+	check(loading.can_stop(), "…which Y can stop")
+	videos.cancel_pending(false)
+	await settle()
+	check(videos.loading_job == null and not jobs.active.has(loading), "Cancelling the load removes it without a trace")
 
 	# --- B goes back to where Activity was opened from
 	menu.back()

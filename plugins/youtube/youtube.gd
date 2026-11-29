@@ -400,9 +400,13 @@ func install_ytdlp() -> void:
 	busy_tool = true
 	tool_status = "Downloading…"
 	api.redraw()
+	var job = api.jobs().start({"title": "yt-dlp", "source": "YouTube", "kind": "wanted", "state": "running", "detail": "Downloading from github.com/yt-dlp"}) if api.has_method("jobs") else null
 	var result: Dictionary = await ytdlp.install(api.http())
 	busy_tool = false
 	tool_status = str(result.message)
+	if job != null:
+		if bool(result.get("ok", false)): job.done(tool_status)
+		else: job.failed(tool_status, install_ytdlp)
 	api.redraw()
 
 # Playback --------------------------------------------------------------------

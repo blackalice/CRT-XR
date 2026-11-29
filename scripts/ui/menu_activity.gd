@@ -144,4 +144,10 @@ func open_result(opens: Dictionary) -> void:
 		"game": menu.games.select_file(str(opens.game))
 		"video": if host.has_method("play_video"): host.play_video(str(opens.video), 0.0)
 		"page":
-			if str(opens.page) == "library": menu.games.open_library()
+			match str(opens.page):
+				"library": menu.games.open_library()
+				"videos": menu.videos.open_videos()
+				"updates":
+					var pages: Array = menu.catalog.pages(6)
+					for index in pages.size():
+						if pages[index].title == "System": menu.jump_to_setting(6, index, "system.update_check")

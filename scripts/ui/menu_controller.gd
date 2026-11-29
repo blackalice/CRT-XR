@@ -227,6 +227,8 @@ var footer_flat := false
 var activity_chip: Button
 var chip_selected := false
 var chip_connected := false
+## "While you played" was on screen: its notices are cleared when the menu closes.
+var held_seen := false
 var error_label: Control
 var body: HBoxContainer
 var sidebar: VBoxContainer
@@ -705,6 +707,10 @@ func _ready() -> void:
 	top.move_child(status_line,-1)
 	top.add_theme_constant_override("separation",10)
 	visibility_changed.connect(func(): set_process(visible))
+	visibility_changed.connect(func():
+		if visible or not held_seen: return
+		held_seen = false
+		if jobs() != null: jobs().clear_held())
 	open_pause()
 	hide()
 

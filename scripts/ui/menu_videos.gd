@@ -31,8 +31,14 @@ func video_setup_items(section: String) -> Array:
 		"Windows has no built-in FFmpeg. One download ("+FfmpegInstaller.size_note()+") lets you watch MP4 and MKV files on the TV.",false,"›"),
 		section,"video","primary","Downloads FFmpeg's video libraries, "+FfmpegInstaller.size_note())]
 
+## The FFmpeg download's job (jobs.gd), or null.
+var install_job = null
+
 func start_ffmpeg_install() -> void:
 	var installer: Node = host.ffmpeg_installer
+	var jobs = menu.jobs()
+	if jobs != null:
+		install_job = jobs.start({"title": "Video playback (FFmpeg)", "source": "Videos", "kind": "wanted", "state": "running", "detail": "Starting", "opens": {"page": "videos"}})
 	if not installer.progress.is_connected(show_install_progress): installer.progress.connect(show_install_progress)
 	if not installer.finished.is_connected(install_finished): installer.finished.connect(install_finished)
 	install_progress = "Starting…"
@@ -42,12 +48,17 @@ func start_ffmpeg_install() -> void:
 
 func show_install_progress(done: int, total: int, label: String) -> void:
 	install_progress = ("%.1f of %.1f MB · %s" % [done / 1048576.0, total / 1048576.0, label]) if total > 0 else label
+	if install_job != null: install_job.progress(done, total, install_progress)
 	# A few redraws a second are plenty for a progress line.
 	if menu.mode == "videos" and menu.visible and Time.get_ticks_msec() - install_rendered > 250:
 		install_rendered = Time.get_ticks_msec()
 		menu.remember(); menu.render()
 
 func install_finished(ok: bool, message: String) -> void:
+	if install_job != null:
+		if ok: install_job.done(message)
+		else: install_job.failed(message, start_ffmpeg_install)
+		install_job = null
 	if menu.mode == "videos" and menu.visible: menu.remember(); menu.render()
 	if ok: menu.notify(message + ". Choose a video folder to start.")
 	else: menu.show_error(message)

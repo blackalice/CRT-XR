@@ -112,10 +112,22 @@ static func newest(releases: Array) -> Dictionary:
 		if best.is_empty() or compare(tag, str(best.tag_name)) > 0: best = release
 	return best
 
+## The job list (jobs.gd), set by the main scene; null in tests.
+var jobs: Node
+
 ## Checks now. Emits finished({"ok", "newer", "tag", "url", "message"}).
 func check_now() -> void:
 	if checking: return
 	checking = true
+	# Quiet upkeep: it only stays in Activity when it found something.
+	if jobs != null:
+		var job = jobs.start({"title": "Update check", "source": "Updates", "kind": "quiet", "state": "running", "detail": "Asking GitHub"})
+		finished.connect(func(result: Dictionary):
+			if result.get("newer", false):
+				job.keep = true
+				job.done("CRT XR %s is available" % pretty(str(result.get("tag", ""))), {"page": "updates"})
+			elif result.get("ok", false): job.done(str(result.get("message", "")))
+			else: jobs.discard(job), CONNECT_ONE_SHOT)
 	if request == null:
 		request = HTTPRequest.new()
 		request.timeout = 15.0
