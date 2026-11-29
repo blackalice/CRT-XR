@@ -54,7 +54,7 @@ Reconnect the glasses in View & glasses → Tracking, or choose Use fixed view.
 Match the glasses' SBS mode with View & glasses → Stereo & comfort → Side-by-side 3D.
 
 !! Missing games
-Check Game Library → Library locations. Games can be plain files or ZIPs for a supported console. Sega CD discs can be .cue/.bin, or CHD in a Sega CD folder. 7z and RAR aren't supported.
+Check Game Library → Sources. Games can be plain files or ZIPs for a supported console. Sega CD discs can be .cue/.bin, or CHD in a Sega CD folder. 7z and RAR aren't supported.
 
 !! No radio
 Use a direct MP3 stream URL.
@@ -899,6 +899,7 @@ func category_pages(category: int) -> Array:
 				action("system.version","About CRT XR",func(): menu.open_help("About CRT XR",about_page()),"A little CRT room for your XR glasses. About CRT XR, its maker and website.",false,str(ProjectSettings.get_setting("application/config/version")))]),
 				page("System",[
 				action("system.activity","Activity",func(): menu.activity.open(),"What's downloading, waiting or needs you: games from RomM, videos, box art and updates. Also the chip beside the clock while something is on its way.",false,menu.activity.subtitle_text() if menu.jobs() != null else ""),
+				action("system.storage","Storage",func(): menu.storage_page.open(),"Free space, and everything CRT XR keeps that it can make again (downloaded videos, thumbnails, box art), with Clear. Your games, saves and settings are never touched."),
 				action("system.device","Device status",func(): menu.open_help("Device status","!! "+menu.status_title+"\n"+menu.status_detail),"Current display and tracking status.",false,menu.status_title),
 				action("system.diagnostics","Copy diagnostics",func():
 					DisplayServer.clipboard_set("CRT XR "+str(ProjectSettings.get_setting("application/config/version"))+" | "+OS.get_name()+" | Godot "+str(Engine.get_version_info().string)+" | "+DisplayServer.get_name()); menu.notify("Version and platform details copied; no ROM or music paths included."),"Copies version and platform details for a bug report."),

@@ -87,7 +87,7 @@ func items() -> Array:
 ## Opening a ROM source (its pages hold its settings too).
 func rom_rows(found: Dictionary, enabled: bool) -> Array:
 	var name := str(found.name)
-	var open_row: Dictionary = menu.catalog.action("plugin_page.open_rom", "Open " + name, func(): menu.plugins.open(plugin_id), "Opens %s, as Games → Library locations → %s does." % [name, name], not enabled)
+	var open_row: Dictionary = menu.catalog.action("plugin_page.open_rom", "Open " + name, func(): menu.plugins.open(plugin_id), "Opens %s, as Games → Sources → %s does." % [name, name], not enabled)
 	open_row["section"] = "GAMES"
 	return [menu.catalog.unavailable(open_row, "Switch the plugin on first.")]
 
@@ -197,7 +197,7 @@ func about_text(found: Dictionary) -> String:
 		lines.append("- Videos → " + str(found.name))
 	if "rom_source" in found.capabilities:
 		lines.append("## What it adds")
-		lines.append("- Games → Library locations → " + str(found.name) + ": games it brings in go into your ROM folder")
+		lines.append("- Games → Sources → " + str(found.name) + ": games it brings in go into your ROM folder")
 	var problems: Array = (Array(hub().registry.diagnostics) + Array(host.emulator.Registry.plugin_diagnostics)).filter(func(line): return str(line).begins_with(str(found.name) + ":") or str(line).contains(folder))
 	if not problems.is_empty():
 		lines.append("## Problems")

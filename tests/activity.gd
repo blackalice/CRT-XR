@@ -167,6 +167,9 @@ func run() -> void:
 	check(videos.loading_job == null and not jobs.active.has(loading), "Cancelling the load removes it without a trace")
 
 	# --- B goes back to where Activity was opened from
+	menu.mode = "pause"; menu.render()
+	menu.activity.open()
+	await settle()
 	menu.back()
 	await settle()
 	check(menu.mode == "pause", "B returns to Home")
@@ -175,6 +178,63 @@ func run() -> void:
 	var system_rows: Array = []
 	for page in menu.catalog.pages(6): if page.title == "System": system_rows = page.rows
 	check(system_rows.any(func(row): return row.id == "system.activity"), "Settings → Scenes & help → System lists Activity")
+
+	check(system_rows.any(func(row): return row.id == "system.storage"), "…and Storage")
+
+	# --- Storage: caches measured off the main thread, with limits and Clear
+	var store = app.plugin_host.storage
+	DirAccess.make_dir_recursive_absolute("user://boxart/snes")
+	var cover := FileAccess.open("user://boxart/snes/Fixture.png", FileAccess.WRITE); cover.store_buffer(PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8])); cover.close()
+	menu.storage_page.open()
+	check(menu.mode == "storage" and menu.heading.text == "Storage", "Settings → System → Storage opens the Storage page: %s / %s / %s" % [menu.mode, menu.heading.text, menu.storage_page.storage()])
+	for index in 300:
+		if not store.measuring: break
+		await process_frame
+	await settle()
+	check(not store.measuring and store.sizes.get("boxart", 0) == 8, "Cache sizes are measured: %s" % [store.sizes])
+	check(ids().has("storage.drive.data") and str(item("storage.drive.data").get("value", "")).ends_with("free"), "The page starts with free space on the drive")
+	check(str(item("storage.cache:thumbnails").get("detail", "")).contains("of 500 MB"), "Thumbnails have a limit now: %s" % item("storage.cache:thumbnails").get("detail", ""))
+	check(ids().has("storage.cache:youtube:YouTube videos"), "A plugin's cache (YouTube) is listed beside CRT XR's own")
+	check(store.clear("boxart") and not FileAccess.file_exists("user://boxart/snes/Fixture.png") and store.sizes.boxart == 0, "Clear empties a cache")
+	app.emulator.loaded = true
+	check(not store.can_clear(store.find("content")) and not store.clear("content"), "Unpacked discs can't be cleared while a game plays")
+	app.emulator.loaded = false
+	# Oldest first, down to the limit.
+	var folder := ProjectSettings.globalize_path("user://prune_fixture")
+	DirAccess.make_dir_recursive_absolute(folder)
+	for index in 4:
+		var part := FileAccess.open(folder.path_join("%d.img" % index), FileAccess.WRITE)
+		var bytes := PackedByteArray(); bytes.resize(100); part.store_buffer(bytes); part.close()
+		OS.delay_msec(1100)
+	store.prune(folder, 250)
+	check(DirAccess.get_files_at(folder).size() == 2 and FileAccess.file_exists(folder.path_join("3.img")) and not FileAccess.file_exists(folder.path_join("0.img")), "Pruning removes the oldest files until it fits")
+	store.remove_contents(folder)
+	menu.back()
+	await settle()
+
+	# --- Sources: each section's folders next to its plugins
+	menu.mode = "pause"; menu.render()
+	menu.sources.open("videos")
+	await settle()
+	check(menu.mode == "sources" and menu.heading.text == "Video sources", "Videos → Sources opens Video sources")
+	check(ids().has("sources.video_folder") and ids().has("sources.source:youtube"), "It lists the video folder and YouTube: %s" % [ids()])
+	app.plugin_host.set_enabled("youtube", false)
+	menu.render()
+	await settle()
+	check(ids().has("sources.add:youtube") and not ids().has("sources.source:youtube"), "A plugin switched off is offered under Add a source")
+	app.plugin_host.set_enabled("youtube", true)
+	menu.back()
+	await settle()
+	menu.sources.open("music")
+	await settle()
+	check(ids().has("sources.music_folder") and ids().has("sources.radio") and ids().has("sources.none"), "Music sources: the folder, the radio stream, and no plugins yet")
+	menu.back()
+	await settle()
+	var game_rows: Array = menu.games.library_tool_items().map(func(row): return row.id)
+	check(game_rows.has("library.source:romm"), "Game sources lists RomM under From plugins: %s" % [game_rows])
+	menu.mode = "library_tools"; menu.render()
+	await settle()
+	check(menu.heading.text == "Game sources", "Library locations is now called Game sources")
 
 	DirAccess.remove_absolute(game_path)
 	quit(1 if failures > 0 else 0)

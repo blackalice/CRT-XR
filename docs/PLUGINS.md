@@ -159,12 +159,26 @@ returns a job; call `progress(received, total, line)`, `waiting(reason)`,
 - Finished jobs (the last 20) are kept across restarts in `user://activity.json`;
   `api.jobs().history_of(source)` lists a plugin's own.
 
+## Caches: the Storage page
+
+Settings → Scenes & help → System → Storage shows free space and every folder
+CRT XR keeps that it can make again, each with its size, limit and Clear. A
+plugin lists its own in its manifest, without any code running:
+
+```json
+"caches": [{"title": "YouTube videos", "folder": "cache", "limit_mb": 4096, "note": "Played videos; oldest removed first"}]
+```
+
+`folder` is inside the plugin's data folder (`user://plugin_data/<id>/`). A cache
+over its limit is trimmed oldest-first when the page opens. Plugin thumbnails
+are kept to 500 MB the same way.
+
 ## Writing a ROM source
 
 A `rom_source` plugin brings games into the player's ROM folder. Extend
 `res://scripts/plugins/rom_source_base.gd`. Unlike a video source it starts with
 CRT XR (`start()`/`stop()`, also when switched on or off), and its pages use the
-same format, opened from Games → Library locations. Its `api` (`rom_sources.gd`)
+same format, opened from Games → Sources. Its `api` (`rom_sources.gd`)
 adds `rom_root()`, `folder_for(names)` (a console's existing folder, else a new
 one named by the first folder name CRT XR knows), `library_changed()`,
 `notify(text)`, `timer(seconds)`, `busy()` and `page_open()`. `api.http()` also has
@@ -177,7 +191,7 @@ While a game or video is loaded nothing may cost it frames: the plugin gets
 
 ## RomM plugin
 
-Games → Library locations → **RomM** (RomM 5.4 or later).
+Games → Sources → **RomM** (RomM 5.4 or later).
 
 1. **RomM address**: the address of RomM's web page, such as `http://192.168.1.10:8080`.
 2. **Pair with RomM** shows a code and a link (`/pair/device?user_code=…`; RomM's

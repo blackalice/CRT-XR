@@ -97,7 +97,7 @@ func library_items() -> Array:
 	if h.default_rom_dir.is_empty():
 		result.push_front(menu.card(menu.catalog.action("library.setup","Set up your ROM library",open_library_tools,"Choose the folder containing snes, nes, megadrive and your other systems. Subfolders are included automatically."),"START HERE","locations",menu.MenuSkin.AMBER,"LIBRARY SETUP"))
 	var detail := "Choose your main ROM folder" if h.default_rom_dir.is_empty() else "Folders · SD cards · Refresh"
-	result.append(menu.card(menu.catalog.action("library.locations","Library locations",open_library_tools,"Choose your main ROM folder.",false,detail),"MAKE YOURSELF AT HOME","locations",Color("aeb6bf"),"YOUR CONSOLES" if menu.rom_index.total()>0 else "LIBRARY"))
+	result.append(menu.card(menu.catalog.action("library.locations","Sources",open_library_tools,"Where CRT XR finds your games: your ROM folder, SD cards, and plugins such as RomM.",false,detail),"MAKE YOURSELF AT HOME","locations",Color("aeb6bf"),"YOUR CONSOLES" if menu.rom_index.total()>0 else "LIBRARY"))
 	# Box art: one press to fill in covers for games your scrapes don't cover.
 	if menu.rom_index.total() > 0 and not menu.rom_index.scanning:
 		var fetch = box_art_fetcher()
@@ -107,7 +107,7 @@ func library_items() -> Array:
 				(func(): stop_box_art()) if fetch.running else func(): download_box_art(),
 				"Downloads front covers from the free libretro-thumbnails collection for games without art. Kept in CRT XR's own folder; your ROM folders aren't touched.",false,
 				("%d of %d" % [fetch.done, fetch.total]) if fetch.running else ("%d without art" % missing)),"COVERS FOR YOUR SHELF","search",Color("dfb984"),"YOUR CONSOLES"))
-	# A random pick, like flicking through the shelf, beside Library locations.
+	# A random pick, like flicking through the shelf, beside Sources.
 	if menu.rom_index.total() > 1: result.append(
 		menu.card(menu.catalog.action("library.random","Surprise me",surprise,"Picks a game at random from your whole library.",false,"›"),"CAN'T DECIDE?","refresh",Color("9fd3c7"),"YOUR CONSOLES"))
 	return result
@@ -124,10 +124,7 @@ func library_tool_items() -> Array:
 		result.append(menu.entry(menu.catalog.action("library.refresh","Refresh library",refresh_library,"Rescans the ROM folder for added or removed games.",false,""),rom,"refresh"))
 		result.append(menu.entry(menu.catalog.action("library.clear","Forget ROM folder",func(): set_default(""),"Forget the folder without changing any files.",false,""),rom,"clear","danger"))
 	# ROM source plugins (RomM): games sent to this device land in the ROM folder.
-	if h.plugin_host != null:
-		for record in h.plugin_host.roms.providers():
-			var id: String = record.id
-			result.append(menu.entry(menu.catalog.action("library.source:"+id,str(record.name),func(): menu.plugins.open(id),str(record.summary)+".",false,"›"),"GET GAMES","network","",str(record.summary)))
+	if h.plugin_host != null: result.append_array(menu.sources.rows("games", "FROM PLUGINS", "library"))
 	if menu.rom_index.total() > 0:
 		var art := "BOX ART"
 		var fetch = box_art_fetcher()

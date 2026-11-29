@@ -108,6 +108,7 @@ func video_items() -> Array:
 			row["continue_path"]=path
 			result.append(row)
 		if menu.input_kind!="keyboard": result.append(menu.entry(menu.catalog.action("videos.search","Search videos…",open_video_search,"Find a video anywhere in your video folder. With a keyboard, Ctrl+F searches as you type.",false,""),"FIND","search","","",true))
+		result.append(menu.entry(menu.catalog.action("videos.sources","Sources",func(): menu.sources.open("videos"),"Where CRT XR finds your videos: your video folder and plugins such as YouTube.",false,"›"),"FIND","folder","","",true))
 	if video_view_dir!=host.video_dir: result.append_array(menu.up_entry("videos.up",video_view_dir,open_videos))
 	var entries: Array=host.video_library.list(video_view_dir)
 	video_page=clampi(video_page,0,maxi(0,(entries.size()-1)/VIDEOS_PER_PAGE))

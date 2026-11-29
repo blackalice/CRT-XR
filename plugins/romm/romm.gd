@@ -702,7 +702,7 @@ func page(_page_id: String, _args: Dictionary) -> Dictionary:
 				"help": "CRT XR shows a code; approve it in RomM and this device appears under Install on device.", "go": {"call": "pair"}})
 	var section := "SENT TO THIS DEVICE"
 	if api.rom_root().is_empty():
-		rows.append({"id": "no_root", "label": "Choose a ROM folder first (Games → Library locations); games sent meanwhile wait", "section": section, "go": {"info": true}})
+		rows.append({"id": "no_root", "label": "Choose a ROM folder first (Games → Sources); games sent meanwhile wait", "section": section, "go": {"info": true}})
 	if not last_problem.is_empty():
 		rows.append({"id": "problem", "label": last_problem, "section": section, "go": {"info": true}})
 	if not active.is_empty():

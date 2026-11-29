@@ -11,6 +11,11 @@ func http() -> Node: return owner.http
 ## (a game, a video, a tool update) and report its progress; the menu shows it.
 func jobs() -> Node: return owner.jobs
 
+## Lists a folder of this plugin's on the Storage page, with its size, `limit`
+## (bytes; 0 for none, otherwise trimmed oldest-first) and Clear.
+func cache(title: String, path: String, limit := 0, note := "") -> void:
+	owner.storage.declare(plugin_id + ":" + title, {"title": title, "path": path, "limit": limit, "note": note, "source": plugin_id})
+
 func data_dir() -> String:
 	var path: String = owner.DATA_ROOT.path_join(plugin_id)
 	DirAccess.make_dir_recursive_absolute(path)

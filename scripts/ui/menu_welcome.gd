@@ -270,7 +270,7 @@ func found_items() -> Array:
 	var c = menu.catalog
 	var result: Array = [region_row()]
 	result.append(menu.entry(c.action("welcome.found.media", "Add videos & music too", func(): go("media"), "Optional. Point CRT XR at your own videos and albums now, or later from Home.", false, "›"), "ALSO ON THIS TV", "video"))
-	result.append(next_row("comfort", "Next", "Change or refresh your library any time in Game Library › Library locations."))
+	result.append(next_row("comfort", "Next", "Change or refresh your library any time in Game Library › Sources."))
 	return result
 
 ## "SD card · Emulation/roms" or "Deck storage · Emulation/roms" for a found folder.

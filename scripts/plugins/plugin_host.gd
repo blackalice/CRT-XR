@@ -12,6 +12,7 @@ const PluginApi = preload("res://scripts/plugins/plugin_api.gd")
 const VideoSources = preload("res://scripts/plugins/video_sources.gd")
 const RomSources = preload("res://scripts/plugins/rom_sources.gd")
 const Jobs = preload("res://scripts/activity/jobs.gd")
+const Storage = preload("res://scripts/activity/storage.gd")
 const DATA_ROOT := "user://plugin_data"
 const STATE_PATH := Registry.STATE_PATH
 ## The main scene.
@@ -22,6 +23,8 @@ var videos: Node
 var roms: Node
 ## Every job in progress or recently ended (jobs.gd), for plugins and built-in features alike.
 var jobs: Node
+## Caches with their sizes and limits (storage.gd), for the Storage page.
+var storage: Node
 var instances: Dictionary = {}
 ## Plugin ids the player has switched off. A plugin stays installed; it just is not offered.
 var disabled: Dictionary = {}
@@ -35,6 +38,9 @@ func _init(search_roots: Array = []) -> void:
 	jobs = Jobs.new()
 	jobs.name = "Jobs"
 	add_child(jobs)
+	storage = Storage.new()
+	storage.name = "Storage"
+	add_child(storage)
 	roms = RomSources.new()
 	roms.name = "RomSources"
 	roms.hub = self
@@ -83,8 +89,25 @@ func _ready() -> void:
 	http.name = "PluginHttp"
 	add_child(http)
 	registry.scan()
+	declare_caches()
 	# ROM sources work in the background (an install queue), so they start now, not when opened.
 	roms.start_all.call_deferred()
+
+## CRT XR's own caches; plugins add theirs with api.cache().
+func declare_caches() -> void:
+	storage.declare("boxart", {"title": "Box art", "path": "user://boxart", "note": "Covers from libretro-thumbnails",
+		"cleared": func(): if host != null and host.get("box_art") != null: host.box_art.refresh()})
+	storage.declare("thumbnails", {"title": "Thumbnails", "path": PluginHttp.IMAGE_CACHE, "limit": PluginHttp.IMAGE_LIMIT, "note": "Pictures in plugin lists"})
+	storage.declare("content", {"title": "Unpacked discs and ZIPs", "path": "user://cache/content", "note": "Made again when needed",
+		"busy_check": jobs.busy})
+	# A plugin's caches come from its manifest ("caches"), so they're listed
+	# without loading its code: {title, folder (inside its data folder), limit_mb, note}.
+	for record in registry.plugins.values():
+		for cache in record.manifest.get("caches", []):
+			if not cache is Dictionary or str(cache.get("folder", "")).is_empty() or ".." in str(cache.folder): continue
+			storage.declare(str(record.id) + ":" + str(cache.get("title", cache.folder)), {"title": str(cache.get("title", cache.folder)),
+				"path": DATA_ROOT.path_join(str(record.id)).path_join(str(cache.folder)), "limit": int(cache.get("limit_mb", 0)) * 1024 * 1024,
+				"note": str(cache.get("note", "")), "source": str(record.id)})
 
 func _exit_tree() -> void:
 	for object in instances.values(): object.shutdown()

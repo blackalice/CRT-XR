@@ -90,7 +90,7 @@ func folder_for(names: Array) -> Dictionary:
 	if system.is_empty():
 		return {"path": "", "system": "", "problem": "CRT XR does not play %s games" % (str(names[0]) if not names.is_empty() else "these"), "wait": false}
 	if root.is_empty():
-		return {"path": "", "system": system, "problem": "No ROM folder is set yet (Games → Library locations)", "wait": true}
+		return {"path": "", "system": system, "problem": "No ROM folder is set yet (Games → Sources)", "wait": true}
 	var dir := DirAccess.open(root)
 	if dir == null:
 		return {"path": "", "system": system, "problem": "The ROM folder is not available (is its SD card in?)", "wait": true}

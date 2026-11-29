@@ -7,5 +7,6 @@
 	"capabilities": ["video_source"],
 	"platforms": ["windows", "linuxbsd"],
 	"entry": "youtube.gd",
-	"settings_page": "tools"
+	"settings_page": "tools",
+	"caches": [{"title": "YouTube videos", "folder": "cache", "limit_mb": 4096, "note": "Played videos; oldest removed first"}]
 }

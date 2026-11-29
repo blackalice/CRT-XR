@@ -157,6 +157,8 @@ var keys := preload("res://scripts/ui/menu_keys.gd").new()
 var controls := preload("res://scripts/ui/menu_controls.gd").new()
 var welcome := preload("res://scripts/ui/menu_welcome.gd").new()
 var activity := preload("res://scripts/ui/menu_activity.gd").new()
+var storage_page := preload("res://scripts/ui/menu_storage.gd").new()
+var sources := preload("res://scripts/ui/menu_sources.gd").new()
 ## File screens share one structure: where you are (the location bar), what
 ## you can do here (THIS FOLDER), what is inside (CONTENTS) and other places
 ## (GO TO). Section names are shown as small headers between rows.
@@ -366,7 +368,7 @@ func _ready() -> void:
 	state_previews.ready_for.connect(func(path):
 		if not visible: return
 		if items.any(func(item): return item.get("thumbnail_path", "") == path) or (mode == "launch" and host.emulator.auto_path_for(games.launch_path) == path) or (mode == "confirm" and confirmation.get("preview", "") == path): refresh())
-	for helper in [pictures,looks,videos,plugins,plugin_settings,this_game,music,games,play,keys,controls,welcome,activity]: helper.host=host; helper.menu=self
+	for helper in [pictures,looks,videos,plugins,plugin_settings,this_game,music,games,play,keys,controls,welcome,activity,storage_page,sources]: helper.host=host; helper.menu=self
 	# The menu stops processing once hidden, so the screensaver is put away here.
 	visibility_changed.connect(func(): if not visible: end_screensaver(); end_drawer())
 	theme = MenuSkin.create()
@@ -1160,6 +1162,8 @@ func back() -> void:
 		"plugin": plugins.back()
 		"plugin_text": mode="plugin"; render()
 		"activity": activity.back()
+		"storage": storage_page.back()
+		"sources": sources.back()
 		"radio_url": restore(music.radio_origin if not music.radio_origin.is_empty() else {"mode":"music_browser","category":category,"subsection":subsection})
 		"help": restore(help_origin)
 		"changed": restore(changed_origin if not changed_origin.is_empty() else {"mode":"settings","category":category,"subsection":subsection})
@@ -1467,6 +1471,8 @@ func get_items() -> Array:
 		"plugin": return plugins.items()
 		"plugin_text": return plugins.text_items()
 		"activity": return activity.items()
+		"storage": return storage_page.items()
+		"sources": return sources.items()
 		"video_launch": return videos.launch_items()
 		"pause":
 			if h.video.loaded: return videos.video_pause_items()
@@ -1803,7 +1809,7 @@ func _render(incremental: bool) -> void:
 		heading.text = CATEGORIES[category]
 		tab_position.text = "%d / %d" % [subsection + 1, pages.size()]
 		tab_position.visible = pages.size() > 1
-	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Library locations","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity"}.get(mode,"CRT XR")
+	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Game sources","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity","storage":"Storage","sources":sources.heading()}.get(mode,"CRT XR")
 	confirm_panel.visible = mode=="confirm"
 	if mode=="confirm":
 		state_previews.request(confirmation.get("preview", ""))
@@ -2042,6 +2048,8 @@ func refresh_labels() -> void:
 	elif mode=="video_folder": subtitle.text=videos.video_folder_dir
 	elif mode=="plugin": subtitle.text=plugins.subtitle_text()
 	elif mode=="activity": subtitle.text=activity.subtitle_text()
+	elif mode=="storage": subtitle.text=storage_page.subtitle_text()
+	elif mode=="sources": subtitle.text=sources.subtitle_text()
 	elif mode=="plugin_text": subtitle.text=str(plugins.text_prompt.get("hint","On-screen keys or keyboard"))
 	elif mode=="radio_url": subtitle.text="Direct MP3 streams · On-screen keys or keyboard"
 	elif mode=="browser": subtitle.text = library.current_dir
@@ -2054,7 +2062,7 @@ func refresh_labels() -> void:
 	elif mode in ["recent","favourites","most_played"]:
 		subtitle.text = count_caption(games.history_paths().size(),"game")
 	elif mode=="launch": subtitle.text = ""
-	elif mode=="library_tools": subtitle.text = "Where CRT XR finds your games · Your files stay where they are"
+	elif mode=="library_tools": subtitle.text = "Where CRT XR finds your games: folders, SD cards and plugins · Your files stay where they are"
 	elif mode=="settings":
 		# Only Picture has a context line: the scope being edited.
 		subtitle.text = str(current_page.get("subtitle", ""))

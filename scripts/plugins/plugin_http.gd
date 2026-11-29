@@ -4,6 +4,11 @@ extends Node
 ## the main thread.
 const MAX_ACTIVE := 4
 const IMAGE_CACHE := "user://plugin_data/images"
+## Thumbnails are trimmed to this, oldest first, so the cache can't grow forever.
+const IMAGE_LIMIT := 500 * 1024 * 1024
+## New pictures between trims.
+const PRUNE_EVERY := 50
+var images_written := 0
 var active := 0
 
 func fetch_text(url: String, timeout := 20.0) -> Dictionary:
@@ -162,6 +167,9 @@ func fetch_image(url: String) -> Texture2D:
 		if file != null:
 			file.store_buffer(result.body)
 			file.close()
+			images_written += 1
+			var owner_host: Node = get_parent()
+			if images_written % PRUNE_EVERY == 0 and owner_host != null and owner_host.get("storage") != null: owner_host.storage.prune_later(IMAGE_CACHE, IMAGE_LIMIT)
 	var bytes := FileAccess.get_file_as_bytes(cached)
 	var image := Image.new()
 	if image.load_jpg_from_buffer(bytes) != OK and image.load_png_from_buffer(bytes) != OK and image.load_webp_from_buffer(bytes) != OK: return null

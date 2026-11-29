@@ -43,6 +43,7 @@ func music_browser_items() -> Array:
 		result.append(menu.entry(menu.catalog.action("music.url", "Radio stream URL", edit_radio_url, "Enter a direct MP3 stream URL. Station webpages, AAC and HLS are not supported.", false, "Edit"), menu.SECTION_HERE, "edit"))
 		result.append(menu.entry(menu.catalog.action("music.visualiser", "Return to visualiser" if host.visualizer.active else "Start visualiser", host.visualizer.enter, "Show music visuals on the CRT. B returns to the menu without stopping them.", false, ""), menu.SECTION_HERE, "sliders"))
 		result.append(menu.entry(menu.catalog.action("music.settings", "Music settings", func(): menu.open_settings_section(2, "Music"), "Repeat, room reverb, radio position and the visualiser's look. Volumes are in Sound → Volumes."), menu.SECTION_HERE, "gear"))
+		result.append(menu.entry(menu.catalog.action("music.sources", "Sources", func(): menu.sources.open("music"), "Where CRT XR finds your music: your music folder and radio stream."), menu.SECTION_HERE, "folder"))
 	var album: Array=host.music.album_tracks(music_dir)
 	# First-run setup chooses the folder the music browser opens first.
 	if menu.welcome.choosing=="music":
