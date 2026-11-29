@@ -81,6 +81,15 @@ not loaded into generative image tools or visually inspected by the assistant.
 | Room | Room presets (built-in moods and three of your own), ambient/lamp/fill energy, warmth, lamp position, floor style and brightness, props (clock radio, 24-hour clock, VCR, game boxes, your game on the box, table lamp), rim light, dust in the light, lightning with the rain, room sound and tube whine, follow the time of day, fade distances, shadows |
 | Setup | Tracking provider, axis inversion, diagnostic overlay |
 
+## Arcade cabinet
+
+Besides the standard and wide TVs, a game, a console or the default can use the
+**arcade cabinet**: a Japanese-style sit-down cabinet whose screen leans back,
+seen from the seat (about 1.9 m at the app's scale). It stands on the floor by
+itself, so the table props are greyed out while it's showing. Its prints can be
+repainted from Room › Furniture & props (see `artwork/candy-cab/README.md`).
+Details and sources: [ARCADE-PLAN.md](ARCADE-PLAN.md).
+
 ## Lighting and furniture
 
 Five lighting moods, darkest first: **Lights off** (no room light at all; the

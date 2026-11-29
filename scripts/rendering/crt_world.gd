@@ -8,6 +8,11 @@ var glass_material := ShaderMaterial.new()
 var curvature := 0.066
 var imported_screen: Dictionary = {}
 var widescreen := false
+## Which cabinet the picture is in: "standard" and "wide" TVs, or the "candy"
+## arcade cabinet (CandyCabinet). widescreen stays true only for the wide TV.
+const CABINETS := ["standard", "wide", "candy"]
+var cabinet := "standard"
+const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 var wide_finish := 0
 var cabinet_nodes: Array[Node] = []
 var spill_strength: float = Showcase.ROOM.spill_strength
@@ -93,6 +98,8 @@ var picture := preload("res://scripts/rendering/picture_pipeline.gd").new()
 var last_tv_transform := Transform3D()
 
 func build(signal_texture: Texture2D) -> void:
+	# Older callers set widescreen directly before building.
+	if widescreen and cabinet == "standard": cabinet = "wide"
 	var environment := WorldEnvironment.new()
 	environment.environment = Environment.new()
 	room_environment = environment.environment
@@ -143,6 +150,14 @@ func build(signal_texture: Texture2D) -> void:
 
 func _build_geometry() -> void:
 	var existing := television.get_children()
+	if cabinet == CandyCabinet.ID:
+		imported_screen = CandyCabinet.load_cabinet(television)
+		if not imported_screen.is_empty():
+			_build_arcade_floor()
+			_finish_geometry(existing)
+			return
+		push_warning("The arcade cabinet isn't installed (build/candy-cab); showing the standard TV.")
+		cabinet = "standard"
 	imported_screen = ImportedCRT.load_cabinet(television, widescreen, wide_finish)
 	if imported_screen.is_empty():
 		_build_procedural_cabinet()
@@ -155,6 +170,14 @@ func _build_geometry() -> void:
 	if not widescreen: preload("res://scripts/rendering/room_contacts.gd").apply(self,support)
 	_build_props(support)
 	_build_table_occluder(support)
+	_finish_geometry(existing)
+
+## The arcade cabinet stands on the floor by itself: no table or table props.
+func _build_arcade_floor() -> void:
+	support_floor_y = float(imported_screen.bottom)
+
+## Lights and receivers shared by every cabinet, once its own parts are built.
+func _finish_geometry(existing: Array) -> void:
 	_build_extras()
 	television.add_child(screen_light)
 	# Only the cabinet, furniture and floor receive these lights. Picture/glass
@@ -165,6 +188,7 @@ func _build_geometry() -> void:
 		if not part.has_meta("contact_patch") and part.name not in ["LowerShelf", "VideoRecorder", "TableLamp"]: part.layers |= screen_light.RECEIVER_LAYER
 	floor_node.layers |= screen_light.RECEIVER_LAYER
 	screen_light.set_strength(spill_strength)
+	screen_light.set_light_depth(0.8 if cabinet == CandyCabinet.ID else screen_light.LIGHT_DEPTH)
 	screen_light.dust = dust
 	for child in television.get_children():
 		if child not in existing and child != screen_light and child != rim: cabinet_nodes.append(child)
@@ -176,7 +200,8 @@ func _build_surfaces() -> void:
 	screen.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	screen.mesh = curved_screen()
 	screen.material_override = screen_material
-	screen.position = ImportedCRT.SCREEN_ANCHOR
+	# The arcade cabinet's screen leans back; the TVs' face the viewer.
+	screen.transform = Transform3D(screen_basis(), ImportedCRT.SCREEN_ANCHOR)
 	television.add_child(screen)
 	# Separate faceplate, 6 mm in front of the phosphor surface.
 	var glass := MeshInstance3D.new()
@@ -184,7 +209,7 @@ func _build_surfaces() -> void:
 	glass.mesh = screen.mesh
 	glass_material.shader = load("res://shaders/crt_glass.gdshader")
 	glass.material_override = glass_material
-	glass.position = screen.position + Vector3(0, 0, 0.006)
+	glass.transform = Transform3D(screen.basis, screen.position + screen.basis * Vector3(0, 0, 0.006))
 	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	television.add_child(glass)
 	_build_halo()
@@ -197,9 +222,27 @@ func set_wide_finish(value: int) -> void:
 	var cabinet := television.get_node_or_null("ImportedCabinet")
 	if widescreen and cabinet != null: ImportedCRT.WideFinish.apply(cabinet, wide_finish)
 
+## The tilt of the screen: the arcade cabinet's leans back, the TVs' don't.
+func screen_basis() -> Basis:
+	return Basis(Vector3.RIGHT, -float(imported_screen.get("tilt", 0.0)))
+
 func set_widescreen(value: bool) -> void:
-	if widescreen == value: return
-	widescreen = value
+	set_cabinet("wide" if value else "standard")
+
+## Switches between the standard TV, the wide TV and the arcade cabinet.
+func set_cabinet(value: String) -> void:
+	if value not in CABINETS: value = "standard"
+	if value == CandyCabinet.ID and not CandyCabinet.available(): value = "standard"
+	if cabinet == value: return
+	cabinet = value
+	widescreen = value == "wide"
+	_rebuild_cabinet()
+
+## Rebuilds the arcade cabinet, picking up edited art (CandyCabinet.art_folder()).
+func reload_cabinet() -> void:
+	_rebuild_cabinet()
+
+func _rebuild_cabinet() -> void:
 	if picture.screen == null: return
 	# Keep the live pipeline, playback, materials and TV transform intact.
 	television.remove_child(screen_light)
@@ -227,6 +270,8 @@ func set_widescreen(value: bool) -> void:
 func _build_halo() -> void:
 	var size := Vector2(float(imported_screen.width), float(imported_screen.height)) if not imported_screen.is_empty() else Vector2(1.32, 0.99)
 	var cabinet: AABB = imported_screen.cabinet_bounds if not imported_screen.is_empty() else AABB(Vector3(-0.85, -0.635, -0.78), Vector3(1.70, 1.27, 0.8325))
+	# The arcade cabinet's bloom stays within the screen's own surround.
+	if imported_screen.has("halo_bounds"): cabinet = imported_screen.halo_bounds
 	var anchor := Vector2(ImportedCRT.SCREEN_ANCHOR.x, ImportedCRT.SCREEN_ANCHOR.y)
 	var casing_centre := Vector2(cabinet.get_center().x, cabinet.get_center().y) - anchor
 	var casing_half := Vector2(cabinet.size.x, cabinet.size.y) * 0.5
@@ -250,6 +295,9 @@ func _build_halo() -> void:
 	# Just in front of the casing's face, so its own bezel lip never hides it.
 	var front := float(imported_screen.cabinet_bounds.end.z) if not imported_screen.is_empty() else 0.015
 	halo.position = Vector3(ImportedCRT.SCREEN_ANCHOR.x, ImportedCRT.SCREEN_ANCHOR.y, maxf(front, ImportedCRT.SCREEN_ANCHOR.z + 0.008) + 0.004)
+	if imported_screen.has("halo_bounds"):
+		# Just in front of the tilted screen's bulge, leaning with it.
+		halo.transform = Transform3D(screen_basis(), ImportedCRT.SCREEN_ANCHOR + screen_basis() * Vector3(0, 0, float(imported_screen.depth) + 0.012))
 	halo.visible = false
 	television.add_child(halo)
 	screen_light.halo = halo

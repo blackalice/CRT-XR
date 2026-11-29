@@ -1,4 +1,8 @@
 @@ logo
+## An arcade cabinet
+- A Japanese-style sit-down arcade cabinet joins the two TVs: Picture › Fit & TV › TV for this game › Arcade cabinet, or a console's TV on its page. You sit right up at it, its screen leans back like the real thing, and the control panel catches the screen's light.
+- Repaint it: Room › Furniture & props › Copy the cabinet art to edit puts the marquee, side stripes, control panel and other prints in a folder with guides showing where each lands. Edit them in any image editor, then Reload the cabinet art.
+
 ## A livelier room
 - Your game's own box now stands on the table facing you, sized for its console: a carton for Nintendo, a plastic case for Sega and the DVD consoles, a jewel case for PlayStation. Covers from Get box art show on it too. (Before, the cover lay flat on top of the pile, where you could hardly see it.)
 - The TV's glass reflects the room you're in: no window with the lights off, a bright one by day, a glint where the lamp is, and rain running down it with a rain room sound.

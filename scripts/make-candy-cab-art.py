@@ -8,8 +8,10 @@ topper card, the instruction strip and the mains caution seal.
 
 Only the control panel's plate outline is taken from the source texture (its
 black button panels line up with the buttons), filled solid with the lettering
-removed; everything visible is drawn here. The model's textures are stored
-upside down (glTF UV origin), so most images are flipped vertically on save.
+removed; everything visible is drawn here. Every image is saved the right way
+up, so it can be edited in any image editor (scripts/prepare-candy-cab.gd
+turns the model's UVs to match). Guides showing where each face lands are in
+artwork/candy-cab/guides/; see artwork/candy-cab/README.md.
 Deterministic; CC0-1.0, like the other generated assets.
 
     python scripts/make-candy-cab-art.py
@@ -34,11 +36,9 @@ def font(size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(FONT, size)
 
 
-def save(image: Image.Image, name: str, flip: bool = True) -> None:
-    """Most of the model's art textures are stored upside down; the topper card
-    and instruction strip are stored upright (flip=False)."""
+def save(image: Image.Image, name: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    (image.transpose(Image.Transpose.FLIP_TOP_BOTTOM) if flip else image).save(OUT / name, optimize=True)
+    image.save(OUT / name, optimize=True)
 
 
 def centred(draw: ImageDraw.ImageDraw, box, text: str, size: int, fill, stroke=0, stroke_fill=None) -> None:
@@ -90,7 +90,7 @@ def side(name: str) -> None:
 def control_panel() -> None:
     # Plate outline from the source texture: its light frame and dark button
     # panels, with lettering closed up so only the shapes remain.
-    source = Image.open(SOURCE / "astro_cpo_2l6b_3.png").convert("RGB").transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+    source = Image.open(SOURCE / "astro_cpo_2l6b_3.png").convert("RGB")
     grey = source.convert("L")
     dark = grey.point(lambda v: 255 if v < 60 else 0)
     dark = dark.filter(ImageFilter.MaxFilter(15)).filter(ImageFilter.MinFilter(15))
@@ -115,7 +115,7 @@ def topper() -> None:
         draw.rectangle((16, 380 + i * 30, 1007, 398 + i * 30), fill=colour)
     centred(draw, (16, 40, 1007, 200), "NOW PLAYING", 110, INK)
     centred(draw, (16, 210, 1007, 330), "1 CREDIT  ·  2 PLAYERS", 64, CORAL)
-    save(image, "topper.png", flip=False)
+    save(image, "topper.png")
 
 
 def instruction() -> None:
@@ -125,7 +125,7 @@ def instruction() -> None:
     for i, colour in enumerate([CORAL, SUN, TEAL]):
         draw.rectangle((40, 60 + i * 14, 984, 66 + i * 14), fill=colour)
     centred(draw, (0, 120, 1024, 240), "INSERT COIN  ·  PRESS START", 60, CREAM)
-    save(image, "instruction.png", flip=False)
+    save(image, "instruction.png")
 
 
 def caution() -> None:

@@ -841,7 +841,8 @@ func apply_settings(config: ConfigFile) -> void:
 	for setting in ROOM_FIELDS:
 		world.set(setting[0], clampf(config.get_value("room", setting[0], world.get(setting[0])), setting[2], setting[3]))
 	world.set_wide_finish(clampi(int(config.get_value("room", "wide_finish", 0)), 0, 1))
-	world.set_widescreen(bool(config.get_value("room", "widescreen", false)))
+	var legacy_cabinet := "wide" if bool(config.get_value("room", "widescreen", false)) else "standard"
+	world.set_cabinet(str(config.get_value("room", "cabinet", legacy_cabinet)))
 	world.shadows = bool(config.get_value("room", "shadows", true))
 	world.floor_style = clampi(int(config.get_value("room", "floor_style", Showcase.ROOM.floor_style)), 0, world.FLOOR_STYLES.size() - 1)
 	for key in ROOM_SWITCHES:
@@ -1726,6 +1727,7 @@ func load_profile() -> void:
 	# Older setups also stored input delay ([emulation]); it is no longer applied.
 	SettingsStore.copy_sections(saved,merged,PackedStringArray(SETUP_SECTIONS))
 	merged.set_value("room","widescreen",world.widescreen)
+	merged.set_value("room","cabinet",world.cabinet)
 	# Validate against live types before applying user-editable files.
 	var validator := ConfigFile.new()
 	validator.parse(merged.encode_to_text())
@@ -1753,27 +1755,32 @@ func undo_profile() -> void:
 	show_notice("Previous setup restored")
 
 func game_picture_path(key: String) -> String:
-	return "user://games/" + key + ("-wide" if world.widescreen else "") + ".cfg"
+	return "user://games/" + key + ("" if world.cabinet == "standard" else "-" + world.cabinet) + ".cfg"
 
 func remember_screen_baseline() -> void:
 	var config := ConfigFile.new()
 	SettingsStore.copy_sections(capture_settings(), config, PICTURE_SECTIONS)
 	display_settings.base_into(config)
-	screen_picture_profiles["wide" if world.widescreen else "standard"] = config.encode_to_text()
+	screen_picture_profiles[world.cabinet] = config.encode_to_text()
 
 func apply_scene_msaa() -> void:
 	for view in views: view.msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][scene_msaa]
 
 func set_widescreen(enabled: bool) -> void:
-	display_settings.choose_screen(enabled)
+	set_cabinet("wide" if enabled else "standard")
 
-func _switch_cabinet(enabled: bool) -> void:
-	if world.widescreen == enabled: return
+## Chooses the standard TV, the wide TV or the arcade cabinet ("candy") for
+## what's playing, at the scope being edited (display_preferences.gd).
+func set_cabinet(id: String) -> void:
+	display_settings.choose_screen(id)
+
+func _switch_cabinet(id: String) -> void:
+	if id not in world.CABINETS or (id == world.CandyCabinet.ID and not world.CandyCabinet.available()): id = "standard"
+	if world.cabinet == id: return
 	remember_screen_baseline()
 	display_settings.save_view()
-	world.set_widescreen(enabled)
+	world.set_cabinet(id)
 	var target := Showcase.config()
-	var id := "wide" if enabled else "standard"
 	if screen_picture_profiles.has(id): target.parse(str(screen_picture_profiles[id]))
 	var merged := capture_settings()
 	SettingsStore.copy_sections(target, merged, PICTURE_SECTIONS)
@@ -2093,6 +2100,7 @@ func capture_settings() -> ConfigFile:
 	config.set_value("display","flat_view_offered",flat_view_offered)
 	config.set_value("display","flat_shape",flat_shape)
 	config.set_value("room", "widescreen", world.widescreen)
+	config.set_value("room", "cabinet", world.cabinet)
 	config.set_value("screen_profiles", "pictures", screen_picture_profiles.duplicate(true))
 	config.set_value("crt", "glass", glass_reflections)
 	config.set_value("crt", "curvature", screen_curvature)

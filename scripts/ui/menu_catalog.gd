@@ -370,15 +370,15 @@ func display_rows() -> Array:
 			link["section"] = "TV"
 			rows.append(link)
 			return rows
-		rows.append({"id":"picture.cabinet","label":"TV for this " + subject,"kind":"choice","choices":[inherited] + prefs.TV_POLICY_CHOICES.slice(0,2),"default":0,"visual":true,"value_width":260,"section":"TV",
-			"getter":func(): return ["","standard","wide"].find(prefs.entry(group,key).get("screen","")),
+		rows.append({"id":"picture.cabinet","label":"TV for this " + subject,"kind":"choice","choices":[inherited] + screen_choices(),"default":0,"visual":true,"value_width":260,"section":"TV",
+			"getter":func(): return ([""] + prefs.SCREENS).find(prefs.entry(group,key).get("screen","")),
 			"setter":func(value):
 				if int(value) == 0:
 					if console_scope: prefs.set_platform_screen(key,0)
 					else: prefs.inherit_screen()
-				else: host.set_widescreen(int(value) == 2)
+				else: host.set_cabinet(prefs.SCREENS[int(value) - 1])
 				menu.refresh(),
-			"help":"Chooses the cabinet for this " + subject + ". Both TVs can show either picture shape; Fit below decides how it fills the screen."})
+			"help":"Chooses the cabinet for this " + subject + ": the standard TV, the wide TV or the arcade cabinet. Each can show either picture shape; Fit below decides how it fills the screen."})
 	else:
 		var tv_row: Dictionary = prefs.video_tv_row("picture.video_policy") if prefs.kind == "video" else prefs.policy_row("picture.tv_policy")
 		tv_row["section"] = "TV"
@@ -393,10 +393,34 @@ func picture_reset_row() -> Dictionary:
 
 const CoreOptions = preload("res://scripts/emulation/core_options.gd")
 
+## Repainting the arcade cabinet: copy its art out to edit, then reload it.
+func cabinet_art_rows() -> Array:
+	var w = host.world
+	var Candy = w.CandyCabinet
+	var folder: String = Candy.art_folder()
+	var own: int = Candy.own_art_count()
+	var rows: Array = [
+		action("room.cabinet_art_copy","Copy the cabinet art to edit",func():
+			var copied: int = Candy.copy_art_for_editing()
+			menu.notify("Copied %d files to %s" % [copied, folder] if copied > 0 else "The art is already in " + folder)
+			menu.refresh(),
+			"Puts the marquee, side stripes, control panel, topper and the other prints in " + folder + ", with guides showing where each face lands (guides folder). Edit them in any image editor, keeping the file names and sizes, then choose Reload.",false,"›"),
+		action("room.cabinet_art_reload","Reload the cabinet art",func():
+			w.reload_cabinet(); menu.notify("Cabinet art reloaded"); menu.refresh(),
+			"Rebuilds the cabinet with the art in " + folder + ". Delete a file there to go back to CRT XR's own.",false,
+			("%d of %d your own" % [own, Candy.ART.size()]) if own > 0 else "")]
+	rows[0]["section"] = "ARCADE CABINET ART"
+	return rows
+
+## The cabinets a game or console can choose; the arcade cabinet only when installed.
+func screen_choices() -> Array:
+	var prefs = host.display_settings
+	return prefs.SCREEN_CHOICES if host.world.CandyCabinet.available() else prefs.SCREEN_CHOICES.slice(0, 2)
+
 ## The TV a console's games start on, for Emulation → Console settings and its plugin's page.
 func console_tv_row(system: String) -> Dictionary:
-	return {"id":"core.tv."+system,"label":"TV for this console","kind":"choice","choices":["Same as default"] + host.display_settings.TV_POLICY_CHOICES.slice(0,2),"default":0,"visual":true,
-		"getter":func(): return ["","standard","wide"].find(host.display_settings.entry("platforms",system).get("screen","")),
+	return {"id":"core.tv."+system,"label":"TV for this console","kind":"choice","choices":["Same as default"] + screen_choices(),"default":0,"visual":true,
+		"getter":func(): return ([""] + host.display_settings.SCREENS).find(host.display_settings.entry("platforms",system).get("screen","")),
 		"setter":func(value): host.display_settings.set_platform_screen(system,int(value)); menu.refresh(),
 		"help":"Applies immediately. Individual games can choose another TV under Picture → Fit & TV. This does not enable widescreen rendering in the emulator."}
 
@@ -868,8 +892,13 @@ func category_pages(category: int) -> Array:
 				{"id":"room.wide_finish","label":"Wide TV finish","kind":"choice","choices":["Silver","Black"],"default":0,"visual":true,
 					"getter":func(): return w.wide_finish,"setter":func(value): w.set_wide_finish(value),
 					"help":"Silver with dark graphics, or black with off-white graphics. Remembered for the wide TV across games and videos."}]
+			if w.cabinet == w.CandyCabinet.ID:
+				for index in range(props.size()):
+					if props[index].id in ["room.clock_radio","room.clock_24_hour","room.vcr","room.game_boxes","room.game_cover","room.table_lamp"]:
+						props[index].disabled=true; props[index].disabled_reason="The arcade cabinet stands without the table."
 			props[0]["section"] = "PROPS"
 			furniture.append_array(props)
+			if w.cabinet == w.CandyCabinet.ID: furniture.append_array(cabinet_art_rows())
 			groups.Materials[0]["section"] = "FINISH"
 			furniture.append_array(groups.Materials)
 			var presets: Array = room_rows()

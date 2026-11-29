@@ -243,6 +243,22 @@ Changes: extracted the fourth, wide table; flattened transforms, regenerated tan
 prepared mipmapped BC7 textures, and fitted proportions to the application's CRT.
 Other pieces from the set are not included. Source and preparation details: docs/wood-table.md.
 
+## Arcade cabinet
+
+"Astro City" (a Japanese-style sit-down arcade cabinet) by MATT (hendanagugar,
+https://sketchfab.com/hendanagugar),
+https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93
+Licensed under Creative Commons Attribution 4.0 International:
+https://creativecommons.org/licenses/by/4.0/ . Listing checked on 29 November
+2026; see `docs/license-evidence/candy-cab.json`.
+Changes: removed every third-party logo, character print, serial plate and the
+screen image; replaced the marquee, side stripes, control panel overlay, topper,
+instruction strip and caution seal with CRT XR's own art (`artwork/candy-cab/`,
+CC0); removed the underside screws and the model's screen and glass; merged
+meshes by material; compressed textures; scaled to the app's TV. Preparation:
+`scripts/prepare-candy-cab.gd`. No endorsement by the creator is implied, and
+no trademark of the cabinet's original manufacturer is used.
+
 ## Carpet surface
 
 Carpet 012 by ambientCG, https://ambientcg.com/view?id=Carpet012 .

@@ -5,9 +5,13 @@ extends SceneTree
 ## - Drops every part carrying third-party art it can't ship: character vinyls,
 ##   rear serial plates, the screen's game screenshot, and the model's own glass
 ##   (CRT XR draws its picture and glass on the screen rectangle it records).
-## - Replaces the marquee, side stripes, control panel overlay, topper card,
-##   instruction strip and caution seal with CRT XR's own art
-##   (scripts/make-candy-cab-art.py) on the model's existing UVs.
+## - Leaves the marquee, side stripes, control panel overlay, topper card,
+##   instruction strip and caution seal blank for CRT XR's own art, which the app
+##   applies when it builds the cabinet (scripts/rendering/candy_cabinet.gd), so
+##   the PNGs in artwork/candy-cab can be edited and overridden. Where a face's
+##   UVs would show its image upside down, they are turned (upright_art), so every
+##   PNG is drawn the right way up.
+## - Draws UV guides (artwork/candy-cab/guides/) showing where each face lands.
 ## - Drops the underside's screws, which can never be seen.
 ## - Merges the 310 source meshes: every plain-coloured opaque material becomes
 ##   one surface (colour in vertex colour, roughness/metal in UV2) and each
@@ -22,9 +26,7 @@ const OUT := "res://build/candy-cab"
 const ART := "res://artwork/candy-cab/"
 const DROP := ["ACCharVinylBubBob", "ACCharVinylLockNChase", "ACCharVinylMKII", "ACCharVinylGauntlet",
 	"ACCharVinylTerraCresta", "ACCharVinylRyu", "ACRearDecalAtlas", "ACCRTScreenPlay", "ACCRTGlassShield"]
-const REPLACE := {"ACMarqueeBadge": "marquee_badge.png", "ACMarqueeUpper": "marquee_upper.png",
-	"ACSideArtLeft": "side_left.png", "ACSideArtRight": "side_right.png", "ACCPO2L12BArt": "control_panel.png",
-	"ACTopperHeaderCard": "topper.png", "ACInstrSpaceArt": "instruction.png", "ACCoinCautionSeal": "caution.png"}
+const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 const SOLID := "solid"
 
 func _initialize() -> void: call_deferred("run")
@@ -90,6 +92,9 @@ func run() -> void:
 			if first: bounds = AABB(v, Vector3.ZERO); first = false
 			else: bounds = bounds.expand(v)
 	var offset := Vector3(-bounds.get_center().x, -bounds.position.y, -bounds.get_center().z)
+	var turned := {}
+	for key in groups:
+		if CandyCabinet.ART.has(key): turned[key] = upright_art(groups[key])
 	var solid_shader := load("res://shaders/cab_solid.gdshader")
 	var mesh := ArrayMesh.new()
 	var surfaces: Array = []
@@ -107,7 +112,10 @@ func run() -> void:
 			var solid := ShaderMaterial.new(); solid.shader = solid_shader; material = solid
 		else:
 			var standard: StandardMaterial3D = (group.material as StandardMaterial3D).duplicate()
-			if REPLACE.has(key): standard.albedo_texture = load(ART + REPLACE[key])
+			if CandyCabinet.ART.has(key):
+				# Applied at runtime from artwork/candy-cab (or the player's own copy).
+				standard.albedo_texture = null; standard.emission_texture = null
+				draw_guide(key, group)
 			standard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			for channel in range(BaseMaterial3D.TEXTURE_MAX):
 				var texture := standard.get_texture(channel)
@@ -117,7 +125,6 @@ func run() -> void:
 					cache[id] = ready_texture(texture, channel == BaseMaterial3D.TEXTURE_NORMAL)
 					gpu_bytes += (cache[id] as ImageTexture).get_image().get_data_size()
 				standard.set_texture(channel, cache[id])
-			if standard.emission_enabled and REPLACE.has(key): standard.emission_texture = standard.albedo_texture
 			material = standard
 		if key != SOLID and (group.material as StandardMaterial3D).normal_texture != null:
 			var tool := SurfaceTool.new(); tool.create_from_arrays(arrays); tool.generate_tangents()
@@ -125,7 +132,7 @@ func run() -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 		mesh.surface_set_name(mesh.get_surface_count() - 1, key)
-		surfaces.append({"name": key, "triangles": group.indices.size() / 3, "replaced_art": REPLACE.get(key, "")})
+		surfaces.append({"name": key, "triangles": group.indices.size() / 3, "art": CandyCabinet.ART.get(key, "")})
 	var cabinet := MeshInstance3D.new(); cabinet.name = "CandyCabinet"; cabinet.mesh = mesh
 	var packed := PackedScene.new(); assert(packed.pack(cabinet) == OK)
 	DirAccess.make_dir_recursive_absolute(OUT)
@@ -135,7 +142,7 @@ func run() -> void:
 	var triangles := 0
 	for s in surfaces: triangles += s.triangles
 	var manifest := {"source_sha256": FileAccess.get_sha256(SOURCE), "source_triangles": source_triangles, "triangles": triangles,
-		"surfaces": surfaces, "dropped": dropped, "size_m": vec(bounds.size), "screen": screen, "texture_count": cache.size(),
+		"surfaces": surfaces, "dropped": dropped, "art_uvs_turned": turned, "size_m": vec(bounds.size), "screen": screen, "texture_count": cache.size(),
 		"gpu_texture_bytes_with_mips": gpu_bytes, "author": "MATT (hendanagugar)", "license": "CC-BY-4.0",
 		"source_url": "https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93",
 		"modifications": "Third-party artwork removed; marquee, side, control panel, topper, instruction and caution art replaced with CRT XR originals; underside screws removed; meshes merged by material; textures mipmapped and BC7-compressed."}
@@ -169,6 +176,50 @@ func describe_screen(mesh: ArrayMesh, transform: Transform3D) -> Dictionary:
 		depth = maxf(depth, d.dot(facing))
 	return {"centre": [centre.x, centre.y, centre.z], "facing": vec(facing), "up": vec(up), "width": extent.x * 2.0,
 		"height": extent.y * 2.0, "tilt_degrees": rad_to_deg(acos(clampf(facing.dot(Vector3.BACK), -1.0, 1.0))), "bulge": depth}
+
+## Image rows run top to bottom (v grows downwards). If v grows towards "up"
+## on the face (world up, laid onto the face's plane: up the slope for the
+## control panel), the image would show upside down, so its v is turned.
+## Returns whether it was turned.
+func upright_art(group: Dictionary) -> bool:
+	var normal := Vector3.ZERO
+	for n in group.normals: normal += n
+	normal = normal.normalized()
+	var up := (Vector3.UP - normal * normal.dot(Vector3.UP))
+	if up.length() < 0.2: up = Vector3.FORWARD - normal * normal.dot(Vector3.FORWARD) # a face lying flat: up is away from the player
+	up = up.normalized()
+	var count: int = group.uvs.size()
+	var mean_v := 0.0; var mean_h := 0.0
+	for i in count: mean_v += group.uvs[i].y; mean_h += group.vertices[i].dot(up)
+	mean_v /= count; mean_h /= count
+	var covariance := 0.0
+	for i in count: covariance += (group.uvs[i].y - mean_v) * (group.vertices[i].dot(up) - mean_h)
+	if covariance <= 0.0: return false
+	for i in count: group.uvs[i] = Vector2(group.uvs[i].x, 1.0 - group.uvs[i].y)
+	return true
+
+## A guide image the size of the art file: each face's outline where it lands,
+## for drawing new art over (artwork/candy-cab/guides/).
+func draw_guide(key: String, group: Dictionary) -> void:
+	var file: String = CandyCabinet.ART[key]
+	var art := Image.load_from_file(ProjectSettings.globalize_path(ART + file))
+	if art == null: return
+	var guide := Image.create(art.get_width(), art.get_height(), false, Image.FORMAT_RGBA8)
+	guide.fill(Color(0, 0, 0, 0))
+	var size := Vector2(art.get_width() - 1, art.get_height() - 1)
+	var indices: PackedInt32Array = group.indices
+	for t in range(0, indices.size(), 3):
+		for e in range(3):
+			var a: Vector2 = group.uvs[indices[t + e]] * size
+			var b: Vector2 = group.uvs[indices[t + (e + 1) % 3]] * size
+			var steps := int(maxf(absf(b.x - a.x), absf(b.y - a.y))) + 1
+			for s in range(steps + 1):
+				var p := a.lerp(b, float(s) / steps)
+				for d in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)]:
+					var q: Vector2i = Vector2i(int(clampf(p.x, 0, size.x)), int(clampf(p.y, 0, size.y))) + d
+					if q.x < guide.get_width() and q.y < guide.get_height(): guide.set_pixelv(q, Color(1, 0, 1, 1))
+	DirAccess.make_dir_recursive_absolute(ART + "guides")
+	guide.save_png(ART + "guides/" + file)
 
 func vec(v: Vector3) -> Array:
 	return [snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)]

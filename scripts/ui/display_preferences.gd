@@ -25,6 +25,9 @@ static func wide_tv(platform: String) -> bool:
 	return bool(preload("res://scripts/emulation/core_registry.gd").BASE.get(platform, {}).get("wide_tv", false))
 const PLATFORM_DEFAULTS_VERSION := 1
 const TV_POLICIES := ["standard", "wide", "console"]
+## Every cabinet a game or video can use, and their names in the menus.
+const SCREENS := ["standard", "wide", "candy"]
+const SCREEN_CHOICES := ["Standard TV (4:3)", "Wide TV (16:9)", "Arcade cabinet (4:3)"]
 const TV_POLICY_NAMES := ["Standard TV (4:3) for all consoles", "Wide TV (16:9) for all consoles", "TV model chosen by console"]
 const TV_POLICY_CHOICES := ["Standard TV (4:3)", "Wide TV (16:9)", "Choose by console"]
 const TV_POLICY_HELP := ["Uses the standard 4:3 TV cabinet for all consoles. Fits the game's original shape inside it, adding borders when needed. Individual overrides still apply.",
@@ -88,7 +91,7 @@ func video_tv_row(id: String) -> Dictionary:
 func read(config: ConfigFile) -> void:
 	var saved = config.get_value("display_profiles","data",{})
 	var last = saved.get("last_screen", "") if saved is Dictionary else ""
-	data.last_screen = last if last in ["standard","wide"] else ("wide" if bool(config.get_value("room","widescreen",false)) else "standard")
+	data.last_screen = last if last in SCREENS else ("wide" if bool(config.get_value("room","widescreen",false)) else "standard")
 	if saved is Dictionary and int(saved.get("version",0)) == 1:
 		var policy: String = str(saved.get("game_tv_policy", "custom"))
 		data.game_tv_policy = policy if policy in TV_POLICIES else "custom"
@@ -100,18 +103,18 @@ func read(config: ConfigFile) -> void:
 		data.defaults.game="wide" if bool(config.get_value("room","widescreen",false)) else "standard"
 		if not config.get_sections().is_empty(): data.game_tv_policy = "custom"
 	for activity in ["game","video"]:
-		if data.defaults.get(activity,"") not in ["standard","wide"]: data.defaults[activity]="wide" if activity=="video" else "standard"
+		if data.defaults.get(activity,"") not in SCREENS: data.defaults[activity]="wide" if activity=="video" else "standard"
 	for group in ["platforms","games","videos"]:
 		for id in data[group].keys():
 			var item = data[group][id]
 			if not item is Dictionary: data[group].erase(id)
-			elif item.get("screen","") not in ["standard","wide"]: item.erase("screen")
+			elif item.get("screen","") not in SCREENS: item.erase("screen")
 	data.platform_defaults_version=saved.get("platform_defaults_version",0) if saved is Dictionary else 0
 	# Never re-seed console overrides on load: a chosen policy also covers future consoles.
 	initialized=true
 
 func screen_id() -> String:
-	return "wide" if host.world.widescreen else "standard"
+	return host.world.cabinet
 
 func device_id() -> String:
 	return "xr" if host.provider.real else "desktop"
@@ -125,7 +128,7 @@ func preferred_screen(for_kind: String, platform: String, id: String) -> String:
 	if for_kind == "game" and data.get("game_tv_policy", "custom") == "console": result = "wide" if wide_tv(platform) else "standard"
 	if for_kind == "game": result=str(entry("platforms",platform).get("screen",result))
 	result=str(entry("games" if for_kind=="game" else "videos",id).get("screen",result))
-	return result if result in ["standard","wide"] else "standard"
+	return result if result in SCREENS else "standard"
 
 func set_preference(group: String, id: String, screen: String) -> void:
 	var item:=entry(group,id).duplicate(true)
@@ -394,10 +397,10 @@ func inherit_picture() -> void:
 
 func context_label() -> String:
 	if not editing_look.is_empty(): return "Look · " + look_name(editing_look)
-	var screen: String="Wide" if host.world.widescreen else "Standard"
-	if scope==2 or content.is_empty() and system.is_empty(): return "%s TV · All %ss" % [screen,kind]
+	var screen: String={"wide":"Wide TV","candy":"Arcade cabinet"}.get(screen_id(),"Standard TV")
+	if scope==2 or content.is_empty() and system.is_empty(): return "%s · All %ss" % [screen,kind]
 	if scope==1: return "%s · All %s games" % [screen,system.to_upper()]
-	return "%s TV · %s" % [screen,"This video" if kind=="video" else "This game"]
+	return "%s · %s" % [screen,"This video" if kind=="video" else "This game"]
 
 func field_source(field: String) -> String:
 	var current := live_picture()
@@ -425,6 +428,8 @@ func restore_view() -> void:
 	for field in fallback:
 		if not (fallback[field] is float or fallback[field] is int) or not is_finite(float(fallback[field])): fallback[field]=host.get(field)
 	if screen_id()=="wide" and not data.views.has(id) and standard is Dictionary and not standard.is_empty(): fallback.distance=clampf(float(fallback.distance)*4.0/3.0,1.2,5)
+	# Seated at the arcade cabinet: about 0.7 m from the real screen, at its scale.
+	if screen_id()=="candy" and not data.views.has(id): fallback.distance=1.9; fallback.height_offset=0.0; fallback.tv_scale=1.0
 	var values = data.views.get(id,fallback)
 	if not values is Dictionary: values=fallback
 	for field in [["distance",1.2,5],["height_offset",-1.5,1.5],["tv_scale",.5,1.6]]:
@@ -445,22 +450,22 @@ func begin_context(active: bool, key: String) -> void:
 	system=host.emulator.system_id if active and kind=="game" else ""
 	content=host.video.path.sha256_text() if active and kind=="video" and not host.video.path.is_empty() else (host.emulator.rom_hash if active and kind=="game" else "")
 	scope=0
-	var desired:=preferred_screen(kind,system,content)=="wide"
+	var desired:=preferred_screen(kind,system,content)
 	busy=true
 	host._switch_cabinet(desired)
 	busy=false
 	if active: data.last_screen=screen_id()
 
-func choose_screen(enabled: bool) -> void:
+func choose_screen(selected: String) -> void:
 	leave_context()
-	var selected: String="wide" if enabled else "standard"
+	if selected not in SCREENS: selected = "standard"
 	if scope==0 and not content.is_empty(): set_preference("games" if kind=="game" else "videos",content,selected)
 	elif scope==1 and kind=="game" and not system.is_empty(): set_preference("platforms",system,selected)
 	else:
 		data.defaults[kind]=selected
 		if kind == "game": data.game_tv_policy = selected
 	busy=true
-	host._switch_cabinet(enabled)
+	host._switch_cabinet(selected)
 	busy=false
 	if scope==0 and (not content.is_empty() or kind=="game"): data.last_screen=screen_id()
 	base=live_picture();applied.clear()
@@ -476,7 +481,7 @@ func choose_display(value: int) -> void:
 	# Quick Display always edits the current programme, even after previewing a
 	# platform's settings. Restore the selected TV before applying its fitting.
 	set_scope(0)
-	choose_screen(value>=3)
+	choose_screen("wide" if value>=3 else "standard")
 	var fitting:=value%3
 	host.world.picture.keep_aspect=fitting!=2
 	host.world.picture.fit_mode=1 if fitting==1 else 0
@@ -491,7 +496,7 @@ func choose_display(value: int) -> void:
 	data.pictures[target_key()]=patch
 
 func set_platform_screen(platform: String, value: int) -> void:
-	set_preference("platforms",platform,["","standard","wide"][clampi(value,0,2)])
+	set_preference("platforms",platform,([""] + SCREENS)[clampi(value,0,SCREENS.size())])
 	if platform==system: refresh_screen()
 
 func inherit_screen() -> void:
@@ -502,13 +507,13 @@ func restore_last_screen() -> void:
 	# Startup is not a new game's launch. Keep the previous cabinet and its view,
 	# independently of the default TV that the next game/video will inherit.
 	leave_context();busy=true
-	host._switch_cabinet(data.last_screen=="wide")
+	host._switch_cabinet(data.last_screen)
 	busy=false
 	base=live_picture();applied.clear();migrate_picture();resolve_picture()
 
 func refresh_screen() -> void:
 	leave_context();busy=true
-	host._switch_cabinet(preferred_screen(kind,system,content)=="wide")
+	host._switch_cabinet(preferred_screen(kind,system,content))
 	busy=false
 	if scope==0 and not content.is_empty(): data.last_screen=screen_id()
 	base=live_picture();applied.clear();migrate_picture();resolve_picture()

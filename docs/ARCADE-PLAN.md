@@ -35,6 +35,20 @@ Terra Cresta) and a Street Fighter II screenshot. None of it ships.
 - Even without names or logos, the cabinet's shape follows a real Sega product.
   Treat that as a judgement call to confirm before release.
 
+**In the app (29 November 2026):** Picture › Fit & TV › TV for this game (or a
+console's TV on its plugin page) offers **Arcade cabinet** next to the two TVs.
+`world.cabinet` is now "standard", "wide" or "candy" (the `widescreen` flag
+remains for the wide TV). The cabinet is built at the TV's oversized scale
+(screen 1.32 m wide), so the existing view controls work and its first view
+sits at 1.9 m, the seated distance at that scale. The picture, glass and bloom
+lean back with its screen; it stands on the floor without the table props; the
+screen's light sits further out so the broad white surround lights evenly. Its
+prints come from `artwork/candy-cab/` and can be repainted: Room › Furniture &
+props › Copy the cabinet art to edit / Reload the cabinet art
+(`artwork/candy-cab/README.md`). Tests: `tests/candy_cabinet.gd`.
+Still to do: vertical-game rotation, quick Display tile, arcade plugins and
+their per-console cabinet default, an arcade floor and lighting set.
+
 | Prepared cabinet | Seated view |
 | --- | --- |
 | ![](images/arcade/prepared-front34.jpg) | ![](images/arcade/prepared-seated.jpg) |

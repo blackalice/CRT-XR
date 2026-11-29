@@ -62,6 +62,12 @@ if (Test-Path -LiteralPath (Join-Path $table 'table.scn')) {
     Copy-Item -LiteralPath $table -Destination (Join-Path $out 'assets') -Recurse -Force
     Copy-Item -LiteralPath (Join-Path $root 'docs/wood-table.md') -Destination (Join-Path $out 'assets/WOOD-TABLE.md')
 }
+$candy = Join-Path $root 'build/candy-cab'
+if (Test-Path -LiteralPath (Join-Path $candy 'cabinet.scn')) {
+    $candyOut = Join-Path $out 'assets/candy-cab'
+    New-Item -ItemType Directory -Force $candyOut | Out-Null
+    foreach ($name in @('cabinet.scn','manifest.json')) { Copy-Item -LiteralPath (Join-Path $candy $name) -Destination $candyOut -Force }
+}
 $godotNotices = Join-Path $out 'licenses/godot'
 New-Item -ItemType Directory -Force $godotNotices | Out-Null
 Copy-Item -Path (Join-Path $root 'third_party/godot/*') -Destination $godotNotices

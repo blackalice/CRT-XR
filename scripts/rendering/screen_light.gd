@@ -84,6 +84,12 @@ func _ready() -> void:
 		lights.append(light)
 	set_strength(strength)
 
+## How far ahead of the glass the lights sit. The arcade cabinet's broad white
+## surround sits right beside the tube; lights further out light it evenly
+## instead of washing out the plastic next to them.
+func set_light_depth(depth: float) -> void:
+	for light in lights: light.position.z = depth
+
 func set_image(image: Image) -> void:
 	# Retain the latest CPU frame by reference, including while the game is paused.
 	source = image
