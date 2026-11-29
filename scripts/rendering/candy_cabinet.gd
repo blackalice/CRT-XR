@@ -42,6 +42,7 @@ static func load_cabinet(parent: Node3D) -> Dictionary:
 	var screen: Dictionary = manifest.screen
 	var cabinet := packed.instantiate() as MeshInstance3D
 	apply_art(cabinet)
+	add_gloss(cabinet)
 	panel_material(cabinet, manifest.get("controls", {}))
 	var holder := Node3D.new()
 	holder.name = "ImportedCabinet"
@@ -132,6 +133,27 @@ static func apply_art(cabinet: MeshInstance3D) -> void:
 		material.albedo_texture = texture
 		if material.emission_enabled: material.emission_texture = texture
 		cabinet.set_surface_override_material(i, material)
+
+## The large plastic and printed surfaces a real cabinet has glossy: each gets a
+## pass over it reflecting the room (shaders/cab_gloss.gdshader). A print with
+## clear parts masks the pass by its art, so the body beneath shows its own.
+const GLOSSY := ["ACWhiteResin", "ACSideArtLeft", "ACSideArtRight", "ACMarqueeUpper", "ACCQN1206ACPanel", "ACTopperHeaderCard"]
+const GLOSS_SHADER := preload("res://shaders/cab_gloss.gdshader")
+
+static func add_gloss(cabinet: MeshInstance3D) -> void:
+	var mesh := cabinet.mesh as ArrayMesh
+	for i in mesh.get_surface_count():
+		if mesh.surface_get_name(i) not in GLOSSY: continue
+		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
+		if material == null:
+			material = (mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+			cabinet.set_surface_override_material(i, material)
+		var gloss := ShaderMaterial.new()
+		gloss.shader = GLOSS_SHADER
+		gloss.set_shader_parameter("roughness", material.roughness)
+		if material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and material.albedo_texture != null:
+			gloss.set_shader_parameter("mask", material.albedo_texture)
+		material.next_pass = gloss
 
 ## Copies CRT XR's art and its UV guides into the player's cabinet-art folder
 ## to paint over, keeping any file already there. Returns how many were copied.

@@ -9,7 +9,15 @@ shader_type spatial;
 // (1-14 a button's dome and plunger, 20/21 a stick's shaft and ball; 0 the
 // rest). Pressed buttons sink along `press`; sticks tilt about their pivot.
 // CRTWorld.update_panel() sets these from the controller, only on change.
+// Its plastics are glossy, as a real cabinet's: the source's dull plastics are
+// made shinier (plastic_roughness) and every part reflects the room
+// (include/cab_reflection.gdshaderinc).
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
+#include "res://shaders/include/cab_reflection.gdshaderinc"
+
+uniform float plastic_roughness = 0.6; // scales non-metal roughness
+varying vec3 world_position;
+varying vec3 world_normal;
 
 uniform int pressed = 0;            // bit (id - 1) per pressed button
 uniform vec3 press = vec3(0.0, 1.0, 0.0);
@@ -36,10 +44,16 @@ void vertex() {
 			NORMAL = turn(NORMAL, t.xyz, t.w);
 		}
 	}
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
 	ALBEDO = COLOR.rgb;
-	ROUGHNESS = UV2.x;
+	float rough = UV2.y < 0.3 ? UV2.x * plastic_roughness : UV2.x;
+	ROUGHNESS = rough;
 	METALLIC = UV2.y;
+	vec3 view = normalize(CAMERA_POSITION_WORLD - world_position);
+	vec3 normal = normalize(world_normal) * (FRONT_FACING ? 1.0 : -1.0);
+	EMISSION = cab_reflection(world_position, view, normal, rough, COLOR.rgb, UV2.y);
 }

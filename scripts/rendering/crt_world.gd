@@ -618,6 +618,7 @@ func apply_room_settings() -> void:
 	floor_material.set_shader_parameter("style", ARCADE_CARPET if at_arcade else clampi(floor_style, 0, FLOOR_STYLES.size() - 1))
 	for neighbour in neighbours:
 		if is_instance_valid(neighbour): neighbour.visible = at_arcade
+	RenderingServer.global_shader_parameter_set("cab_neighbour_glow", 1.0 if at_arcade and not neighbours.is_empty() else 0.0)
 	if clock_radio != null:
 		clock_radio.visible = show_clock_radio
 		video_recorder.visible = show_vcr
@@ -715,6 +716,12 @@ func _apply_lighting() -> void:
 	glass_material.set_shader_parameter("lamp_glint", Vector3(lamp_colour.r, lamp_colour.g, lamp_colour.b) * glint)
 	var glass_at := ImportedCRT.SCREEN_ANCHOR
 	glass_material.set_shader_parameter("lamp_direction", (television.global_transform.basis * (lamp_at - glass_at)).normalized())
+	# The arcade cabinet's glossy plastics reflect the same room (cab_reflection).
+	RenderingServer.global_shader_parameter_set("cab_ceiling_light", 1.0 - darkness)
+	RenderingServer.global_shader_parameter_set("cab_room_light", 0.25 + 0.75 * (1.0 - darkness))
+	RenderingServer.global_shader_parameter_set("cab_window_light", window)
+	RenderingServer.global_shader_parameter_set("cab_lamp_glint", Vector3(lamp_colour.r, lamp_colour.g, lamp_colour.b) * glint)
+	RenderingServer.global_shader_parameter_set("cab_lamp_position", television.global_transform * lamp_at)
 	# Sun through the blinds on the floor, by day.
 	var progress := clampf((hour - 7.0) / 12.0, 0.0, 1.0)
 	floor_material.set_shader_parameter("daylight", day * 0.9 * lit)

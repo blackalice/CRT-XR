@@ -43,6 +43,18 @@ func run() -> void:
 		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
 		if material == null or material.albedo_texture == null or not material.albedo_texture.resource_path.contains("artwork/candy-cab"): art_from_artwork = false
 	check(art_from_artwork, "Every print comes from CRT XR's own art")
+	# Glossy plastics: the body and big prints reflect the room in a pass over
+	# them; a print with clear parts masks it by its art.
+	var glossy := 0
+	var masked := true
+	for i in cabinet.mesh.get_surface_count():
+		var name: String = (cabinet.mesh as ArrayMesh).surface_get_name(i)
+		if name not in CandyCabinet.GLOSSY: continue
+		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
+		var pass_material := material.next_pass as ShaderMaterial if material != null else null
+		if pass_material != null and pass_material.shader == CandyCabinet.GLOSS_SHADER: glossy += 1
+		if name.begins_with("ACSideArt") and (pass_material == null or pass_material.get_shader_parameter("mask") != material.albedo_texture): masked = false
+	check(glossy == CandyCabinet.GLOSSY.size() and masked, "The body and big prints are glossy (%d of %d), side art masked by its print" % [glossy, CandyCabinet.GLOSSY.size()])
 	check(is_equal_approx(app.distance, 1.9), "A first visit sits at the cabinet's seated distance")
 	# The picture sits inside the bezel: its crown never comes forward of the tube's real bulge.
 	var crown := 0.0
