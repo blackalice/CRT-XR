@@ -9,7 +9,11 @@ render_mode fog_disabled;
 const int CONFETTI = 0;
 const int WOOL = 1;
 const int FLOORBOARDS = 2;
+const int ARCADE = 3;
 uniform int style = 0; // CONFETTI
+// The arcade carpet's neon shapes glow under the arcade's blacklights in a dark
+// room (CRTWorld: the room's darkness).
+uniform float blacklight = 0.0;
 uniform float fade_begin = 4.5;
 uniform float fade_end = 9.0;
 uniform float brightness = 1.15;
@@ -53,6 +57,7 @@ void fragment() {
 	vec3 colour;
 	float roughness = 1.0;
 	float specular = 0.12;
+	vec3 glow = vec3(0.0);
 	if (style == WOOL) {
 		// Keep the photo's own variation, then add what reads at metres:
 		// pile-direction patches, mottled dye and a worn path in front of the table.
@@ -67,6 +72,28 @@ void fragment() {
 		NORMAL_MAP = texture(carpet_normal, carpet_uv).rgb;
 		// Pile normals soften with distance but never vanish entirely.
 		NORMAL_MAP_DEPTH = mix(0.18, 0.35, near);
+	} else if (style == ARCADE) {
+		// A 90s arcade carpet: near-black pile with neon rings, zigzags and stars
+		// that fluoresce under blacklight; marks fade to the pile before they shimmer.
+		vec2 cell = floor_position * 2.6;
+		vec2 id = floor(cell);
+		vec2 f = fract(cell) - 0.5;
+		float pick = hash(id);
+		vec2 offset = (vec2(hash(id + 4.1), hash(id + 8.3)) - 0.5) * 0.35;
+		vec2 q = f - offset;
+		float ring = 1.0 - smoothstep(0.012, 0.03, abs(length(q) - 0.17));
+		float zig = (1.0 - smoothstep(0.02, 0.045, abs(q.y - 0.07 * (abs(fract(q.x * 3.0) - 0.5) * 4.0 - 1.0)))) * (1.0 - smoothstep(0.3, 0.34, abs(q.x)));
+		float ang = atan(q.y, q.x);
+		float star = 1.0 - smoothstep(0.0, 0.03, length(q) - (0.07 + 0.05 * cos(ang * 5.0 + pick * 6.0)));
+		float dot_mark = 1.0 - smoothstep(0.035, 0.06, length(q));
+		float mark = pick < 0.3 ? ring : (pick < 0.55 ? zig : (pick < 0.75 ? star : dot_mark));
+		vec3 palette[4] = vec3[](vec3(1.0, 0.2, 0.75), vec3(0.15, 0.95, 1.0), vec3(1.0, 0.92, 0.2), vec3(0.4, 1.0, 0.35));
+		vec3 ink = palette[int(hash(id + 2.0) * 3.99)];
+		float resolve = 1.0 - smoothstep(0.06, 0.2, max(length(dFdx(cell)), length(dFdy(cell))));
+		vec3 pile = vec3(0.025, 0.02, 0.045) * (0.9 + texture(carpet_colour, carpet_uv).b);
+		float shown = mark * mix(0.3, 1.0, resolve);
+		colour = mix(pile, ink * 0.4, shown);
+		glow = ink * shown * blacklight * 0.55;
 	} else if (style == FLOORBOARDS) {
 		// 14 cm boards, staggered joints, per-board tone and stretched grain.
 		vec2 board = vec2(floor_position.x / 1.2, floor_position.y / 0.14);
@@ -104,6 +131,7 @@ void fragment() {
 	float patch = 1.0 - smoothstep(0.48, 0.98, length((UV - 0.5) * 2.0));
 	float visibility = 1.0 - smoothstep(fade_begin, fade_end, distance(CAMERA_POSITION_WORLD, world_position));
 	ALBEDO = colour * visibility * patch * brightness;
+	EMISSION = glow * visibility * patch;
 	ROUGHNESS = roughness;
 	SPECULAR = specular * visibility * patch;
 	float contact = texture(contact_ao, (floor_position - contact_rect.xy) / contact_rect.zw).r;
@@ -116,6 +144,6 @@ void fragment() {
 		sun.x -= sun.y * mix(0.7, -0.2, sun_progress);
 		vec2 window = smoothstep(vec2(0.62, 0.42), vec2(0.5, 0.34), abs(sun));
 		float slats = smoothstep(0.25, 0.4, abs(fract(sun.y * 7.0) - 0.5));
-		EMISSION = ALBEDO * daylight_colour * daylight * window.x * window.y * mix(0.35, 1.0, slats) * 3.5;
+		EMISSION += ALBEDO * daylight_colour * daylight * window.x * window.y * mix(0.35, 1.0, slats) * 3.5;
 	}
 }

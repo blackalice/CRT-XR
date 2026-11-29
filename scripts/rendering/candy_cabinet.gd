@@ -157,6 +157,32 @@ static func own_art_count() -> int:
 		if FileAccess.file_exists(art_folder().path_join(file)): count += 1
 	return count
 
+## The cabinet's material for an art surface, or null.
+static func art_material(cabinet: MeshInstance3D, surface_name: String) -> StandardMaterial3D:
+	var mesh := cabinet.mesh as ArrayMesh
+	for i in mesh.get_surface_count():
+		if mesh.surface_get_name(i) == surface_name: return cabinet.get_surface_override_material(i) as StandardMaterial3D
+	return null
+
+## Whether the player has their own print for a file (then the app leaves it alone).
+static func own_art(file: String) -> bool:
+	return FileAccess.file_exists(art_folder().path_join(file))
+
+## The game's marquee art on the lit badge: fitted onto a black panel the
+## badge's shape (2:1), so a long marquee or a logo isn't stretched.
+static func marquee_texture(marquee: Texture2D) -> Texture2D:
+	var art := marquee.get_image()
+	if art.is_compressed(): art.decompress()
+	art.clear_mipmaps()
+	art.convert(Image.FORMAT_RGBA8)
+	var panel := Image.create(1024, 512, false, Image.FORMAT_RGBA8)
+	panel.fill(Color(0.02, 0.02, 0.03, 1.0))
+	var fit := minf(960.0 / art.get_width(), 440.0 / art.get_height())
+	art.resize(maxi(1, int(art.get_width() * fit)), maxi(1, int(art.get_height() * fit)), Image.INTERPOLATE_LANCZOS)
+	panel.blend_rect(art, Rect2i(Vector2i.ZERO, art.get_size()), (panel.get_size() - art.get_size()) / 2)
+	panel.generate_mipmaps()
+	return ImageTexture.create_from_image(panel)
+
 static func art_texture(file: String) -> Texture2D:
 	var own := art_folder().path_join(file)
 	if FileAccess.file_exists(own):

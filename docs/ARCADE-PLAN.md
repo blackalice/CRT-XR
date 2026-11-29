@@ -46,8 +46,32 @@ screen's light sits further out so the broad white surround lights evenly. Its
 prints come from `artwork/candy-cab/` and can be repainted: Room › Furniture &
 props › Copy the cabinet art to edit / Reload the cabinet art
 (`artwork/candy-cab/README.md`). Tests: `tests/candy_cabinet.gd`.
-Still to do: vertical-game rotation, quick Display tile, arcade plugins and
-their per-console cabinet default, an arcade floor and lighting set.
+**Arcade plugin (29 November 2026, later):**
+- **Rotation:** the native host honours `RETRO_ENVIRONMENT_SET_ROTATION`.
+  `EmulationSession.shown_aspect()` turns the shape, and the screen shader turns
+  the picture, so the scanlines follow the game's raster.
+- **`plugins/arcade`** (FinalBurn Neo, built from pinned source for Linux and
+  Windows):
+  - CPS-1, CPS-2, CPS-3, Neo Geo and Arcade consoles, found by folder
+    (`arcade_romset`).
+  - Romsets are passed whole to the core, with parents and BIOS found beside
+    them.
+  - Names, years and orientation come from FinalBurn Neo's DATs
+    (`scripts/build-arcade-db.py` → `arcade.tsv.gz`). BIOS sets are hidden.
+  - A broken set gets a plain message instead of a black screen.
+  - Consoles ask for the arcade cabinet (`cabinet`), whatever the TV policy.
+- **Cabinet:**
+  - A live control panel.
+  - Arcade surroundings: the arcade carpet and neighbouring cabinets.
+  - The topper card shows what's playing, and the badge shows the game's
+    marquee.
+- **Not yet:**
+  - A MAME plugin for the long tail. Current MAME is GPL, but it needs a
+    pinned build with a matching `-listxml`, and measuring on the Deck.
+  - Real arcade sets haven't been played through CRT XR yet: no test sets were
+    reachable while this was built. Untested so far: the rotation direction on
+    a real vertical game, FBNeo's own button mapping, and Neo Geo with a real
+    `neogeo.zip`.
 
 | Prepared cabinet | Seated view |
 | --- | --- |

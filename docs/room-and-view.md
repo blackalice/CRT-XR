@@ -88,7 +88,13 @@ Besides the standard and wide TVs, a game, a console or the default can use the
 seen from the seat (about 1.9 m at the app's scale). It stands on the floor by
 itself, so the table props are greyed out while it's showing. Its prints can be
 repainted from Room › Furniture & props (see `artwork/candy-cab/README.md`).
-Details and sources: [ARCADE-PLAN.md](ARCADE-PLAN.md).
+Its buttons and player 1's stick move with your controller (animated in the
+cabinet's shader, no extra draws). **Arcade surroundings** (on by default) lays
+a 90s arcade carpet whose neon shapes glow under blacklight in a dark room, and
+stands a cabinet either side glowing in attract mode (two draws each). The
+topper card shows the playing game's title, maker and year, and the lit badge
+shows the game's marquee from your scrapes (ES-DE `marquees`). Your own topper
+or badge print is left alone. Details and sources: [ARCADE-PLAN.md](ARCADE-PLAN.md).
 
 ## Lighting and furniture
 

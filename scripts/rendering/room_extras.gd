@@ -134,3 +134,72 @@ static func rim_light(parent: Node3D) -> OmniLight3D:
 	light.light_energy = 0.0
 	parent.add_child(light)
 	return light
+
+## A neighbouring arcade cabinet in the dark: the candy cabinet's side profile
+## (real metres, front towards +z) extruded into a dark silhouette, plus its
+## screen and marquee glowing in attract mode. Two draws. Built in the cabinet's
+## own real-metre frame (a child of the cabinet holder), `seed` sets it apart.
+const NEIGHBOUR_PROFILE := [Vector2(-0.45, 0.0), Vector2(0.27, 0.0), Vector2(0.27, 0.70), Vector2(0.45, 0.73), Vector2(0.45, 0.80),
+	Vector2(0.20, 0.84), Vector2(0.03, 1.24), Vector2(0.09, 1.27), Vector2(0.07, 1.42), Vector2(0.0, 1.60), Vector2(-0.10, 1.668),
+	Vector2(-0.30, 1.62), Vector2(-0.45, 1.20)]
+const NEIGHBOUR_WIDTH := 0.74
+
+static func neighbour(parent: Node3D, x: float, seed: float) -> Node3D:
+	var root := Node3D.new()
+	root.name = "NeighbourCabinet"
+	root.position = Vector3(x, 0, 0)
+	parent.add_child(root)
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var half := NEIGHBOUR_WIDTH * 0.5
+	var outline := PackedVector2Array(NEIGHBOUR_PROFILE)
+	var caps := Geometry2D.triangulate_polygon(outline)
+	for side in [-1.0, 1.0]:
+		for i in range(0, caps.size(), 3):
+			var corners := [caps[i], caps[i + 1], caps[i + 2]] if side > 0 else [caps[i], caps[i + 2], caps[i + 1]]
+			for c in corners:
+				var p: Vector2 = outline[c]
+				surface.set_normal(Vector3(side, 0, 0))
+				surface.add_vertex(Vector3(side * half, p.y, p.x))
+	for i in range(outline.size()):
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
+		var edge := b - a
+		# The profile runs anticlockwise (z across, y up): outward is (dy, -dz).
+		var normal := Vector3(0, -edge.x, edge.y).normalized()
+		for v in [[-half, a], [half, a], [half, b], [-half, a], [half, b], [-half, b]]:
+			surface.set_normal(normal)
+			surface.add_vertex(Vector3(v[0], v[1].y, v[1].x))
+	var body := MeshInstance3D.new()
+	body.name = "Silhouette"
+	body.mesh = surface.commit()
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.05, 0.05, 0.06)
+	dark.roughness = 0.45
+	dark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	body.material_override = dark
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(body)
+	# Screen (leaning back with the face, 23°) and marquee, a hair in front.
+	var glow := SurfaceTool.new()
+	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lean := Basis(Vector3.RIGHT, -deg_to_rad(23.0))
+	_glow_quad(glow, Transform3D(lean, Vector3(0, 1.04, 0.125)), Vector2(0.48, 0.36), Color(0, seed, 0))
+	_glow_quad(glow, Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(8.0)), Vector3(0, 1.345, 0.085)), Vector2(0.56, 0.10), Color(1, seed, 0))
+	var lit := MeshInstance3D.new()
+	lit.name = "AttractGlow"
+	lit.mesh = glow.commit()
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/neighbour_glow.gdshader")
+	lit.material_override = material
+	lit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(lit)
+	root.set_meta("glow", material)
+	return root
+
+static func _glow_quad(surface: SurfaceTool, at: Transform3D, size: Vector2, colour: Color) -> void:
+	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+		surface.set_color(colour)
+		surface.set_uv(corner)
+		surface.set_normal(at.basis * Vector3.BACK)
+		surface.add_vertex(at * Vector3((corner.x - 0.5) * size.x, (0.5 - corner.y) * size.y, 0.0))

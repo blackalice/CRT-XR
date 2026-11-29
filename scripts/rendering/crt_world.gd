@@ -34,7 +34,8 @@ var shadows: bool = Showcase.ROOM.shadows
 var shadow_strength: float = Showcase.ROOM.shadow_strength
 var cabinet_ao_strength: float = Showcase.ROOM.cabinet_ao_strength
 var cabinet_grain_strength: float = Showcase.ROOM.cabinet_grain_strength
-const FLOOR_STYLES := ["90s confetti", "Wool carpet", "Floorboards"]
+const FLOOR_STYLES := ["90s confetti", "Wool carpet", "Floorboards", "Arcade carpet"]
+const ARCADE_CARPET := 3
 var floor_style: int = Showcase.ROOM.floor_style
 var show_clock_radio: bool = Showcase.ROOM.show_clock_radio
 var clock_24_hour: bool = Showcase.ROOM.clock_24_hour
@@ -59,6 +60,10 @@ var show_table_lamp: bool = Showcase.ROOM.show_table_lamp
 var show_dust: bool = Showcase.ROOM.show_dust
 ## How big the specks are, 1 = about 2 cm across at the set's scale.
 var dust_size: float = Showcase.ROOM.dust_size
+## At the arcade cabinet: the arcade carpet and neighbouring cabinets glowing in
+## the dark either side, in place of the bedroom floor.
+var arcade_room: bool = Showcase.ROOM.arcade_room
+var neighbours: Array[Node3D] = []
 ## Distant lightning now and then, with a rain room sound.
 var lightning: bool = Showcase.ROOM.lightning
 ## The playing game's console, which sizes its box (RoomExtras.BOX_SIZES).
@@ -173,8 +178,17 @@ func _build_geometry() -> void:
 	_finish_geometry(existing)
 
 ## The arcade cabinet stands on the floor by itself: no table or table props.
+## A cabinet either side of it, a little apart, glows in attract mode.
 func _build_arcade_floor() -> void:
 	support_floor_y = float(imported_screen.bottom)
+	neighbours.clear()
+	var holder := television.get_node_or_null("ImportedCabinet") as Node3D
+	if holder == null: return
+	for side in [[-0.80, 0.21], [0.80, 0.67]]:
+		neighbours.append(RoomExtras.neighbour(holder, side[0], side[1]))
+	# A rebuilt cabinet shows what's playing again.
+	_show_marquee.call_deferred()
+	_show_now_playing.call_deferred()
 
 ## Lights and receivers shared by every cabinet, once its own parts are built.
 func _finish_geometry(existing: Array) -> void:
@@ -242,6 +256,80 @@ func set_cabinet(value: String) -> void:
 func reload_cabinet() -> void:
 	_rebuild_cabinet()
 
+## What's playing, for the arcade cabinet's topper card and lit badge.
+var now_playing := ["", ""]
+var game_marquee: Texture2D
+var topper_rendering := false
+
+## The topper card says what's playing (its title, then maker and year).
+func set_now_playing(title: String, detail := "") -> void:
+	now_playing = [title, detail]
+	_show_now_playing()
+
+## The game's marquee art on the lit badge; null puts CRT XR's badge back.
+func set_game_marquee(texture: Texture2D) -> void:
+	game_marquee = texture
+	_show_marquee()
+
+func _candy_mesh() -> MeshInstance3D:
+	if cabinet != CandyCabinet.ID: return null
+	var holder := television.get_node_or_null("ImportedCabinet")
+	return holder.get_child(0) as MeshInstance3D if holder != null and holder.get_child_count() > 0 else null
+
+func _show_marquee() -> void:
+	var cab := _candy_mesh()
+	if cab == null or CandyCabinet.own_art("marquee_badge.png"): return
+	var material := CandyCabinet.art_material(cab, "ACMarqueeBadge")
+	if material == null: return
+	var texture: Texture2D = CandyCabinet.marquee_texture(game_marquee) if game_marquee != null else CandyCabinet.art_texture("marquee_badge.png")
+	material.albedo_texture = texture
+	if material.emission_enabled: material.emission_texture = texture
+
+## Draws the title over the topper card once, into a mipmapped texture (no
+## viewport left running). The player's own topper print is left as it is.
+func _show_now_playing() -> void:
+	var cab := _candy_mesh()
+	if cab == null or topper_rendering or CandyCabinet.own_art("topper.png"): return
+	var material := CandyCabinet.art_material(cab, "ACTopperHeaderCard")
+	if material == null: return
+	var base := CandyCabinet.art_texture("topper.png")
+	if str(now_playing[0]).is_empty():
+		material.albedo_texture = base
+		return
+	topper_rendering = true
+	var view := SubViewport.new()
+	view.size = Vector2i(1024, 512)
+	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(view)
+	var back := TextureRect.new(); back.texture = base; back.size = Vector2(view.size); view.add_child(back)
+	var band := ColorRect.new(); band.color = Color(0.95, 0.925, 0.87); band.position = Vector2(16, 16); band.size = Vector2(992, 300); view.add_child(band)
+	var font := load("res://assets/fonts/DotGothic16.ttf") as Font
+	# Only the card's upper half shows above the cabinet's hood: a small heading,
+	# the title (up to two lines), then maker and year.
+	# Each box is taller than its lines: a box shorter than one line draws nothing.
+	for line in [["NOW PLAYING", 38, Color(0.85, 0.24, 0.28), 14.0, 62.0], [now_playing[0], 52, Color(0.09, 0.1, 0.13), 74.0, 176.0], [now_playing[1], 40, Color(0.16, 0.17, 0.21), 250.0, 62.0]]:
+		var label := Label.new()
+		label.text = str(line[0])
+		label.add_theme_font_override("font", font)
+		label.add_theme_font_size_override("font_size", line[1])
+		label.add_theme_color_override("font_color", line[2])
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		view.add_child(label)
+		label.position = Vector2(40, line[3]); label.size = Vector2(944, line[4])
+	# Let the labels lay out (wrapping) before the one render.
+	await get_tree().process_frame
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	view.queue_free()
+	topper_rendering = false
+	if not is_instance_valid(cab) or _candy_mesh() != cab or image == null or image.is_empty(): return
+	image.generate_mipmaps()
+	material.albedo_texture = ImageTexture.create_from_image(image)
+
 ## The arcade cabinet's control panel follows the player's controller: the
 ## buttons they press go down and player 1's stick leans (main calls this every
 ## frame with the pad's Libretro button bits and left stick; uniforms are only
@@ -281,6 +369,7 @@ func _rebuild_cabinet() -> void:
 	cabinet_nodes.clear()
 	clock_radio = null; game_boxes = null; video_recorder = null
 	own_box = null; table_lamp = null; dust = null
+	neighbours.clear()
 	_build_geometry()
 	television.add_child(key_light)
 	television.add_child(fill_light)
@@ -525,7 +614,10 @@ func apply_room_settings() -> void:
 	# map with no casters still costs an atlas and a pass in each eye.
 	key_light.shadow_enabled = shadows and has_shadow_casters()
 	key_light.shadow_opacity = shadow_strength
-	floor_material.set_shader_parameter("style", clampi(floor_style, 0, FLOOR_STYLES.size() - 1))
+	var at_arcade := cabinet == CandyCabinet.ID and arcade_room
+	floor_material.set_shader_parameter("style", ARCADE_CARPET if at_arcade else clampi(floor_style, 0, FLOOR_STYLES.size() - 1))
+	for neighbour in neighbours:
+		if is_instance_valid(neighbour): neighbour.visible = at_arcade
 	if clock_radio != null:
 		clock_radio.visible = show_clock_radio
 		video_recorder.visible = show_vcr
@@ -545,6 +637,8 @@ func apply_room_settings() -> void:
 	room_sound.apply()
 	glass_material.set_shader_parameter("rain", 1.0 if rain_falling() else 0.0)
 	set_reduced_motion(reduced_motion)
+	for neighbour in neighbours:
+		if is_instance_valid(neighbour): (neighbour.get_meta("glow") as ShaderMaterial).set_shader_parameter("motion", 0.0 if reduced_motion else 1.0)
 	if dust != null: (dust.material_override as ShaderMaterial).set_shader_parameter("speck_size", RoomExtras.DUST_SPECK * dust_size)
 
 ## How the time of day shifts the room: [hour, ambient x, lamp x, warmth +].
@@ -589,6 +683,8 @@ func _apply_lighting() -> void:
 	fill_light.light_color = Color("c8dfff").lerp(Color("fff0d6"), warm * 0.6)
 	var darkness := room_darkness(room_ambient, lamp, fill)
 	screen_light.set_bloom(screen_bloom * darkness)
+	# The arcade carpet fluoresces under blacklight, most in a dark room.
+	floor_material.set_shader_parameter("blacklight", 0.25 + 0.75 * darkness)
 	# Any room light at all (Lights off has none): the rim light, the window.
 	var lit := smoothstep(0.0, 0.1, room_ambient + lamp * 0.1 + fill * 0.2)
 	if rim != null: rim.light_energy = rim_light * 3.0 * lit; rim.visible = rim.light_energy > 0.001

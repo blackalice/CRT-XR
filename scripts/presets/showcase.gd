@@ -51,7 +51,8 @@ const ROOM := {
 	"show_table_lamp": false,
 	"show_dust": true,
 	"dust_size": 1.0,
-	"lightning": false
+	"lightning": false,
+	"arcade_room": true
 }
 const PICTURE := {
 	"width": 1.0,

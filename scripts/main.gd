@@ -216,7 +216,7 @@ var right_stick_distance: bool = Showcase.VIEW.right_stick_distance
 var distance_speed: float = Showcase.VIEW.distance_speed
 var distance_save_delay := -1.0
 ## Room settings that are on or off, besides shadows.
-const ROOM_SWITCHES := ["show_clock_radio", "clock_24_hour", "show_vcr", "show_game_boxes", "show_game_cover", "follow_clock", "crt_whine", "show_table_lamp", "show_dust", "lightning"]
+const ROOM_SWITCHES := ["show_clock_radio", "clock_24_hour", "show_vcr", "show_game_boxes", "show_game_cover", "follow_clock", "crt_whine", "show_table_lamp", "show_dust", "lightning", "arcade_room"]
 const ROOM_FIELDS := [
 	["spill_strength", "Screen glow (0 = off)", 0.0, 1.0, 0.05],
 	["screen_bloom", "Screen bloom in the dark (0 = off)", 0.0, 1.0, 0.05],
@@ -702,6 +702,8 @@ func start_application() -> void:
 	add_child(box_art)
 	box_art.cover_ready.connect(func(rom_path, texture):
 		if emulator.loaded and emulator.rom_path == rom_path: world.set_game_cover(texture, emulator.system_id))
+	box_art.marquee_ready.connect(func(rom_path, texture):
+		if emulator.loaded and emulator.rom_path == rom_path: world.set_game_marquee(texture))
 	visualizer=preload("res://scripts/audio/visualizer_session.gd").new()
 	visualizer.host=self
 	add_child(visualizer)
@@ -1387,10 +1389,37 @@ func degauss() -> void:
 ## The playing game's cover on the box beside the TV; "" puts the box's own print back.
 func show_game_cover(rom_path: String) -> void:
 	world.set_game_cover(null)
-	if rom_path.is_empty(): return
+	world.set_game_marquee(null)
+	if rom_path.is_empty():
+		world.set_now_playing("")
+		return
+	world.set_now_playing.callv(now_playing_lines(rom_path))
 	box_art.set_root(default_rom_dir)
 	var cover: Texture2D = box_art.cover(rom_path)
 	if cover != null: world.set_game_cover(cover, emulator.system_id)
+	var marquee: Texture2D = box_art.marquee(rom_path)
+	if marquee != null: world.set_game_marquee(marquee)
+
+## [title, maker · year] for the arcade cabinet's topper: an arcade set's from
+## FinalBurn Neo's list (without its regional detail), otherwise the game's title.
+func now_playing_lines(rom_path: String) -> Array:
+	var system: String = emulator.system_id
+	var title := ""
+	var parts := PackedStringArray()
+	if emulator.Registry.detects(system, "arcade_romset"):
+		var Sets = emulator.Registry.ArcadeSets
+		Sets.load_table(emulator.Registry.game_db_path(system))
+		var known: Dictionary = Sets.info(rom_path)
+		if not known.is_empty():
+			title = str(known.title).get_slice(" (", 0)
+			for t in [known.maker, known.year]:
+				if not str(t).is_empty(): parts.append(str(t))
+	if title.is_empty():
+		var info: Dictionary = GameTitle.info(rom_path)
+		title = str(info.get("title", rom_path.get_file().get_basename()))
+		for t in [info.get("publisher", ""), info.get("year", "")]:
+			if not str(t).is_empty(): parts.append(str(t))
+	return [title, " · ".join(parts)]
 
 func preview_power_on() -> void:
 	var already_started: bool = power_on.started

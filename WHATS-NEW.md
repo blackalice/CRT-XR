@@ -1,4 +1,11 @@
 @@ logo
+## Arcade games
+- A new Arcade plugin plays arcade romsets with FinalBurn Neo: Capcom's CPS-1, CPS-2 and CPS-3, SNK's Neo Geo, and thousands more. Put them in folders named cps1, cps2, cps3, neogeo or arcade. They're named properly, and open on the arcade cabinet.
+- A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.
+- Vertical games (most shoot-'em-ups) stand upright on the screen, scanlines and all, like a monitor turned on its side.
+- The arcade cabinet's buttons and stick move as you play.
+- At the cabinet: a blacklight arcade carpet and a cabinet either side glowing in attract mode (Room › Furniture & props › Arcade surroundings). The topper card shows what's playing, and the lit marquee shows the game's marquee when your scrapes have one.
+
 ## An arcade cabinet
 - A Japanese-style sit-down arcade cabinet joins the two TVs: Picture › Fit & TV › TV for this game › Arcade cabinet, or a console's TV on its page. You sit right up at it, its screen leans back like the real thing, and the control panel catches the screen's light.
 - Repaint it: Room › Furniture & props › Copy the cabinet art to edit puts the marquee, side stripes, control panel and other prints in a folder with guides showing where each lands. Edit them in any image editor, then Reload the cabinet art.

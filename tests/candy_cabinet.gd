@@ -90,6 +90,34 @@ func run() -> void:
 	app.apply_settings(config)
 	await settle()
 	check(world.cabinet == "candy", "Loading the saved settings brings the cabinet back")
+	# Arcade surroundings: the arcade carpet and two neighbouring cabinets.
+	app.set_cabinet("candy")
+	await settle()
+	check(int(world.floor_material.get_shader_parameter("style")) == world.ARCADE_CARPET and world.neighbours.size() == 2 and world.neighbours.all(func(n): return n.visible), "At the cabinet: the arcade carpet and a cabinet either side")
+	world.arcade_room = false; world.apply_room_settings()
+	check(int(world.floor_material.get_shader_parameter("style")) == world.floor_style and world.neighbours.all(func(n): return not n.visible), "Arcade surroundings off: the bedroom floor, no neighbours")
+	world.arcade_room = true; world.apply_room_settings()
+	# What's playing: the marquee art on the badge, the title on the topper.
+	var cab: MeshInstance3D = world.television.get_node("ImportedCabinet").get_child(0)
+	var marquee_art := Image.create(600, 150, false, Image.FORMAT_RGBA8); marquee_art.fill(Color(1, 0.5, 0))
+	world.set_game_marquee(ImageTexture.create_from_image(marquee_art))
+	var badge: Texture2D = CandyCabinet.art_material(cab, "ACMarqueeBadge").albedo_texture
+	check(badge is ImageTexture and badge.get_size() == Vector2(1024, 512) and badge.get_image().get_pixel(512, 256).r > 0.9, "The game's marquee goes on the lit badge, fitted to it")
+	world.set_game_marquee(null)
+	check(CandyCabinet.art_material(cab, "ACMarqueeBadge").albedo_texture.resource_path.contains("artwork/candy-cab"), "No marquee: CRT XR's badge comes back")
+	world.set_now_playing("Test Fighter", "Capcom · 1999")
+	await settle(6)
+	if DisplayServer.get_name() != "headless":
+		check(CandyCabinet.art_material(cab, "ACTopperHeaderCard").albedo_texture is ImageTexture, "The topper card says what's playing")
+	else: print("CHECK SKIPPED: the topper title needs a renderer (headless run)")
+	world.set_now_playing("")
+	check(CandyCabinet.art_material(cab, "ACTopperHeaderCard").albedo_texture.resource_path.contains("artwork/candy-cab"), "Nothing playing: the topper's own print")
+	# The panel follows the pad.
+	world.update_panel((1 << 1) | (1 << 3), PackedInt32Array([32767, 0, 0, 0]))
+	var panel: ShaderMaterial = cab.get_meta("panel")
+	check(int(panel.get_shader_parameter("pressed")) != 0 and Vector4(panel.get_shader_parameter("stick_turn_1")).w > 0.2, "Pressing buttons and pushing the stick move the cabinet's controls")
+	world.update_panel(0, PackedInt32Array([0, 0, 0, 0]))
+	check(int(panel.get_shader_parameter("pressed")) == 0 and is_zero_approx(Vector4(panel.get_shader_parameter("stick_turn_1")).w), "Let go: the controls return to rest")
 	# Loading a game over another that uses the same cabinet never flicks to
 	# the default TV and back (the old game's stop keeps the cabinet).
 	var probe := FileAccess.get_file_as_bytes("res://build/crt-xr-probe.sfc")

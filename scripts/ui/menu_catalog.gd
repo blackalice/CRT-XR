@@ -400,6 +400,7 @@ func cabinet_art_rows() -> Array:
 	var folder: String = Candy.art_folder()
 	var own: int = Candy.own_art_count()
 	var rows: Array = [
+		toggle("room.arcade_room","Arcade surroundings",w,"arcade_room",true,"At the arcade cabinet, an arcade carpet that glows under blacklight and a cabinet either side glowing in attract mode, instead of the bedroom floor.",w.apply_room_settings),
 		action("room.cabinet_art_copy","Copy the cabinet art to edit",func():
 			var copied: int = Candy.copy_art_for_editing()
 			menu.notify("Copied %d files to %s" % [copied, folder] if copied > 0 else "The art is already in " + folder)
@@ -409,7 +410,7 @@ func cabinet_art_rows() -> Array:
 			w.reload_cabinet(); menu.notify("Cabinet art reloaded"); menu.refresh(),
 			"Rebuilds the cabinet with the art in " + folder + ". Delete a file there to go back to CRT XR's own.",false,
 			("%d of %d your own" % [own, Candy.ART.size()]) if own > 0 else "")]
-	rows[0]["section"] = "ARCADE CABINET ART"
+	rows[0]["section"] = "ARCADE CABINET"
 	return rows
 
 ## The cabinets a game or console can choose; the arcade cabinet only when installed.
@@ -888,7 +889,7 @@ func category_pages(category: int) -> Array:
 				props[-1].disabled=true; props[-1].disabled_reason="Show the game boxes first."; props[-1].help += " " + props[-1].disabled_reason
 			var furniture: Array = [{"id":"room.floor_style","label":"Floor","kind":"choice","choices":w.FLOOR_STYLES,"default":h.Showcase.ROOM.floor_style,"visual":true,
 					"getter":func(): return w.floor_style,"setter":func(value): w.floor_style=value; w.apply_room_settings(),
-					"help":"90s confetti carpet, a plain wool carpet with natural wear, or wooden floorboards."},
+					"help":"90s confetti carpet, a plain wool carpet with natural wear, wooden floorboards, or a 90s arcade carpet that glows under blacklight. At the arcade cabinet, Arcade surroundings lays the arcade carpet."},
 				{"id":"room.wide_finish","label":"Wide TV finish","kind":"choice","choices":["Silver","Black"],"default":0,"visual":true,
 					"getter":func(): return w.wide_finish,"setter":func(value): w.set_wide_finish(value),
 					"help":"Silver with dark graphics, or black with off-white graphics. Remembered for the wide TV across games and videos."}]
