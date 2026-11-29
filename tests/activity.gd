@@ -40,9 +40,9 @@ func run() -> void:
 	menu = app.menu
 	if not app.settings_panel.visible: app.toggle_settings()
 	await settle()
-	var jobs = app.plugin_host.jobs
+	var jobs = app.jobs
 	jobs.history.clear()
-	check(menu.jobs() == jobs, "The menu reaches the job list")
+	check(menu.jobs() == jobs and app.plugin_host.jobs == jobs, "The app owns the job list; the menu and plugins share it")
 	check(not menu.activity_chip.visible, "With nothing under way the chip beside the clock is hidden")
 
 	# --- a job from any source shows in the chip
@@ -182,7 +182,7 @@ func run() -> void:
 	check(system_rows.any(func(row): return row.id == "system.storage"), "…and Storage")
 
 	# --- Storage: caches measured off the main thread, with limits and Clear
-	var store = app.plugin_host.storage
+	var store = app.storage
 	DirAccess.make_dir_recursive_absolute("user://boxart/snes")
 	var cover := FileAccess.open("user://boxart/snes/Fixture.png", FileAccess.WRITE); cover.store_buffer(PackedByteArray([1, 2, 3, 4, 5, 6, 7, 8])); cover.close()
 	menu.storage_page.open()

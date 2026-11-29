@@ -1,7 +1,8 @@
 extends RefCounted
 ## What every plugin with code implements. A plugin's entry script extends the
-## base for its capability (video_source_base.gd for "video_source"), which
-## extends this. Data-only plugins ("emulator") have no entry script at all.
+## base for its capability (video_source_base.gd for "video_source",
+## rom_source_base.gd for "rom_source"; both extend paged_plugin_base.gd, which
+## extends this). Data-only plugins ("emulator") have no entry script at all.
 var api
 var dir := ""
 var manifest: Dictionary = {}

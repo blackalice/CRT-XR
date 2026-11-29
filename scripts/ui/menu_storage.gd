@@ -12,8 +12,8 @@ var origin := {}
 var connected := false
 
 func storage() -> Node:
-	var hub = host.get("plugin_host") if host != null else null
-	return hub.storage if hub != null and is_instance_valid(hub) else null
+	var caches = host.get("storage") if host != null else null
+	return caches if caches != null and is_instance_valid(caches) else null
 
 func open() -> void:
 	var store := storage()

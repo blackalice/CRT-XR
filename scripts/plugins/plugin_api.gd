@@ -27,6 +27,6 @@ func load_script(relative: String) -> GDScript:
 ## The page's data changed: rebuilds it. Use sparingly; it redraws every row.
 func redraw() -> void: owner.changed.emit()
 ## A progress line for `page` (all pages when empty), written in place. "" clears it.
-func status(text: String, page := "") -> void: owner.videos.status_changed.emit(text, page)
+func status(text: String, page := "") -> void: owner.status_changed.emit(text, page)
 ## The loading item's progress() changed: updated in place, nothing is rebuilt.
-func progress_changed() -> void: owner.videos.progress_changed.emit()
+func progress_changed() -> void: owner.progress_changed.emit()

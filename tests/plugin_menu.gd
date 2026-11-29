@@ -261,7 +261,7 @@ func run() -> void:
 	check(loading_node.detail_label.text.begins_with("Loading") and loading_node.detail_label.text != original_detail, "The row being loaded shows Loading on itself: %s" % loading_node.detail_label.text)
 	check(ids() == ids_before and menu.rows == nodes_before, "Nothing was inserted or rebuilt: the same rows, in the same places")
 	check(menu.subtitle.text.contains("Clip 4") and menu.subtitle.text.contains("Loading"), "The heading names the loading item too: %s" % menu.subtitle.text)
-	hub.videos.progress_changed.emit()
+	hub.progress_changed.emit()
 	check(menu.rows == nodes_before, "Progress updates text without rebuilding rows")
 	menu.back()
 	check(loading_node.detail_label.text == original_detail and menu.rows == nodes_before and not hub.videos.is_loading(), "B cancels and the row's own text comes back")

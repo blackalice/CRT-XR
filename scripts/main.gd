@@ -16,6 +16,8 @@ const VideoLibrary = preload("res://scripts/video/video_library.gd")
 const VideoBar = preload("res://scripts/ui/video_bar.gd")
 const FfmpegInstaller = preload("res://scripts/video/ffmpeg_installer.gd")
 const PluginHost = preload("res://scripts/plugins/plugin_host.gd")
+const Jobs = preload("res://scripts/activity/jobs.gd")
+const Storage = preload("res://scripts/activity/storage.gd")
 const Menu = preload("res://scripts/ui/menu_controller.gd")
 var vmu_display := preload("res://scripts/rendering/vmu_display.gd").new()
 var menu: PanelContainer
@@ -156,6 +158,10 @@ var emulator: Node
 var video: Node
 ## Optional plugins (video sources today), found at start-up; see docs/PLUGINS.md.
 var plugin_host: Node
+## Everything on its way (jobs.gd: Activity, the clock chip, While you played)
+## and every cache (storage.gd: the Storage page), for built-in features and plugins alike.
+var jobs: Node
+var storage: Node
 var visualizer: Node
 var music: Node
 var power_on: Node
@@ -595,7 +601,7 @@ func start_application() -> void:
 			last_game_path = emulator.rom_path
 			# Demo games never join Recent, so the shelf leaves no trace in your library.
 			if not preload("res://scripts/content/demo_shelf.gd").is_demo(last_game_path): profile_boot_action("history", func():
-				if plugin_host != null: plugin_host.jobs.played(last_game_path)
+				if jobs != null: jobs.played(last_game_path)
 				if not play_history.played(last_game_path): show_notice("Could not save recently played games"))
 			profile_boot_action("library", func():
 				if save_library() != OK: show_notice("Could not save the recent game location")))
@@ -604,10 +610,16 @@ func start_application() -> void:
 	add_child(video)
 	ffmpeg_installer = FfmpegInstaller.new()
 	add_child(ffmpeg_installer)
-	plugin_host = PluginHost.new()
+	jobs = Jobs.new(); jobs.name = "Jobs"; jobs.host = self
+	add_child(jobs)
+	storage = Storage.new(); storage.name = "Storage"
+	add_child(storage)
+	storage.declare("boxart", {"title": "Box art", "path": "user://boxart", "note": "Covers from libretro-thumbnails", "cleared": func(): box_art.refresh()})
+	storage.declare("content", {"title": "Unpacked discs and ZIPs", "path": "user://cache/content", "note": "Made again when needed", "busy_check": jobs.busy})
+	plugin_host = PluginHost.new([], jobs, storage)
 	plugin_host.host = self
 	add_child(plugin_host)
-	updates.jobs = plugin_host.jobs
+	updates.jobs = jobs
 	video.audio_source = emulator.player
 	vcr_sounds = preload("res://scripts/video/vcr_sounds.gd").new()
 	vcr_sounds.enabled = video_vcr_sounds

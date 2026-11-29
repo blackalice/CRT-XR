@@ -4,8 +4,16 @@ extends Node
 ## What a capability does lives in its own service: `videos` (video_sources.gd)
 ## plays video sources' items; `roms` (rom_sources.gd) runs ROM sources in the
 ## background; emulator plugins are read by core_registry.gd.
+## The job list and storage (scripts/activity) belong to the app, not to plugins:
+## the main scene owns them and passes them in. Standalone (plugin tests) the
+## host makes its own.
 ## Data changed, or a plugin was switched on or off: pages should rebuild.
 signal changed
+## A plugin page's progress, written in place without rebuilding it (any plugin
+## with pages): a line under the heading for `page` (all pages when empty), and
+## the loading item's own row.
+signal status_changed(text: String, page: String)
+signal progress_changed
 const Registry = preload("res://scripts/plugins/plugin_registry.gd")
 const PluginHttp = preload("res://scripts/plugins/plugin_http.gd")
 const PluginApi = preload("res://scripts/plugins/plugin_api.gd")
@@ -21,26 +29,29 @@ var registry: RefCounted
 var http: Node
 var videos: Node
 var roms: Node
-## Every job in progress or recently ended (jobs.gd), for plugins and built-in features alike.
+## The app's job list (jobs.gd) and caches (storage.gd), borrowed from the main scene.
 var jobs: Node
-## Caches with their sizes and limits (storage.gd), for the Storage page.
 var storage: Node
 var instances: Dictionary = {}
 ## Plugin ids the player has switched off. A plugin stays installed; it just is not offered.
 var disabled: Dictionary = {}
 
-func _init(search_roots: Array = []) -> void:
+func _init(search_roots: Array = [], app_jobs: Node = null, app_storage: Node = null) -> void:
 	registry = Registry.new(search_roots)
 	videos = VideoSources.new()
 	videos.name = "VideoSources"
 	videos.hub = self
 	add_child(videos)
-	jobs = Jobs.new()
-	jobs.name = "Jobs"
-	add_child(jobs)
-	storage = Storage.new()
-	storage.name = "Storage"
-	add_child(storage)
+	jobs = app_jobs
+	if jobs == null:
+		jobs = Jobs.new()
+		jobs.name = "Jobs"
+		add_child(jobs)
+	storage = app_storage
+	if storage == null:
+		storage = Storage.new()
+		storage.name = "Storage"
+		add_child(storage)
 	roms = RomSources.new()
 	roms.name = "RomSources"
 	roms.hub = self
@@ -83,7 +94,7 @@ func plugin_folders() -> Array:
 	return result
 
 func _ready() -> void:
-	jobs.host = host
+	if jobs.host == null: jobs.host = host
 	disabled = Registry.disabled_ids()
 	http = PluginHttp.new()
 	http.name = "PluginHttp"
@@ -93,13 +104,10 @@ func _ready() -> void:
 	# ROM sources work in the background (an install queue), so they start now, not when opened.
 	roms.start_all.call_deferred()
 
-## CRT XR's own caches; plugins add theirs with api.cache().
+## Plugin caches: the thumbnails plugin lists share, and each plugin's own
+## (from its manifest, or api.cache()). CRT XR's own caches are declared by the main scene.
 func declare_caches() -> void:
-	storage.declare("boxart", {"title": "Box art", "path": "user://boxart", "note": "Covers from libretro-thumbnails",
-		"cleared": func(): if host != null and host.get("box_art") != null: host.box_art.refresh()})
 	storage.declare("thumbnails", {"title": "Thumbnails", "path": PluginHttp.IMAGE_CACHE, "limit": PluginHttp.IMAGE_LIMIT, "note": "Pictures in plugin lists"})
-	storage.declare("content", {"title": "Unpacked discs and ZIPs", "path": "user://cache/content", "note": "Made again when needed",
-		"busy_check": jobs.busy})
 	# A plugin's caches come from its manifest ("caches"), so they're listed
 	# without loading its code: {title, folder (inside its data folder), limit_mb, note}.
 	for record in registry.plugins.values():

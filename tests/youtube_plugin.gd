@@ -146,7 +146,7 @@ func run() -> void:
 	var redraws := [0]
 	var statuses: Array = []
 	hub.changed.connect(func(): redraws[0] += 1)
-	hub.videos.status_changed.connect(func(text: String, page: String): statuses.append(text))
+	hub.status_changed.connect(func(text: String, page: String): statuses.append(text))
 	plugin.page("feed", {})
 	for step in range(200):
 		await process_frame

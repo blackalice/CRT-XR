@@ -2592,10 +2592,10 @@ func keep_position_tile() -> void:
 		selected_id = "pause.view.distance"
 		memory[state_key()] = {"id":selected_id, "scroll":memory.get(state_key(), {}).get("scroll", 0)}
 
-## Every job in progress or recently ended (jobs.gd), or null before plugins load.
+## Everything on its way (jobs.gd), owned by the main scene; null before it exists.
 func jobs() -> Node:
-	var hub = host.get("plugin_host") if host != null else null
-	return hub.jobs if hub != null and is_instance_valid(hub) and hub.get("jobs") != null else null
+	var list = host.get("jobs") if host != null else null
+	return list if list != null and is_instance_valid(list) else null
 
 func connect_activity() -> void:
 	if chip_connected or jobs() == null: return

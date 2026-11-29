@@ -1,18 +1,19 @@
-extends "res://scripts/plugins/plugin_base.gd"
+extends "res://scripts/plugins/paged_plugin_base.gd"
 ## What a "rom_source" plugin implements: something that brings games into the
 ## player's ROM folder (a RomM server, say). Subclass this in the plugin's entry
 ## script. It runs in the background from start-up while switched on, and has
-## pages like a video source's (see video_source_base.gd for the page and row
-## format; "play" rows are not offered). api is rom_sources.gd's RomApi:
+## pages as paged_plugin_base.gd describes ("play" rows are not offered).
+## api is rom_sources.gd's RomApi, on top of the common plugin API:
 ##   api.rom_root()                     the main ROM folder, "" when none is set
-##   api.folder_for(names)              {path, system, problem} for a platform's folder names
+##   api.folder_for(names)              {path, system, problem, wait} for a platform's folder names
+##   api.find_in_library(system, piece) awaitable: the same game already in the library, or ""
 ##   api.library_changed()              a game was added or removed: find the library again
-##   api.notify(text)                   a short notice on the TV
-##   api.redraw(), api.status(text, page) as for video sources
+##   api.notify(text)                   a short notice on the TV (held during a game)
 ##   api.timer(seconds)                 a SceneTreeTimer, for polling
-##   api.busy()                         a game or video is playing: hold heavy work
+##   api.busy()                         a game is loaded: hold heavy work
 ##   api.page_open()                    this plugin's page is on screen
-## library_changed() and notify() asked for during play wait until it ends.
+##   api.jobs()                         the job list: one job per game, for Activity
+## library_changed() asked for during a game waits until it ends.
 
 ## The plugin was switched on (or CRT XR started with it on): begin background work.
 func start() -> void:
@@ -22,22 +23,8 @@ func start() -> void:
 func stop() -> void:
 	pass
 
-## A game or video started (true) or ended (false). Hold downloads and disk work while busy.
+## A game started (true) or ended (false). Hold downloads and disk work while busy.
 func busy_changed(_busy: bool) -> void:
-	pass
-
-func page(_page_id: String, _args: Dictionary) -> Dictionary:
-	return {"title": entry_label(), "rows": []}
-
-## Called for {"call": name} rows. Return {"ok": bool, "message": String}.
-func run(_name: String, _args: Dictionary) -> Dictionary:
-	return {"ok": false, "message": "Not supported"}
-
-## Short progress text for the menu's loading line; ROM sources show progress on their own rows.
-func progress() -> String:
-	return ""
-
-func cancel() -> void:
 	pass
 
 func shutdown() -> void:

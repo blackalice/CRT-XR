@@ -211,7 +211,7 @@ func run() -> void:
 	check(host.notices.any(func(text): return text.begins_with("Paired with RomM")), "The TV says it is paired")
 
 	var statuses: Array = []
-	hub.videos.status_changed.connect(func(text: String, _page: String): statuses.append(text))
+	hub.status_changed.connect(func(text: String, _page: String): statuses.append(text))
 
 	# --- installs: a cartridge, a disc (several files: a zip) and a console CRT XR does not play
 	fake.taken = [request("r1", 1, [11]), request("r2", 2, [21, 22]), request("r3", 3, [31])]

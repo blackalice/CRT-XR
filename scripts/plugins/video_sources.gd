@@ -3,9 +3,6 @@ extends Node
 ## them, and the titles of the files plugins make. Owned by plugin_host.gd as
 ## `videos`. One item resolves at a time; a late answer for something the user
 ## has left is dropped.
-## Progress that must not rebuild the page: a line under the heading, and the loading item's row.
-signal status_changed(text: String, page: String)
-signal progress_changed
 signal loading(title: String)
 signal load_finished(ok: bool, message: String)
 const PluginApi = preload("res://scripts/plugins/plugin_api.gd")
@@ -41,7 +38,7 @@ var host: Node:
 	get: return hub.host if hub != null else null
 
 func _ready() -> void:
-	progress_changed.connect(func():
+	hub.progress_changed.connect(func():
 		if loading_job == null or resolving_plugin.is_empty(): return
 		var object: RefCounted = hub.instances.get(resolving_plugin)
 		if object != null and not str(object.progress()).is_empty(): loading_job.describe(str(object.progress())))

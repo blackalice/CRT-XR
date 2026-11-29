@@ -56,8 +56,8 @@ func connect_host() -> void:
 	videos().loading.connect(func(title: String):
 		loading_title = title
 		show_loading())
-	videos().progress_changed.connect(show_loading)
-	videos().status_changed.connect(func(text: String, page: String):
+	hub.progress_changed.connect(show_loading)
+	hub.status_changed.connect(func(text: String, page: String):
 		status_text = text
 		status_page = page
 		refresh_subtitle())
