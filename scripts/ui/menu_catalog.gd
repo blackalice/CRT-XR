@@ -825,6 +825,7 @@ func category_pages(category: int) -> Array:
 				"cabinet_grain_strength":"Subtle static plastic finish. Fine grain fades at distance to avoid shimmer.",
 				"spill_strength":"Casts the picture's colours onto the TV and nearby objects.",
 				"screen_bloom":"Adds a halo around the tube, most visible in a dark room.",
+				"dust_size":"How big the specks of dust in the screen's light are.",
 				"rim_light":"A cool light behind the TV that picks out its edges against the dark. Off with the lights off.",
 				"floor_brightness":"","fade_begin":"Distance where the small room island begins fading to black.","fade_end":"Distance where the surroundings become fully black."}
 			for field in h.ROOM_FIELDS:
@@ -835,13 +836,16 @@ func category_pages(category: int) -> Array:
 					"getter":func(): return w.get(key),"setter":func(value): h.set_room_value(key,value),"help":tips.get(key,"Moves the room lamp while the TV stays stationary.")})
 			groups.Lighting.append(toggle("room.shadows","Lamp shadows",w,"shadows",true,"Controls live shadows on unbaked objects. The TV and table keep their soft baked contact shading.",w.apply_room_settings))
 			groups.Lighting.append(toggle("room.follow_clock","Follow the time of day",w,"follow_clock",false,"Brighter and cooler by day, warmer in the evening and dimmer late at night, around your own lighting. By day the sun comes through the blinds onto the floor.",w.apply_room_settings))
-			groups.Lighting.append(toggle("room.dust","Dust in the light",w,"show_dust",true,"Specks drifting in the screen's light, seen only in a dark room. Held still with Reduced animation.",w.apply_room_settings))
+			groups.Lighting.append(toggle("room.dust","Dust in the light",w,"show_dust",true,"Specks drifting in the screen's light, seen only in a dark room. Held still with Reduced animation.",func(): w.apply_room_settings(); menu.refresh()))
 			var lightning := toggle("room.lightning","Lightning with the rain",w,"lightning",false,"Now and then a distant flash in the window and a roll of thunder, while a rain room sound plays.",w.apply_room_settings)
 			if not w.rain_falling():
 				lightning.disabled=true; lightning.disabled_reason="Choose a rain room sound first (Sound → Volumes)."; lightning.help += " " + lightning.disabled_reason
 			elif h.menu_reduced_motion:
 				lightning.disabled=true; lightning.disabled_reason="Off while Reduced animation is on."; lightning.help += " " + lightning.disabled_reason
 			groups.Lighting.append(lightning)
+			for row in groups.Lighting:
+				if row.id == "room.dust_size" and not w.show_dust:
+					row.disabled=true; row.disabled_reason="Turn on Dust in the light first."; row.help += " " + row.disabled_reason
 			if w.show_table_lamp:
 				for row in groups.Placement:
 					if row.id in ["room.lamp_height","room.lamp_side"]:

@@ -53,6 +53,8 @@ static func own_box(parent: Node3D) -> Node3D:
 ## Dust in the light in front of the screen: COUNT camera-facing specks in one
 ## mesh. They drift in the vertex shader, so the CPU never touches them.
 const DUST_COUNT := 72
+## A speck's size at Dust size 1 (metres, set scale).
+const DUST_SPECK := 0.02
 static func dust(parent: Node3D, box: AABB) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -52,6 +52,8 @@ var rim_light: float = Showcase.ROOM.rim_light
 var show_table_lamp: bool = Showcase.ROOM.show_table_lamp
 ## Dust drifting in the screen's light, in a dark room.
 var show_dust: bool = Showcase.ROOM.show_dust
+## How big the specks are, 1 = about 2 cm across at the set's scale.
+var dust_size: float = Showcase.ROOM.dust_size
 ## Distant lightning now and then, with a rain room sound.
 var lightning: bool = Showcase.ROOM.lightning
 ## The playing game's console, which sizes its box (RoomExtras.BOX_SIZES).
@@ -470,6 +472,7 @@ func apply_room_settings() -> void:
 	room_sound.apply()
 	glass_material.set_shader_parameter("rain", 1.0 if rain_falling() else 0.0)
 	set_reduced_motion(reduced_motion)
+	if dust != null: (dust.material_override as ShaderMaterial).set_shader_parameter("speck_size", RoomExtras.DUST_SPECK * dust_size)
 
 ## How the time of day shifts the room: [hour, ambient x, lamp x, warmth +].
 ## Brighter and cooler by day, warm in the evening, dim in the small hours.

@@ -206,7 +206,8 @@ behind the set it lit nothing you can see from a seated view.) It's off with the
 lights off. **Dust in the light** (on by default) is 72 specks drifting in the
 screen's light, coloured by the picture's halves from the screen light's
 existing samples, in one mesh moved by the vertex shader. They only show in the
-screen's beam, and fade as the room's own lights come up.
+screen's beam, and fade as the room's own lights come up. **Dust size** (0.5–3)
+sets how big they are.
 
 The room fades to black with distance through **depth fog** (black, so glasses
 still see through it), worked out within each surface's own draw. This replaced

@@ -50,6 +50,7 @@ const ROOM := {
 	"rim_light": 0.5,
 	"show_table_lamp": false,
 	"show_dust": true,
+	"dust_size": 1.0,
 	"lightning": false
 }
 const PICTURE := {
