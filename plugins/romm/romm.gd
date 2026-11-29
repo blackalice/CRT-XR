@@ -433,6 +433,10 @@ func install(job: Dictionary, mine: int) -> Dictionary:
 	if single and expected > 0 and file_length(dest) != expected:
 		DirAccess.remove_absolute(dest)
 		return failed("The download was incomplete")
+	# Written out to the card before it counts as done (see plugin_http.flush_to_disk).
+	if api.http().has_method("flush_to_disk"):
+		if job.get("job") != null: job.job.describe("%s · saving to the SD card" % job.platform)
+		await api.http().flush_to_disk(dest)
 	return {"status": "done", "file": dest}
 
 ## What identifies a game's contents, from RomM's file records: its largest

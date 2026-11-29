@@ -251,5 +251,16 @@ func run() -> void:
 	jobs.played(game_path)
 	check(menu.games.shelf("added").is_empty() and not str(menu.games.game_item(game_path, "Alleyway").get("detail", "")).contains("NEW"), "Playing it once clears NEW")
 
+	# --- a library scan doesn't run behind a game's pause menu (it touches the SD card)
+	app.emulator.loaded = true
+	menu.mode = "pause"
+	check(not menu.scan_allowed(), "While a game is loaded, the pause menu leaves a library scan waiting")
+	menu.mode = "library"
+	check(menu.scan_allowed(), "Opening the library during the game lets it run")
+	app.emulator.loaded = false
+	menu.mode = "pause"
+	check(menu.scan_allowed(), "With no game loaded it runs as before")
+	menu.render()
+
 	DirAccess.remove_absolute(game_path)
 	quit(1 if failures > 0 else 0)

@@ -2626,6 +2626,12 @@ func select_activity_chip() -> void:
 	for row in rows: row.set_selected(false)
 	update_activity_chip(); play_menu_sound(); refresh_labels()
 
+## While a game is loaded the library is only scanned if you're looking at it:
+## the pause menu must not touch the SD card behind the game's back (a scan
+## started then, after a download say, carries on when the game closes).
+func scan_allowed() -> bool:
+	return not host.emulator.loaded or mode in ["library","library_tools","games"]
+
 ## Only the subtitle and chip: a job's progress moved on the Activity page.
 func refresh_subtitle_only() -> void:
 	if mode == "activity" and is_instance_valid(subtitle): subtitle.text = activity.subtitle_text()
@@ -2822,7 +2828,7 @@ func _process(delta: float) -> void:
 	var welcome_found := mode=="welcome" and welcome.step=="found"
 	if (mode=="library" or welcome_found) and rom_index.scanning and scan_refresh_elapsed>.25 and scan_revision!=rom_index.revision:
 		scan_refresh_elapsed=0; scan_revision=rom_index.revision; remember(); render()
-	if rom_index.scanning and rom_index.step():
+	if rom_index.scanning and scan_allowed() and rom_index.step():
 		if mode in ["library","games"] or welcome_found:
 			remember(); render()
 	if preview and size.y>190: fit_panel()

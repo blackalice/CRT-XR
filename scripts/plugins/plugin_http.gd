@@ -114,6 +114,18 @@ func download(url: String, dest: String, headers: PackedStringArray = PackedStri
 	if not result.ok and FileAccess.file_exists(part): DirAccess.remove_absolute(part)
 	return result
 
+## Waits until a downloaded file is really on the disk, not just in memory. Linux
+## keeps written data in memory and writes it out in the background; an SD card
+## takes about a minute for 1.5 GB, and anything else reading the card meanwhile
+## can stall for seconds. Flushing here (on a worker thread) means a game is
+## only "done" once it is safely written, before anyone plays it or pulls the
+## card. Windows writes through on its own: nothing to wait for there.
+func flush_to_disk(path: String) -> void:
+	if OS.get_name() == "Windows" or not FileAccess.file_exists(path): return
+	var task := WorkerThreadPool.add_task(func(): OS.execute("sync", [path]))
+	while not WorkerThreadPool.is_task_completed(task): await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+
 ## [received, total] bytes of a running download; total is -1 while unknown.
 func download_progress(dest: String) -> Array:
 	var entry: Dictionary = downloads.get(dest, {})
