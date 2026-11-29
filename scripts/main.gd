@@ -595,6 +595,7 @@ func start_application() -> void:
 			last_game_path = emulator.rom_path
 			# Demo games never join Recent, so the shelf leaves no trace in your library.
 			if not preload("res://scripts/content/demo_shelf.gd").is_demo(last_game_path): profile_boot_action("history", func():
+				if plugin_host != null: plugin_host.jobs.played(last_game_path)
 				if not play_history.played(last_game_path): show_notice("Could not save recently played games"))
 			profile_boot_action("library", func():
 				if save_library() != OK: show_notice("Could not save the recent game location")))

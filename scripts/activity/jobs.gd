@@ -16,6 +16,9 @@ signal changed
 signal moved(job)
 const Job = preload("res://scripts/activity/job.gd")
 const HISTORY_PATH := "user://activity.json"
+## Games a source added (path -> time) until they are first played: Recently added, and NEW.
+const ARRIVALS_PATH := "user://arrivals.json"
+const ARRIVALS_LIMIT := 50
 const HISTORY_LIMIT := 20
 ## The main scene (for busy() and notices); null in tests that don't need it.
 var host: Node
@@ -27,6 +30,7 @@ var history: Array = []
 var held: Array = []
 var serial := 0
 var loaded := false
+var arrivals: Dictionary = {}
 
 func _ready() -> void:
 	load_history()
@@ -152,9 +156,41 @@ func clear_held() -> void:
 	held.clear()
 	changed.emit()
 
+## A source added a game to the library (not one already there).
+func arrived(path: String) -> void:
+	if path.is_empty(): return
+	arrivals[path] = int(Time.get_unix_time_from_system())
+	if arrivals.size() > ARRIVALS_LIMIT:
+		var oldest: Array = arrivals.keys()
+		oldest.sort_custom(func(a, b): return int(arrivals[a]) < int(arrivals[b]))
+		for key in oldest.slice(0, arrivals.size() - ARRIVALS_LIMIT): arrivals.erase(key)
+	save_arrivals()
+
+## The game was started: it isn't new any more.
+func played(path: String) -> void:
+	if arrivals.erase(path): save_arrivals()
+
+func is_new(path: String) -> bool:
+	return arrivals.has(path)
+
+## Arrived games that still exist, newest first.
+func recently_added() -> Array:
+	var paths: Array = arrivals.keys().filter(func(path): return FileAccess.file_exists(str(path)))
+	paths.sort_custom(func(a, b): return int(arrivals[a]) > int(arrivals[b]))
+	return paths
+
+func save_arrivals() -> void:
+	var file := FileAccess.open(ARRIVALS_PATH, FileAccess.WRITE)
+	if file == null: return
+	file.store_string(JSON.stringify(arrivals))
+	file.close()
+
 func load_history() -> void:
 	if loaded: return
 	loaded = true
+	if FileAccess.file_exists(ARRIVALS_PATH):
+		var kept = JSON.parse_string(FileAccess.get_file_as_string(ARRIVALS_PATH))
+		if kept is Dictionary: arrivals = kept
 	if not FileAccess.file_exists(HISTORY_PATH): return
 	var saved = JSON.parse_string(FileAccess.get_file_as_string(HISTORY_PATH))
 	if saved is Array: history = saved.filter(func(entry): return entry is Dictionary).slice(0, HISTORY_LIMIT)

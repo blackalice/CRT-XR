@@ -1135,7 +1135,7 @@ func back() -> void:
 			# A folder picker opened by first-run setup returns to it.
 			if welcome.choosing=="library": welcome.resume()
 			else: mode="library_tools"; render()
-		"games", "recent", "favourites", "most_played": mode="library"; render()
+		"games", "recent", "favourites", "most_played", "added": mode="library"; render()
 		"alphabet": mode=games.alphabet_origin; render()
 		"launch": restore(games.launch_origin)
 		"slot": mode="settings"; render()
@@ -1478,7 +1478,7 @@ func get_items() -> Array:
 			if h.video.loaded: return videos.video_pause_items()
 			return play.pause_items() if h.emulator.loaded else play.home_items()
 		"launch": return games.launch_items()
-		"recent", "favourites", "most_played": return games.history_items()
+		"recent", "favourites", "most_played", "added": return games.history_items()
 		"settings":
 			var pages: Array = catalog.pages(category)
 			subsection = clampi(subsection, 0, pages.size() - 1)
@@ -1682,7 +1682,7 @@ func _render(incremental: bool) -> void:
 				parent=tiles
 				item["tile_index"]=int(tile_numbers.get(named,0)); item["tile_count"]=int(tile_counts[named]); item["tile_columns"]=int(item.get("columns",2))
 				tile_numbers[named]=int(item.tile_index)+1
-			if mode in ["games", "recent", "favourites", "most_played"] and host.game_list_columns > 1 and item.get("layout", "") == "game" and item.has("rom_path"):
+			if mode in ["games", "recent", "favourites", "most_played","added"] and host.game_list_columns > 1 and item.get("layout", "") == "game" and item.has("rom_path"):
 				if game_grid == null:
 					game_grid = GridContainer.new(); game_grid.columns = host.game_list_columns
 					game_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1809,7 +1809,7 @@ func _render(incremental: bool) -> void:
 		heading.text = CATEGORIES[category]
 		tab_position.text = "%d / %d" % [subsection + 1, pages.size()]
 		tab_position.visible = pages.size() > 1
-	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Game sources","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity","storage":"Storage","sources":sources.heading()}.get(mode,"CRT XR")
+	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","added":"Recently added","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Game sources","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity","storage":"Storage","sources":sources.heading()}.get(mode,"CRT XR")
 	confirm_panel.visible = mode=="confirm"
 	if mode=="confirm":
 		state_previews.request(confirmation.get("preview", ""))
@@ -1851,7 +1851,7 @@ func _render(incremental: bool) -> void:
 	if mode=="library" and not scan_preferred_id.is_empty(): preferred=scan_preferred_id
 	# Setup's results land on Next, so A carries on; the rows above are optional.
 	if preferred.is_empty() and mode=="welcome" and welcome.step=="found": preferred="welcome.next"
-	if preferred.is_empty() and mode in ["games","recent","favourites","most_played"]:
+	if preferred.is_empty() and mode in ["games","recent","favourites","most_played","added"]:
 		# Land on the first game rather than the Jump to letter tool above it.
 		for row in rows:
 			if row.item.get("layout","")=="game": preferred=row.item.id; break
@@ -2059,10 +2059,10 @@ func refresh_labels() -> void:
 		var count: int = games.game_entries().size()
 		subtitle.text = count_caption(count,"game")
 		if count>games.GAMES_PER_PAGE: subtitle.text += " · Page %d of %d · %s" % [games.game_page+1,ceili(float(count)/games.GAMES_PER_PAGE),games.page_letters()]
-	elif mode in ["recent","favourites","most_played"]:
+	elif mode in ["recent","favourites","most_played","added"]:
 		subtitle.text = count_caption(games.history_paths().size(),"game")
 	elif mode=="launch": subtitle.text = ""
-	elif mode=="library_tools": subtitle.text = "Where CRT XR finds your games: folders, SD cards and plugins · Your files stay where they are"
+	elif mode=="library_tools": subtitle.text = "Folders, SD cards and plugins such as RomM · Your files stay put"
 	elif mode=="settings":
 		# Only Picture has a context line: the scope being edited.
 		subtitle.text = str(current_page.get("subtitle", ""))
@@ -2094,7 +2094,7 @@ func refresh_labels() -> void:
 		subtitle_row.visible = true
 	show_step_marks(welcome.number() if mode=="welcome" and subtitle.visible else 0)
 	scan_icon.visible = mode=="library" and rom_index.scanning
-	if mode in ["games","recent","favourites","most_played"] and not search_query.is_empty(): subtitle.text += " · Search: "+search_query
+	if mode in ["games","recent","favourites","most_played","added"] and not search_query.is_empty(): subtitle.text += " · Search: "+search_query
 	if notification_time>0 and notification_context==state_key(): help_label.text = notification
 	elif mode=="help": help_label.text=""
 	elif mode=="favourites" and items.is_empty(): help_label.text = "No favourites yet. Select a game in any console list and press {X}."
@@ -2102,7 +2102,7 @@ func refresh_labels() -> void:
 	elif mode=="library": help_label.text=""
 	elif exit_selected and footer_flat: help_label.text = ("Back to the room and the TV." if host.flat_screen else "Shows the game full-screen without the room or the TV, for playing without glasses.") + " Also F3, or View & glasses → Stereo & comfort."
 	elif exit_selected: help_label.text = "Exit CRT XR. Your settings will be saved."
-	elif chip_selected: help_label.text = "What's downloading, waiting, or needs you: games from RomM, videos, box art and updates."
+	elif chip_selected: help_label.text = "See what's downloading, waiting or needs you."
 	elif row!=null: help_label.text = str(row.item.get("help",""))
 	else: help_label.text = library.message if mode=="browser" else "Nothing here yet. {B} goes back."
 	if mode=="library":
@@ -2304,7 +2304,7 @@ func refresh_hints(row) -> void:
 	preview_button.text="Preview" if pad else "Preview  [X]"
 	preview_glyph.visible=false
 	# One vocabulary everywhere: Deck glyphs for the pad, key names for the keyboard.
-	var parts: Array=["D-pad Select" if mode in ["games","recent","favourites","most_played"] and host.game_list_columns>1 else "↑↓ Select"]
+	var parts: Array=["D-pad Select" if mode in ["games","recent","favourites","most_played","added"] and host.game_list_columns>1 else "↑↓ Select"]
 	var open := "A Open" if pad else "Enter Open"
 	var go_back := "B Back" if pad else "Backspace Back"
 	if mode=="pause" and preview:
@@ -2325,7 +2325,7 @@ func refresh_hints(row) -> void:
 			elif row.item.has("default"): parts.append("Y " + str(row.item.get("reset_label", "Default")))
 		if preview_available() and not preview: parts.append("X Preview")
 		parts.append(("B Settings" if pad else "Backspace Settings") if preview else go_back)
-	elif mode in ["games","recent","favourites","most_played"]:
+	elif mode in ["games","recent","favourites","most_played","added"]:
 		parts.append(open)
 		if row!=null and row.item.has("rom_path"): parts.append_array(["X Favourite","Y Details" if search_query.is_empty() else "Y Clear search"])
 		parts.append(go_back)
@@ -2472,7 +2472,7 @@ func navigate(next: Vector2i) -> void:
 			while candidate>=0 and candidate<rows.size() and rows[candidate].item.get("layout","")=="transport":
 				if not rows[candidate].disabled: select(rows[candidate].item.id); return
 				candidate+=next.x
-		elif mode in ["browser","games","recent","favourites","most_played"]: jump_entries(next.x*10)
+		elif mode in ["browser","games","recent","favourites","most_played","added"]: jump_entries(next.x*10)
 		elif mode=="settings" and next.x<0 and rows[index].item.kind=="action": return
 		else: adjust(next.x)
 
@@ -2507,7 +2507,7 @@ func jump_entries(amount: int) -> void:
 	for row in rows:
 		if row.disabled: continue
 		if mode=="browser" and not str(row.item.id).begins_with("file:"): continue
-		if mode in ["recent","favourites","most_played"] and row.item.get("layout","")!="game": continue
+		if mode in ["recent","favourites","most_played","added"] and row.item.get("layout","")!="game": continue
 		candidates.append(row.item.id)
 	if candidates.is_empty(): return
 	var current := candidates.find(selected_id)
@@ -2696,13 +2696,13 @@ func handle(event: InputEvent) -> bool:
 				elif mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
 				elif flat_shortcut_available(): toggle_flat_view()
 				elif mode=="browser": games.open_default()
-				elif mode in ["games","recent","favourites","most_played"]: games.game_title_action()
+				elif mode in ["games","recent","favourites","most_played","added"]: games.game_title_action()
 				elif mode=="library" and selected_row()!=null and str(selected_row().item.get("id","")).begins_with("library.system."): games.open_console_page(str(selected_row().item.id).trim_prefix("library.system."))
 				else: reset_option()
 			JOY_BUTTON_X:
 				if mode=="welcome": welcome.skip()
 				elif mode=="browser": games.open_cards()
-				elif mode in ["games","recent","favourites","most_played"]: games.toggle_favourite()
+				elif mode in ["games","recent","favourites","most_played","added"]: games.toggle_favourite()
 				else: toggle_preview()
 			JOY_BUTTON_RIGHT_STICK: host.recenter()
 			JOY_BUTTON_BACK: change_scope(1)
@@ -2763,15 +2763,15 @@ func handle(event: InputEvent) -> bool:
 					elif mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
 					elif mode=="videos" and selected_row()!=null and selected_row().item.has("continue_path"): videos.remove_continue(str(selected_row().item.continue_path))
 					elif flat_shortcut_available(): toggle_flat_view()
-					elif mode in ["games","recent","favourites","most_played"]: games.game_title_action()
+					elif mode in ["games","recent","favourites","most_played","added"]: games.game_title_action()
 					elif mode=="library" and selected_row()!=null and str(selected_row().item.get("id","")).begins_with("library.system."): games.open_console_page(str(selected_row().item.id).trim_prefix("library.system."))
 					else: reset_option()
 				KEY_X:
 					if mode=="welcome": welcome.skip()
-					elif mode in ["games","recent","favourites","most_played"]: games.toggle_favourite()
+					elif mode in ["games","recent","favourites","most_played","added"]: games.toggle_favourite()
 					else: toggle_preview()
 				KEY_J:
-					if mode in ["games","recent","favourites","most_played"]: games.open_alphabet()
+					if mode in ["games","recent","favourites","most_played","added"]: games.open_alphabet()
 				KEY_R:
 					if mode=="library": games.refresh_library()
 				KEY_TAB:

@@ -236,5 +236,20 @@ func run() -> void:
 	await settle()
 	check(menu.heading.text == "Game sources", "Library locations is now called Game sources")
 
+	# --- games a source added: Recently added and NEW until first played
+	jobs.arrivals.clear()
+	jobs.arrived(game_path)
+	check(menu.games.shelf("added") == [game_path], "A game RomM added is on Recently added")
+	var shelf_cards: Array = menu.games.quick_access().map(func(row): return row.id)
+	check(shelf_cards.has("library.added"), "The library shows a Recently added shelf")
+	var row: Dictionary = menu.games.game_item(game_path, "Alleyway")
+	check(str(row.get("detail", "")).begins_with("NEW") and row.get("emphasis") == "primary", "Its row says NEW: %s" % row.get("detail", ""))
+	var reread := Jobs.new()
+	reread.load_history()
+	check(reread.is_new(game_path), "NEW is remembered across restarts")
+	reread.free()
+	jobs.played(game_path)
+	check(menu.games.shelf("added").is_empty() and not str(menu.games.game_item(game_path, "Alleyway").get("detail", "")).contains("NEW"), "Playing it once clears NEW")
+
 	DirAccess.remove_absolute(game_path)
 	quit(1 if failures > 0 else 0)

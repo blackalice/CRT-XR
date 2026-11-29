@@ -9,6 +9,8 @@ extends "res://scripts/plugins/plugin_base.gd"
 ##   {"play": {...}}                  a playable item; host calls resolve(item)
 ##   {"call": name, "args": {}}       run a plugin method, then redraw
 ##   {"info": true}                   a label with no action
+## A page that couldn't load returns "error": {message, call, args}: the host shows
+## the reason and a Try again row (run(call, args)) the same way in every plugin.
 ## A play item carries {id, title, duration?, thumbnail_url?} and whatever else
 ## resolve() needs. Playable rows listed on one page become the queue.
 ## api.redraw() rebuilds the page (data really changed); api.status(text, page) and

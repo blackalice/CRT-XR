@@ -296,8 +296,8 @@ func finish_listing(data: Dictionary, entry: Dictionary, key: String, build: Cal
 	match entry.state:
 		"loading": data["loading"] = true; data["rows"] = []
 		"error":
-			data["rows"] = [{"id": "retry", "label": "Try again", "go": {"call": "retry", "args": {"key": key}}}]
-			data["message"] = str(entry.message)
+			data["rows"] = []
+			data["error"] = {"message": str(entry.message), "call": "retry", "args": {"key": key}}
 		_:
 			data["rows"] = build.call(entry.items)
 			if data.rows.is_empty(): data["message"] = "Nothing found."

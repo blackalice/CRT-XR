@@ -52,6 +52,7 @@ class FakeRomm extends Node:
 	var reject := false
 	var deleted := ""
 	var removed: Array = []
+	var heartbeat_down := false
 	var roms := {
 		1: {"id": 1, "name": "Fixture Quest", "platform_fs_slug": "snes", "platform_slug": "snes", "platform_display_name": "Super Nintendo", "fs_name": "Fixture Quest (USA).sfc",
 			"fs_size_bytes": 16, "files": [{"id": 11, "file_name": "Fixture Quest (USA).sfc", "file_size_bytes": 16}]},
@@ -71,6 +72,7 @@ class FakeRomm extends Node:
 		path = path.substr(path.find("/"))
 		var signed := ("Authorization: Bearer " + TOKEN) in headers
 		var data = JSON.parse_string(body) if not body.is_empty() else null
+		if path == "/api/heartbeat" and heartbeat_down: return answer(0, null)
 		if path == "/api/heartbeat": return answer(200, {"SYSTEM": {"VERSION": "5.4.1"}, "DEVICE_INSTALL": {"ENABLED": true, "EXCLUDED_PLATFORM_SLUGS": ["win"]}})
 		if path == "/api/auth/device/init":
 			return answer(201, {"device_code": "dev-code", "user_code": "ABCD-1234", "verification_path": "/pair/device", "verification_path_complete": "/pair/device?user_code=ABCD-1234", "expires_in": 600, "interval": 0})
@@ -185,6 +187,13 @@ func run() -> void:
 	check(plugin.run("set_server", {"url": "192.168.0.5:8080"}).ok and plugin.server() == "http://192.168.0.5:8080", "The address is saved")
 	check(await wait_until(func(): return plugin.server_info.get("state", "") == "ok"), "The server is checked: %s" % [plugin.server_info])
 	check(str(plugin.server_info.message).contains("5.4.1"), "Its version and Install on device show on the page")
+	fake.heartbeat_down = true
+	plugin.check_server()
+	check(await wait_until(func(): return plugin.server_info.get("state", "") == "error"), "An unreachable server is reported")
+	var down: Dictionary = plugin.page("root", {})
+	check(down.get("error", {}).get("call") == "check_server" and str(down.error.message).contains("Can't reach RomM"), "The page returns the shared error, with Try again: %s" % [down.get("error")])
+	fake.heartbeat_down = false
+	check(plugin.run("check_server", {}).ok and await wait_until(func(): return plugin.server_info.get("state", "") == "ok"), "Try again asks the server again")
 
 	# --- pairing
 	check(plugin.run("pair", {}).ok, "Pair with RomM starts pairing")
@@ -215,7 +224,7 @@ func run() -> void:
 	check(FileAccess.open(cartridge, FileAccess.READ).get_length() == 16, "Its size is checked")
 	var disc := library.path_join("psx").path_join("Disc Saga (Europe).zip")
 	check(by_id.get("r2", {}).get("status") == "done" and FileAccess.file_exists(disc), "A game of several files is kept as one zip in a new console folder (psx)")
-	check(by_id.get("r3", {}).get("status") == "failed" and str(by_id.r3.reason).contains("does not play"), "A console CRT XR can't play is reported failed, with why: %s" % [by_id.get("r3")])
+	check(by_id.get("r3", {}).get("status") == "failed" and str(by_id.r3.reason) == "CRT XR doesn't play Windows games", "A console CRT XR can't play is reported failed, with why: %s" % [by_id.get("r3")])
 	var first: Dictionary = fake.downloads[0]
 	check(first.signed and str(first.url).contains("/api/roms/1/content/Fixture%20Quest%20") and str(first.url).ends_with(".sfc?file_ids=11"), "Downloads ask for the request's files, signed: %s" % [first.url])
 	check(str(fake.downloads[1].url).contains("file_ids=21,22"), "A several-file game asks for all its files")

@@ -82,6 +82,9 @@ focus rule; a plugin describes pages as data:
 - A row is `{id, label, detail, thumbnail_url, icon, emphasis, go}`. `go` is
   `{"page": id, "args": {}}`, `{"text": {...}}` (asks with the on-screen keys),
   `{"call": name, "args": {}, "confirm": {...}}`, `{"play": item}` or `{"info": true}`.
+- A page that couldn't load returns `"error": {message, call, args}`; the host shows
+  the reason and a **Try again** row (calling `run(call, args)`) the same way in
+  every plugin.
 - A row may carry `"alt": {label, call, args}`: Y runs it (Save, Remove…), and a plugin's `alt_for(item)` puts the same action on the pause menu while that item plays. Every row has help text (a default is supplied) so the strip under the list is never blank.
 - `resolve(item)` may `await` and returns `{"ok": true, "path": file}` or
   `{"ok": false, "message": why}`. The host plays the file, resumes it, and
@@ -158,6 +161,8 @@ returns a job; call `progress(received, total, line)`, `waiting(reason)`,
   pause menu while a game is loaded. Nothing appears over a game.
 - Finished jobs (the last 20) are kept across restarts in `user://activity.json`;
   `api.jobs().history_of(source)` lists a plugin's own.
+- A game a source adds to the library: call `api.jobs().arrived(path)`. It shows
+  on the library's **Recently added** shelf and as NEW until first played.
 
 ## Caches: the Storage page
 

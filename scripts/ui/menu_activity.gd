@@ -105,7 +105,9 @@ func job_row(job, section: String) -> Dictionary:
 			help = "{A} tries again. {Y} dismisses it."
 		else:
 			activate = func(): registry.dismiss(job)
-			help = job.reason + (" Send it again from %s to retry." % job.source if job.source == "RomM" else "") + " {A} or {Y} dismisses it."
+			var why: String = job.reason.strip_edges()
+			if not why.is_empty() and not why.ends_with("."): why += "."
+			help = (why + " " if not why.is_empty() else "") + ("Send it again from %s to retry. " % job.source if job.source == "RomM" else "") + "{A} or {Y} dismisses it."
 	elif job.can_stop(): help = "{Y} stops it."
 	else: help = "It finishes by itself."
 	var item: Dictionary = menu.entry(menu.catalog.action("activity.job:%d" % job.id, job.title, activate, help, false, value_for(job)),

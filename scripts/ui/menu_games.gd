@@ -64,6 +64,23 @@ func missing_box_art() -> int:
 func open_library_tools() -> void:
 	menu.remember(); menu.clear_input(); menu.mode="library_tools"; menu.render()
 
+## The quick-access shelves (Recently added, Recently played, Most played,
+## Favourites), each once it holds something.
+func quick_access() -> Array:
+	var h=host
+	var result: Array = []
+	var added: Array = shelf("added")
+	if not added.is_empty(): result.append(
+		menu.card(menu.catalog.action("library.added","Recently added",func(): open_history("added"),"Games that arrived from RomM and other sources and haven't been played yet.",false,"%d new" % added.size()),"JUST ARRIVED","recent",menu.MenuSkin.AMBER,"QUICK ACCESS"))
+	if not h.play_history.recent.is_empty(): result.append(
+		menu.card(menu.catalog.action("library.recent","Recently played",func(): open_history("recent"),"Return to your latest games. Unplugged-card entries are kept.",h.play_history.recent.is_empty(),"%d game%s" % [h.play_history.recent.size(),"" if h.play_history.recent.size()==1 else "s"]),"PICK UP & PLAY","recent",menu.MenuSkin.AMBER,"QUICK ACCESS"))
+	var most: Array[String] = h.play_history.most_played()
+	if not most.is_empty(): result.append(
+		menu.card(menu.catalog.action("library.most_played","Most played",func(): open_history("most_played"),"The games you've spent longest with. Only time spent playing counts, not menus or pauses.",false,"%d game%s" % [most.size(),"" if most.size()==1 else "s"]),"YOUR ALL-TIME TOP","most_played",menu.MenuSkin.AMBER,"QUICK ACCESS"))
+	if not h.play_history.favourites.is_empty(): result.append(
+		menu.card(menu.catalog.action("library.favourites","Favourites",func(): open_history("favourites"),"Your favourites across every supported console. Press {X} on a game to add it.",h.play_history.favourites.is_empty(),"%d game%s" % [h.play_history.favourites.size(),"" if h.play_history.favourites.size()==1 else "s"]),"YOUR PERSONAL SHELF","favourites",Color("dfb984"),"QUICK ACCESS"))
+	return result
+
 func library_items() -> Array:
 	var h=host
 	if menu.rom_index.total()==0:
@@ -79,14 +96,7 @@ func library_items() -> Array:
 					"TRY A DEMO",spec.get("icon",game.system),Color("9fd3c7"),"TRY THE TV"))
 		return setup
 	var result: Array = []
-	# Quick-access shelves appear once they hold something.
-	if not h.play_history.recent.is_empty(): result.append(
-		menu.card(menu.catalog.action("library.recent","Recently played",func(): open_history("recent"),"Return to your latest games. Unplugged-card entries are kept.",h.play_history.recent.is_empty(),"%d game%s" % [h.play_history.recent.size(),"" if h.play_history.recent.size()==1 else "s"]),"PICK UP & PLAY","recent",menu.MenuSkin.AMBER,"QUICK ACCESS"))
-	var most: Array[String] = h.play_history.most_played()
-	if not most.is_empty(): result.append(
-		menu.card(menu.catalog.action("library.most_played","Most played",func(): open_history("most_played"),"The games you've spent longest with. Only time spent playing counts, not menus or pauses.",false,"%d game%s" % [most.size(),"" if most.size()==1 else "s"]),"YOUR ALL-TIME TOP","most_played",menu.MenuSkin.AMBER,"QUICK ACCESS"))
-	if not h.play_history.favourites.is_empty(): result.append(
-		menu.card(menu.catalog.action("library.favourites","Favourites",func(): open_history("favourites"),"Your favourites across every supported console. Press {X} on a game to add it.",h.play_history.favourites.is_empty(),"%d game%s" % [h.play_history.favourites.size(),"" if h.play_history.favourites.size()==1 else "s"]),"YOUR PERSONAL SHELF","favourites",Color("dfb984"),"QUICK ACCESS"))
+	result.append_array(quick_access())
 	for system in menu.library.Registry.SYSTEMS:
 		var id: String=system
 		var count: int=console_games(id).size()
@@ -96,7 +106,7 @@ func library_items() -> Array:
 		result.append(menu.card(menu.catalog.action("library.system."+id,menu.library.Registry.SYSTEMS[id].name,func(): open_system(id),"",false,"%d game%s" % [count,"" if count==1 else "s"]),badge[0],menu.library.Registry.SYSTEMS[id].get("icon",id),Color(badge[1]),"YOUR CONSOLES"))
 	if h.default_rom_dir.is_empty():
 		result.push_front(menu.card(menu.catalog.action("library.setup","Set up your ROM library",open_library_tools,"Choose the folder containing snes, nes, megadrive and your other systems. Subfolders are included automatically."),"START HERE","locations",menu.MenuSkin.AMBER,"LIBRARY SETUP"))
-	var detail := "Choose your main ROM folder" if h.default_rom_dir.is_empty() else "Folders · SD cards · Refresh"
+	var detail := "Choose your main ROM folder" if h.default_rom_dir.is_empty() else "Folders · SD cards · Plugins"
 	result.append(menu.card(menu.catalog.action("library.locations","Sources",open_library_tools,"Where CRT XR finds your games: your ROM folder, SD cards, and plugins such as RomM.",false,detail),"MAKE YOURSELF AT HOME","locations",Color("aeb6bf"),"YOUR CONSOLES" if menu.rom_index.total()>0 else "LIBRARY"))
 	# Box art: one press to fill in covers for games your scrapes don't cover.
 	if menu.rom_index.total() > 0 and not menu.rom_index.scanning:
@@ -444,6 +454,9 @@ func game_item(path: String, label: String, shared: Dictionary = {}, versions: A
 	elif RomIndex.Folders.system(folder).is_empty(): parts.append(folder)
 	var total := play_label(path)
 	if not total.is_empty(): parts.append(total)
+	if menu.jobs() != null and menu.jobs().is_new(path):
+		parts.push_front("NEW")
+		item["emphasis"]="primary"
 	var played: int=host.play_history.last_played(path)
 	if played>0: parts.append(("last " if not total.is_empty() else "Played ")+menu.ago(played))
 	elif total.is_empty():
@@ -528,10 +541,11 @@ func game_entries() -> Array:
 	if menu.search_query.is_empty(): return games
 	return games.filter(func(game): return GameTitle.matches(menu.search_query,str(game.path),str(game.label)))
 
-## The paths of a quick-access list: "recent", "favourites" or "most_played".
+## The paths of a quick-access list: "recent", "favourites", "most_played" or "added" (from RomM and other sources, until played).
 func shelf(which: String) -> Array:
 	match which:
 		"recent": return host.play_history.recent
+		"added": return menu.jobs().recently_added() if menu.jobs() != null else []
 		"most_played": return host.play_history.most_played()
 	return host.play_history.favourites
 
@@ -541,7 +555,7 @@ func history_paths() -> Array:
 	return paths.filter(func(path): return GameTitle.matches(menu.search_query,str(path)))
 
 func open_alphabet() -> void:
-	if menu.mode not in ["games","recent","favourites","most_played"]: return
+	if menu.mode not in ["games","recent","favourites","most_played","added"]: return
 	menu.remember(); menu.clear_input(); alphabet_origin=menu.mode; menu.mode="alphabet"; menu.render()
 
 func alphabet_entries() -> Array:
@@ -755,6 +769,7 @@ func launch_return_label() -> String:
 		"recent": return "Back to Recently played"
 		"favourites": return "Back to Favourites"
 		"most_played": return "Back to Most played"
+		"added": return "Back to Recently added"
 		"browser": return "Back to folders"
 		"games", "library": return "Back to library"
 	return "Back"

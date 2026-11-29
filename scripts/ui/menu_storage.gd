@@ -51,7 +51,7 @@ func items() -> Array:
 		var free := Storage.space_left(str(place[2]))
 		var low := free >= 0 and free < LOW_SPACE
 		var value := "Not available" if free < 0 else "%s free" % Storage.size_text(free)
-		var help := "Free space on the drive holding %s." % str(place[2]) + (" It's running low: clear something below, or free space on the drive." if low else "")
+		var help := ("Free space on the drive with your games." if str(place[0]).ends_with("roms") else "Free space on the drive with CRT XR's own files.") + (" It's running low: clear something below, or free space on the drive." if low else "")
 		result.append(menu.entry(menu.catalog.action(str(place[0]), str(place[1]), func(): pass, help, false, value), drives, "drive", "danger" if low else "", menu.short_path(str(place[2]))))
 	var section := "KEPT BY CRT XR"
 	for cache in store.caches:
@@ -71,7 +71,9 @@ func items() -> Array:
 				if store.clear(id): menu.notify("%s cleared" % title)
 				menu.refresh()), "{A} clears it. " + ("Oldest files go first once it passes its limit." if int(cache.limit) > 0 else ""), in_use or empty, "Clear")
 		if in_use: item = menu.catalog.unavailable(item, "In use while a game plays. Close the game to clear it.")
-		elif empty: item = menu.catalog.unavailable(item, "Nothing kept yet.")
+		elif empty:
+			item["value"] = "Empty"
+			item["help"] = "Nothing kept here yet."
 		result.append(menu.entry(item, section, "clear", "", " · ".join(parts)))
 	result.append(menu.entry(menu.catalog.unavailable(menu.catalog.action("storage.note", "Games you added, from RomM or anywhere, are never cleared here", func(): pass, "", true, ""), ""), section))
 	return result

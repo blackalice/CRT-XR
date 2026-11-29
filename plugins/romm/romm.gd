@@ -371,6 +371,7 @@ func install(job: Dictionary, mine: int) -> Dictionary:
 		job.job.running(str(job.platform) if not str(job.platform).is_empty() else "Getting ready")
 	api.redraw()
 	var folder: Dictionary = api.folder_for([text(rom.get("platform_fs_slug")), text(rom.get("platform_slug"))])
+	if str(folder.system).is_empty(): return failed("CRT XR doesn't play %s games" % (job.platform if not str(job.platform).is_empty() else text(rom.get("platform_slug"))))
 	if not str(folder.problem).is_empty(): return later(str(folder.problem)) if bool(folder.get("wait", false)) else failed(str(folder.problem))
 	var sizes := {}
 	var names := {}
@@ -500,7 +501,9 @@ func report_job(job: Dictionary, outcome: Dictionary) -> void:
 	var where := str(job.platform)
 	var file := str(outcome.get("file", ""))
 	match str(outcome.status):
-		"done": tracked.done(where, {"game": file})
+		"done":
+			tracked.done(where, {"game": file})
+			api.jobs().arrived(file)
 		"already_installed": tracked.done((where + " · " if not where.is_empty() else "") + "already here: " + file.get_file(), {"game": file} if not file.is_empty() else {})
 		"cancelled": tracked.stopped("Cancelled in RomM")
 		_:
@@ -639,6 +642,9 @@ func set_server(typed: String) -> Dictionary:
 func run(name: String, args: Dictionary) -> Dictionary:
 	match name:
 		"set_server": return set_server(str(args.get("url", "")))
+		"check_server":
+			check_server()
+			return {"ok": true, "message": "Asking RomM again…"}
 		"pair":
 			if server().is_empty(): return {"ok": false, "message": "Enter your RomM address first."}
 			begin_pairing()
@@ -675,9 +681,10 @@ func page(_page_id: String, _args: Dictionary) -> Dictionary:
 	rows.append({"id": "server", "label": "RomM address", "detail": address if not address.is_empty() else "Not set: the address you open RomM at in a browser", "icon": "network", "section": "SERVER",
 		"help": "Type the address you use for RomM's web page, such as http://192.168.1.10:8080.",
 		"go": {"text": {"prompt": "RomM address", "call": "set_server", "arg": "url", "initial": address if not address.is_empty() else "http://", "button": "Save"}}})
+	var page_error := {}
 	if not address.is_empty() and not server_info.is_empty():
-		var info: String = "Checking RomM…" if server_info.state == "checking" else str(server_info.message)
-		rows.append({"id": "server_info", "label": info, "section": "SERVER", "go": {"info": true}})
+		if server_info.state == "error": page_error = {"message": str(server_info.message), "call": "check_server"}
+		else: rows.append({"id": "server_info", "label": "Checking RomM…" if server_info.state == "checking" else str(server_info.message), "section": "SERVER", "go": {"info": true}})
 	if pairing.get("state", "") == "finishing":
 		rows.append({"id": "pairing", "label": "Approved; finishing pairing…", "section": "PAIR", "go": {"info": true}})
 	elif paired():
@@ -728,7 +735,9 @@ func page(_page_id: String, _args: Dictionary) -> Dictionary:
 	if paired():
 		var minutes := int((Time.get_unix_time_from_system() - last_check) / 60.0)
 		subtitle = "Waiting for games" if last_check == 0 or minutes < 1 else "Last checked %d min ago" % minutes
-	return {"title": "RomM", "subtitle": subtitle, "section": "SERVER", "rows": rows}
+	var data := {"title": "RomM", "subtitle": subtitle, "section": "SERVER", "rows": rows}
+	if not page_error.is_empty(): data["error"] = page_error
+	return data
 
 ## A finished game's line, from its job record (jobs.gd).
 static func history_label(entry: Dictionary) -> String:

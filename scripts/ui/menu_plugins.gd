@@ -160,6 +160,16 @@ func items() -> Array:
 	for row in data.get("rows", []):
 		if row is Dictionary and row.get("go", {}).has("play"): queue.append(row.go.play)
 	if bool(data.get("loading", false)): result.append(info_row("plugin.page_loading", "Loading…", section))
+	# A page that couldn't load gets the same two rows in every plugin: why, and Try again.
+	if data.get("error") is Dictionary:
+		var problem: Dictionary = data.error
+		var why: Dictionary = info_row("plugin.error", str(problem.get("message", "This didn't load.")), section)
+		why["emphasis"] = "danger"
+		result.append(why)
+		var retry_call := str(problem.get("call", ""))
+		if not retry_call.is_empty():
+			var retry_args: Dictionary = problem.get("args", {})
+			result.append(menu.entry(menu.catalog.action("plugin.retry", "Try again", func(): call_plugin(retry_call, retry_args), "Asks again. If it keeps failing, check the network or the address in this plugin's settings.", false, ""), section, "refresh"))
 	var play_index := 0
 	for row in data.get("rows", []):
 		var go: Dictionary = row.get("go", {})
