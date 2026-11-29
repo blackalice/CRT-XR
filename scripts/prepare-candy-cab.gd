@@ -169,13 +169,16 @@ func describe_screen(mesh: ArrayMesh, transform: Transform3D) -> Dictionary:
 	var up := facing.cross(across).normalized()
 	if up.y < 0.0: up = -up
 	var extent := Vector2.ZERO
-	var depth := 0.0
+	var nearest := INF; var farthest := -INF
 	for p in points:
 		var d := p - centre
 		extent.x = maxf(extent.x, absf(d.dot(across))); extent.y = maxf(extent.y, absf(d.dot(up)))
-		depth = maxf(depth, d.dot(facing))
+		nearest = minf(nearest, d.dot(facing)); farthest = maxf(farthest, d.dot(facing))
+	# rim: where the tube's edges sit along its facing, from the centre point (the
+	# picture is anchored there, so it stays inside the bezel); bulge: edge to crown.
 	return {"centre": [centre.x, centre.y, centre.z], "facing": vec(facing), "up": vec(up), "width": extent.x * 2.0,
-		"height": extent.y * 2.0, "tilt_degrees": rad_to_deg(acos(clampf(facing.dot(Vector3.BACK), -1.0, 1.0))), "bulge": depth}
+		"height": extent.y * 2.0, "tilt_degrees": rad_to_deg(acos(clampf(facing.dot(Vector3.BACK), -1.0, 1.0))),
+		"rim": nearest, "bulge": farthest - nearest}
 
 ## Image rows run top to bottom (v grows downwards). If v grows towards "up"
 ## on the face (world up, laid onto the face's plane: up the slope for the

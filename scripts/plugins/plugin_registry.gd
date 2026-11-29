@@ -14,7 +14,7 @@ const CODE_CAPABILITIES := ["video_source", "rom_source"]
 ## DEFINITIONS already understand, plus the folder names that mean it.
 const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "controller", "analog", "triggers",
 	"preview", "hardware", "context_first", "options", "bios_any", "bios_optional", "bios_option", "core_data", "folders",
-	"speed", "buttons", "layout", "layout_remove", "layout_add", "presets", "core_options", "loading", "wide_tv", "discs",
+	"speed", "buttons", "layout", "layout_remove", "layout_add", "presets", "core_options", "loading", "wide_tv", "cabinet", "discs",
 	"bios_folder", "bios_note", "save_folder", "regions", "badge", "metadata",
 	"detect", "identity", "sram", "memory_card", "sampled_hash", "vmu", "other_names", "order"]
 ## Behaviours the host has, which a console switches on by name. DETECTORS must

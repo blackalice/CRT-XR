@@ -119,6 +119,9 @@ static func screen_mesh(template: Dictionary, curvature: float) -> ArrayMesh:
 		var p := vertices[indices[i] if not indices.is_empty() else i]
 		var uv := Vector2(p.x / float(template.width) + 0.5, 0.5 - p.y / float(template.height))
 		var amount := minf(curvature, float(template.depth)) if template.get("widescreen", false) else curvature
+		# The arcade cabinet's tube keeps its own shallow bulge; Curvature scales it
+		# (full at the slider's top) so the picture never pushes out of the bezel.
+		if template.get("bulge_scale", false): amount = float(template.depth) * clampf(curvature / 0.12, 0.0, 1.0)
 		p.z *= amount / maxf(float(template.depth), 0.00001)
 		surface.set_uv(uv)
 		surface.add_vertex(p)

@@ -57,7 +57,7 @@ core library to load.
   (`[["b", "Cross"], …]`, libretro buttons by name), `layout` / `layout_remove`
   / `layout_add` (the standard controller layout), `presets`, `core_options`
   (`[option, label, choices, values, help, default label]`), `loading`
-  (`{"card": true, "hold_ms": 3000}`), `wide_tv`, `save_folder` (inside
+  (`{"card": true, "hold_ms": 3000}`), `wide_tv`, `cabinet`, `save_folder` (inside
   `user://saves`). Library: `short`, `icon`, `badge` (`["MAKER · ERA",
   "colour"]`), `regions`, `folders`, `discs`, `metadata` (`no_intro`,
   `no_intro_by_extension`, `game_db`: a name table in the plugin folder).
@@ -123,6 +123,7 @@ console without the key gets the default.
 | Folder names (`ALIASES`) | console_folders | `folders` (exists) | the id |
 | Loading card, hold time | main | `loading: {"card": true, "hold_ms": 3000}` | none |
 | Wide TV by default | display_preferences | `wide_tv: true` | 4:3 TV |
+| Its own cabinet by default ("Choose by console") | display_preferences | `cabinet: "candy"` (arcade cabinet), `"wide"` or `"standard"` | `wide_tv`, else 4:3 TV |
 | Multi-disc playlists grouped | rom_index | `discs: true` | — |
 | BIOS folder inside the system folder (`BIOS_FOLDERS`) | core_registry | `bios_folder: "pcsx2/bios"` | the system folder |
 | BIOS help sentence | menu_catalog | `bios_note` | from `bios_any`/`bios_optional` |

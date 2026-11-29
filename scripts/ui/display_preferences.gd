@@ -24,6 +24,14 @@ const DISPLAY_CHOICES := ["Standard · Fit","Standard · Fill","Standard · Stre
 static func wide_tv(platform: String) -> bool:
 	return bool(preload("res://scripts/emulation/core_registry.gd").BASE.get(platform, {}).get("wide_tv", false))
 const PLATFORM_DEFAULTS_VERSION := 1
+## A console's own cabinet ("cabinet" in its spec: an arcade plugin can ask for
+## "candy"), else the wide TV for "wide_tv" consoles, else the standard TV.
+static func console_cabinet(platform: String) -> String:
+	var spec: Dictionary = preload("res://scripts/emulation/core_registry.gd").BASE.get(platform, {})
+	var cabinet := str(spec.get("cabinet", ""))
+	if cabinet in SCREENS: return cabinet
+	return "wide" if bool(spec.get("wide_tv", false)) else "standard"
+
 const TV_POLICIES := ["standard", "wide", "console"]
 ## Every cabinet a game or video can use, and their names in the menus.
 const SCREENS := ["standard", "wide", "candy"]
@@ -125,7 +133,7 @@ func entry(group: String, id: String) -> Dictionary:
 
 func preferred_screen(for_kind: String, platform: String, id: String) -> String:
 	var result: String = str(data.defaults.get(for_kind,"standard"))
-	if for_kind == "game" and data.get("game_tv_policy", "custom") == "console": result = "wide" if wide_tv(platform) else "standard"
+	if for_kind == "game" and data.get("game_tv_policy", "custom") == "console": result = console_cabinet(platform)
 	if for_kind == "game": result=str(entry("platforms",platform).get("screen",result))
 	result=str(entry("games" if for_kind=="game" else "videos",id).get("screen",result))
 	return result if result in SCREENS else "standard"
@@ -478,11 +486,29 @@ func display_choice() -> int:
 
 func choose_display(value: int) -> void:
 	value=clampi(value,0,DISPLAY_CHOICES.size()-1)
+	choose_tv("wide" if value>=3 else "standard", value%3)
+
+## The fit in use: 0 Fit, 1 Fill, 2 Stretch.
+func current_fit() -> int:
+	var picture=host.world.picture
+	return picture.fit_mode if picture.keep_aspect else 2
+
+## Quick TV: switches this programme's cabinet, keeping its fit.
+func choose_tv(screen: String, fitting := -1) -> void:
+	if fitting < 0: fitting = current_fit()
 	# Quick Display always edits the current programme, even after previewing a
 	# platform's settings. Restore the selected TV before applying its fitting.
 	set_scope(0)
-	choose_screen("wide" if value>=3 else "standard")
-	var fitting:=value%3
+	choose_screen(screen)
+	apply_fit(fitting)
+
+## Quick Fit: changes this programme's fit on the cabinet it's in.
+func choose_fit(fitting: int) -> void:
+	set_scope(0)
+	apply_fit(fitting)
+
+func apply_fit(fitting: int) -> void:
+	fitting=clampi(fitting,0,2)
 	host.world.picture.keep_aspect=fitting!=2
 	host.world.picture.fit_mode=1 if fitting==1 else 0
 	host.world.picture.refresh()

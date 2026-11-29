@@ -44,6 +44,26 @@ func run() -> void:
 		if material == null or material.albedo_texture == null or not material.albedo_texture.resource_path.contains("artwork/candy-cab"): art_from_artwork = false
 	check(art_from_artwork, "Every print comes from CRT XR's own art")
 	check(is_equal_approx(app.distance, 1.9), "A first visit sits at the cabinet's seated distance")
+	# The picture sits inside the bezel: its crown never comes forward of the tube's real bulge.
+	var crown := 0.0
+	for v in screen.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]: crown = maxf(crown, v.z)
+	check(crown <= float(world.imported_screen.depth) + 0.0001 and crown > 0.0, "Curvature keeps the picture within the cabinet's own shallow tube")
+	# Quick TV and Fit work on the cabinet and keep it.
+	var prefs = app.display_settings
+	prefs.choose_fit(2)
+	check(world.cabinet == "candy" and not world.picture.keep_aspect, "Quick Fit changes the fit and stays on the cabinet")
+	prefs.choose_fit(0)
+	world.picture.aspect_override = 2; world.picture.refresh()
+	check(world.picture.picture_rect().size.y < 0.8, "A 16:9 game shape letterboxes on the cabinet")
+	world.picture.aspect_override = 0; world.picture.refresh()
+	prefs.choose_tv("wide")
+	await settle()
+	check(world.cabinet == "wide" and world.picture.keep_aspect, "Quick TV moves to the wide TV keeping the fit")
+	prefs.choose_tv("candy")
+	await settle()
+	check(world.cabinet == "candy", "and back to the arcade cabinet")
+	var tv_rows: Array = app.menu.catalog.pages(app.menu.EVERYDAY)[0].rows.filter(func(row): return row.id == "quick.tv")
+	check(not tv_rows.is_empty() and "Arcade" in tv_rows[0].choices and tv_rows[0].getter.call() == 2, "The quick TV tile offers the arcade cabinet and shows it in use")
 	check(not (world.screen_light.lights[0].position.z < 0.5), "The screen's light sits further out, for the cabinet's wide white surround")
 	# Editing the art: copy it out, repaint one print, reload.
 	var copied: int = CandyCabinet.copy_art_for_editing()

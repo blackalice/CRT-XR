@@ -996,13 +996,14 @@ func category_pages(category: int) -> Array:
 			quick.append(number("quick.game_volume","Game volume",h.music,"game_volume",0,1,.05,1,"percent","",h.music.apply,false))
 			# The TV and its fit as two quick choices; each keeps the other as it is.
 			var prefs = h.display_settings
-			quick.append({"id":"quick.tv","label":"TV","kind":"choice","choices":["Standard","Wide"],"visual":false,
-				"getter":func(): return 1 if prefs.display_choice() >= 3 else 0,
-				"setter":func(value): prefs.choose_display(int(value) * 3 + prefs.display_choice() % 3); menu.refresh(),
-				"help":"The TV for this game or video. Either one shows any picture shape; Fit decides how it fills the screen."})
+			var tv_names: Array = ["Standard","Wide","Arcade"].slice(0, screen_choices().size())
+			quick.append({"id":"quick.tv","label":"TV","kind":"choice","choices":tv_names,"visual":false,
+				"getter":func(): return maxi(0, prefs.SCREENS.find(prefs.screen_id())),
+				"setter":func(value): prefs.choose_tv(prefs.SCREENS[int(value)]); menu.refresh(),
+				"help":"The TV for this game or video: the standard TV, the wide TV or the arcade cabinet. Each shows any picture shape; Fit decides how it fills the screen."})
 			quick.append({"id":"quick.fit","label":"Fit","kind":"choice","choices":["Fit","Fill","Stretch"],"visual":false,
-				"getter":func(): return prefs.display_choice() % 3,
-				"setter":func(value): prefs.choose_display((prefs.display_choice() / 3) * 3 + int(value)); menu.refresh(),
+				"getter":func(): return prefs.current_fit(),
+				"setter":func(value): prefs.choose_fit(int(value)); menu.refresh(),
 				"help":"Fit shows the whole picture; Fill crops it to fill the screen; Stretch changes its shape. Saved for this game or video."})
 			return [page("Everyday",quick)]
 		2:

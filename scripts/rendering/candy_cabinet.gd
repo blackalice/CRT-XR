@@ -49,20 +49,25 @@ static func load_cabinet(parent: Node3D) -> Dictionary:
 	holder.add_child(cabinet)
 	var scale := SCREEN_WIDTH / float(screen.width)
 	holder.scale = Vector3.ONE * scale
-	var centre := Vector3(screen.centre[0], screen.centre[1], screen.centre[2])
-	holder.position = ImportedCRT.SCREEN_ANCHOR - centre * scale
+	# Anchor the picture at the tube's edges (not its average point), so it sits
+	# inside the bezel like the real screen instead of floating in front of it.
+	var facing := Vector3(screen.facing[0], screen.facing[1], screen.facing[2])
+	var rim := Vector3(screen.centre[0], screen.centre[1], screen.centre[2]) + facing * float(screen.get("rim", 0.0))
+	holder.position = ImportedCRT.SCREEN_ANCHOR - rim * scale
 	var width := SCREEN_WIDTH
 	var height := float(screen.height) * scale
 	var depth := maxf(float(screen.get("bulge", 0.0)) * scale, 0.005)
 	var bounds: AABB = holder.transform * cabinet.get_aabb()
 	# The surround the bloom may spread over: the screen's own mask, not the whole cabinet.
 	var halo_half := Vector2(width, height) * 0.5 + Vector2(0.14, 0.12)
-	return {"arrays": screen_arrays(width, height, depth), "width": width, "height": height, "widescreen": false,
+	return {"arrays": screen_arrays(width, height, depth), "width": width, "height": height, "widescreen": false, "bulge_scale": true,
 		"depth": depth, "bottom": bounds.position.y, "cabinet_bounds": bounds, "cabinet": ID,
 		"tilt": deg_to_rad(float(screen.get("tilt_degrees", 0.0))),
 		"halo_bounds": AABB(Vector3(-halo_half.x, ImportedCRT.SCREEN_ANCHOR.y - halo_half.y, 0.0), Vector3(halo_half.x * 2.0, halo_half.y * 2.0, 0.01))}
 
-## A gently bulging 4:3 screen in the anchor's frame, as ImportedCRT.screen_mesh expects.
+## A gently bulging 4:3 screen in the anchor's frame, as ImportedCRT.screen_mesh
+## expects: `depth` is the real tube's bulge, which the Curvature control scales
+## (bulge_scale) rather than replacing with the TV's much deeper curve.
 static func screen_arrays(width: float, height: float, depth: float) -> Array:
 	var vertices := PackedVector3Array()
 	var steps := 24
