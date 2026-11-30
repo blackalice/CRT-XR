@@ -20,6 +20,7 @@ class FakeServer extends RefCounted:
 	var online := true
 	var award_status := 200
 	var awarded := {}
+	var award_count := 0
 	var asked: Array = []
 	var login_posts: Array = []
 	func game() -> String:
@@ -39,6 +40,7 @@ class FakeServer extends RefCounted:
 			"awardachievement":
 				if award_status != 200: return [award_status, PackedByteArray()]
 				awarded[int(RA.field(str(request.post_data), "a"))] = true
+				award_count += 1
 				body = "{\"Success\":true,\"Score\":0,\"SoftcoreScore\":50,\"AchievementID\":%s,\"AchievementsRemaining\":1}" % RA.field(str(request.post_data), "a")
 			"unlocks": body = "{\"Success\":true,\"UserUnlocks\":%s,\"GameID\":4321,\"HardcoreMode\":false}" % JSON.stringify(awarded.keys())
 		return [200, body.to_utf8_buffer()]
@@ -139,6 +141,21 @@ func run() -> void:
 	check(session.load_rom(rom), "The game starts again with no connection")
 	check(await wait_for(func(): return ra.game_status in ["ready", "offline"]), "The game is looked up offline")
 	check(ra.game_status == "ready" and ra.replies_used, "Achievements still run offline, from the replies kept last time")
+	# The connection comes back mid-game: nothing restarts, unlocks still count.
+	server.online = true
+	ra.resend_left = 0.0
+	await process_frame
+	ra.native.idle()
+	check(ra.game_status == "ready" and ra.native.game_loaded(), "Coming back online doesn't interrupt the game")
+	var before: int = server.award_count
+	sram = session.core.save_ram()
+	sram[4] = 0
+	session.core.load_ram(sram)
+	for i in range(10): await process_frame
+	sram[4] = 165
+	session.core.load_ram(sram)
+	check(await wait_for(func(): return server.award_count > before), "Unlocks still count after reconnecting")
+	check(await wait_for(func(): return ra.status == "signed_in"), "The first real reply brings the account back online")
 	session.stop()
 	await process_frame
 

@@ -409,8 +409,11 @@ func _process(delta: float) -> void:
 	resend_left -= delta
 	if resend_left <= 0.0:
 		resend_left = RESEND_SECONDS
-		if status == "offline" and not token.is_empty():
-			native.login_token(username, token) # back online? try again
+		# Never signed in (no connection at start, nothing kept): try again.
+		# Signed in from kept replies, rcheevos is signed in already and a
+		# real reply moves it on (_finish); signing in again would interrupt it.
+		if status == "offline" and not token.is_empty() and not native.signed_in():
+			native.login_token(username, token)
 		resend_unsent()
 
 static func api_of(request: Dictionary) -> String:
@@ -471,8 +474,12 @@ func _finish(status_code: int, body: PackedByteArray) -> void:
 		body = FileAccess.get_file_as_bytes(kept)
 		status_code = 200
 		replies_used = true
-	elif status_code == 200 and api_of(request) == "login2":
+	elif status_code == 200:
 		replies_used = false
+		if status == "offline" and native.signed_in():
+			status = "signed_in"
+			status_message = ""
+			changed.emit()
 	native.finish_request(int(request.id), status_code, body)
 	if not queue.is_empty(): _send_next.call_deferred()
 

@@ -7,8 +7,9 @@ extends SubViewport
 ##
 ## The picture only passes through here while a notice shows; the rest of the
 ## time the game goes straight to the CRT and this viewport doesn't draw. The
-## game's pixels stay sharp (nearest) and the text is drawn at a few times the
-## game's resolution, so it reads smoothly, as the menus do.
+## game's pixels stay sharp (nearest); the text is drawn about 1024 pixels
+## across, on the game's own lines, so it reads smoothly without making the
+## CRT's passes any taller.
 const FONT := preload("res://assets/fonts/DotGothic16.ttf")
 const SECONDS := 4.5
 const FADE := 0.25
@@ -127,8 +128,10 @@ func take(picture_node, texture: Texture2D) -> void:
 	game_texture = texture
 	var width := maxi(1, texture.get_width())
 	var height := maxi(1, texture.get_height())
+	# Wider for the text, but the game's own height: the CRT's passes size
+	# themselves from the source, and its height is the line count anyway.
 	var scale := clampi(ceili(TARGET_WIDTH / width), 1, 8)
-	size = Vector2i(width * scale, height * scale)
+	size = Vector2i(width * scale, height)
 	picture.texture = texture
 	picture.size = Vector2(size)
 	arrange()
