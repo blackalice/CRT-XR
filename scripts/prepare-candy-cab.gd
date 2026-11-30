@@ -157,6 +157,7 @@ func run() -> void:
 		var g: Dictionary = groups[key]
 		for i in g.vertices.size(): g.vertices[i] += offset
 	smooth_normals(groups[SOLID])
+	mend_normals(groups["ACWhiteResin"])
 	await bake_occlusion(groups)
 	var turned := {}
 	for key in groups:
@@ -262,6 +263,42 @@ func smooth_normals(g: Dictionary) -> void:
 			if sum.length_squared() > 0.0:
 				g.normals[index] = sum.normalized(); changed += 1
 	print("NORMALS SMOOTHED: %d corners in %d ms" % [changed, Time.get_ticks_msec() - started])
+
+## The resin shell keeps its own (good) normals, except at a few corners whose
+## normal is far off its face: under the control panel a fan of long triangles
+## faces up but carries the front's normals, and the light picks them out as
+## bright streaks. Those corners get a normal of their own, rebuilt as in
+## smooth_normals, on a copy of the vertex so the faces sharing it keep theirs.
+const MEND_BELOW := 0.5
+func mend_normals(g: Dictionary) -> void:
+	var limit := cos(deg_to_rad(SMOOTH_ANGLE))
+	var faces_at := {}
+	var face_normal := PackedVector3Array()
+	var weighted := PackedVector3Array()
+	for t in range(0, g.indices.size(), 3):
+		var a: Vector3 = g.vertices[g.indices[t]]; var b: Vector3 = g.vertices[g.indices[t + 1]]; var c: Vector3 = g.vertices[g.indices[t + 2]]
+		var cross := (b - a).cross(c - a)
+		if cross.dot(g.normals[g.indices[t]] + g.normals[g.indices[t + 1]] + g.normals[g.indices[t + 2]]) < 0.0: cross = -cross
+		face_normal.append(cross.normalized()); weighted.append(cross)
+		for k in range(3):
+			var key := Vector3i((g.vertices[g.indices[t + k]] * 20000.0).round())
+			if not faces_at.has(key): faces_at[key] = PackedInt32Array()
+			faces_at[key].append(t / 3)
+	var mended := 0
+	for t in range(0, g.indices.size(), 3):
+		var own: Vector3 = face_normal[t / 3]
+		if own == Vector3.ZERO: continue
+		for k in range(3):
+			var index: int = g.indices[t + k]
+			if (g.normals[index] as Vector3).dot(own) >= MEND_BELOW: continue
+			var sum := Vector3.ZERO
+			for f in faces_at[Vector3i((g.vertices[index] * 20000.0).round())]:
+				if face_normal[f].dot(own) >= limit: sum += weighted[f]
+			g.vertices.append(g.vertices[index]); g.normals.append(sum.normalized() if sum.length_squared() > 0.0 else own)
+			g.uvs.append(g.uvs[index]); g.colours.append(g.colours[index]); g.uv2.append(g.uv2[index])
+			g.indices[t + k] = g.vertices.size() - 1
+			mended += 1
+	print("NORMALS MENDED: %d resin corners" % mended)
 
 ## Occlusion: for each vertex, the share of its hemisphere that the cabinet
 ## closes off within REACH, weighted by angle; 1 open, 0 enclosed. Softened by

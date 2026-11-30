@@ -160,6 +160,10 @@ func run() -> void:
 	check(int(panel.get_shader_parameter("pressed")) != 0 and Vector4(panel.get_shader_parameter("stick_turn_1")).w > 0.2, "Pressing buttons and pushing the stick move the cabinet's controls")
 	world.update_panel(0, PackedInt32Array([0, 0, 0, 0]))
 	check(int(panel.get_shader_parameter("pressed")) == 0 and is_zero_approx(Vector4(panel.get_shader_parameter("stick_turn_1")).w), "Let go: the controls return to rest")
+	world.panel_moves = false
+	world.update_panel((1 << 1) | (1 << 3), PackedInt32Array([32767, 0, 0, 0]))
+	check(int(panel.get_shader_parameter("pressed")) == 0 and is_zero_approx(Vector4(panel.get_shader_parameter("stick_turn_1")).w), "Controls switched off: they stay at rest while the pad is used")
+	world.panel_moves = true
 	# Loading a game over another that uses the same cabinet never flicks to
 	# the default TV and back (the old game's stop keeps the cabinet).
 	var probe := FileAccess.get_file_as_bytes("res://build/crt-xr-probe.sfc")

@@ -408,6 +408,7 @@ func cabinet_art_rows() -> Array:
 		{"id":"room.candy_finish","label":"Cabinet finish","kind":"choice","choices":Candy.FINISHES.map(func(f): return f[0]),"default":0,"visual":true,
 			"getter":func(): return w.candy_finish,"setter":func(value): w.set_candy_finish(value),
 			"help":"The original cream, or black. In glasses black is see-through, so a black cabinet leaves its screen, panel and prints standing in your room. Remembered for the arcade cabinet."},
+		toggle("room.panel_moves","Controls follow your pad",w,"panel_moves",true,"The cabinet's buttons go down and player 1's stick leans as you play. Off, they stay still.",func(): pass),
 		action("room.cabinet_art_copy","Copy the cabinet art to edit",func():
 			var copied: int = Candy.copy_art_for_editing()
 			menu.notify("Copied %d files to %s" % [copied, folder] if copied > 0 else "The art is already in " + folder)

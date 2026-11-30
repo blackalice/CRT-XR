@@ -3,7 +3,7 @@
 - A new Arcade plugin plays arcade romsets with FinalBurn Neo: Capcom's CPS-1, CPS-2 and CPS-3, SNK's Neo Geo, and thousands more. Put them in folders named cps1, cps2, cps3, neogeo or arcade. They're named properly, and open on the arcade cabinet.
 - A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.
 - Vertical games (most shoot-'em-ups) stand upright on the screen, scanlines and all, like a monitor turned on its side.
-- The arcade cabinet's buttons and stick move as you play.
+- The arcade cabinet's buttons and stick move as you play (Room › Furniture & props › Controls follow your pad turns it off).
 - Softer changes of scene. Switching TV (the TV tile, Fit & TV) or Flat view fades to black and back, so the room dissolves into your own and returns changed; in glasses black is see-through. A game that starts on a different screen powers the old TV off as the room dims and the new one on with the game. Reduced animation switches at once.
 - Vertical arcade games fill the screen's height in their own tall shape instead of being squashed into a wide one, and a game started from the menu on the TV keeps its shape (wide PS2 games too).
 - Pause has Close: it saves a resume point and takes you Home, so Continue brings you back. Downloads held for the game carry on, and the "waits for the game to close" row closes it for you.

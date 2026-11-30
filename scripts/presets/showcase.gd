@@ -55,7 +55,9 @@ const ROOM := {
 	# Dust specks' size, 0..1 of the largest (100% is the old default size).
 	"dust_scale": 0.5,
 	"lightning": false,
-	"arcade_room": true
+	"arcade_room": true,
+	# The arcade cabinet's buttons and stick follow the player's controller.
+	"panel_moves": true
 }
 const PICTURE := {
 	"width": 1.0,

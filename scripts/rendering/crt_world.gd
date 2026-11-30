@@ -73,6 +73,9 @@ var dust_scale: float = Showcase.ROOM.dust_scale
 ## At the arcade cabinet: the arcade carpet and neighbouring cabinets glowing in
 ## the dark either side, in place of the bedroom floor.
 var arcade_room: bool = Showcase.ROOM.arcade_room
+## Whether the arcade cabinet's buttons and stick follow the controller (off:
+## they stay at rest).
+var panel_moves: bool = Showcase.ROOM.panel_moves
 var neighbours: Array[Node3D] = []
 ## Distant lightning now and then, with a rain room sound.
 var lightning: bool = Showcase.ROOM.lightning
@@ -365,6 +368,7 @@ var panel_shown := {}
 
 func update_panel(mask: int, analog: PackedInt32Array) -> void:
 	if cabinet != CandyCabinet.ID: return
+	if not panel_moves: mask = 0; analog = PackedInt32Array([0, 0, 0, 0])
 	var holder := television.get_node_or_null("ImportedCabinet")
 	if holder == null or holder.get_child_count() == 0: return
 	var cab := holder.get_child(0)

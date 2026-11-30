@@ -102,7 +102,8 @@ or badge print is left alone.
 Its **Cabinet finish** is the original cream or black (Room › Furniture & props,
 with its art), remembered like the wide TV's. In glasses black is see-through,
 so a black cabinet leaves its screen, control panel and prints standing in the
-room.
+room. Its buttons go down and player 1's stick leans as you play; **Controls
+follow your pad** (same place) keeps them still.
 
 The menus show what applies to the screen in view: at the cabinet, Arcade
 lights, its finish and art, and no table props, bedroom lighting, TV finishes or
