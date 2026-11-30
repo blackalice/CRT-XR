@@ -99,7 +99,6 @@ var base_ambient_energy := 0.0
 const ARCADE_HDRI := "res://assets/hdri/billiard_hall_1k.hdr"
 const ARCADE_SCREEN_LIGHT_DEPTH := 0.35
 const ARCADE_SCREEN_GLOW := 0.7
-var arcade_sky: Sky
 var room_sound := preload("res://scripts/audio/room_ambience.gd").new()
 var clock_radio: MeshInstance3D
 var video_recorder: MeshInstance3D
@@ -177,6 +176,8 @@ func _build_geometry() -> void:
 	if cabinet == CandyCabinet.ID:
 		imported_screen = CandyCabinet.load_cabinet(television, candy_finish)
 		if not imported_screen.is_empty():
+			var cab := _candy_mesh()
+			if cab != null: CandyCabinet.set_reflection(cab, arcade_reflection)
 			_build_arcade_floor()
 			_finish_geometry(existing)
 			return
@@ -767,19 +768,16 @@ func _apply_lighting() -> void:
 func _apply_arcade_lighting() -> void:
 	var setting: Array = ARCADE_LIGHTS[clampi(arcade_lights, 0, ARCADE_LIGHTS.size() - 1)]
 	var darkness: float = setting[4]
-	if arcade_sky == null:
-		arcade_sky = Sky.new()
-		var panorama := PanoramaSkyMaterial.new()
-		var hdri := load(ARCADE_HDRI) as Texture2D
-		panorama.panorama = hdri
-		arcade_sky.sky_material = panorama
-		arcade_sky.radiance_size = Sky.RADIANCE_SIZE_128
-		arcade_hdri_average = average_radiance(hdri)
-	room_environment.sky = arcade_sky
+	if arcade_hdri_average < 0.0: arcade_hdri_average = average_radiance(load(ARCADE_HDRI) as Texture2D)
+	# No sky: the Compatibility renderer would draw it as the background too.
+	# The cabinet samples the HDRI itself, levelled by its average brightness.
+	room_environment.sky = null
 	room_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	# Reflections of the HDRI, levelled by its own average brightness.
-	room_environment.background_energy_multiplier = float(setting[3]) / maxf(arcade_hdri_average, 0.001)
+	room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	room_environment.background_energy_multiplier = 1.0
+	arcade_reflection = float(setting[3]) / maxf(arcade_hdri_average, 0.001)
+	var cab := _candy_mesh()
+	if cab != null: CandyCabinet.set_reflection(cab, arcade_reflection)
 	screen_light.bounce_scale = 0.0
 	screen_light.energy_scale = ARCADE_SCREEN_GLOW
 	base_ambient_energy = setting[2]
@@ -799,7 +797,8 @@ func _apply_arcade_lighting() -> void:
 	glass_material.set_shader_parameter("lamp_glint", Vector3.ZERO)
 
 ## The HDRI's average radiance (a coarse grid of samples), to level it.
-var arcade_hdri_average := 1.0
+var arcade_hdri_average := -1.0
+var arcade_reflection := 0.0
 static func average_radiance(texture: Texture2D) -> float:
 	var image := texture.get_image() if texture != null else null
 	if image == null or image.is_empty(): return 1.0

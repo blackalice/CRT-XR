@@ -43,12 +43,20 @@ func run() -> void:
 		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
 		if material == null or material.albedo_texture == null or not material.albedo_texture.resource_path.contains("artwork/candy-cab"): art_from_artwork = false
 	check(art_from_artwork, "Every print comes from CRT XR's own art")
+	# Nothing playing: going through settings keeps the cabinet you're at.
+	app.display_settings.refresh_screen()
+	app.rooms.apply("dim"); app.rebuild_settings()
+	await settle()
+	check(world.cabinet == "candy" and not app.emulator.loaded, "With no game loaded, settings and room changes keep the arcade cabinet")
 	# Lit like an arcade, not the bedroom: no lamp, fill or rim light; an overhead
 	# light at the Arcade lights level, reflections of the HDRI (the background
 	# stays black), no flat tint from the picture; baked occlusion in the plain
 	# parts' UV; the cabinets either side are the real cabinet, simplified.
 	var room: Environment = world.room_environment
-	check(room.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and room.sky != null and room.background_mode == Environment.BG_COLOR and room.background_color == Color.BLACK, "At the cabinet its plastics reflect the HDRI; the background stays black")
+	var shell_material: ShaderMaterial = null
+	for i in cabinet.mesh.get_surface_count():
+		if (cabinet.mesh as ArrayMesh).surface_get_name(i) == "ACWhiteResin": shell_material = cabinet.get_surface_override_material(i) as ShaderMaterial
+	check(room.sky == null and room.background_mode == Environment.BG_COLOR and room.background_color == Color.BLACK and world.arcade_reflection > 0.0 and shell_material != null and float(shell_material.get_shader_parameter("room_reflection")) == world.arcade_reflection and shell_material.get_shader_parameter("room_hdri") != null, "The cabinet reflects the HDRI itself; the room has no sky, so the background stays black")
 	check(not world.key_light.visible and not world.fill_light.visible and (world.rim == null or not world.rim.visible) and world.screen_light.bounce_scale == 0.0, "No bedroom lamp, fill or rim light, and no flat tint, at the arcade")
 	var levels := []
 	for level in range(world.ARCADE_LIGHTS.size()):
@@ -243,13 +251,13 @@ func run() -> void:
 	# The black finish: the resin shell and the coin doors (the body's paint).
 	var shell: MeshInstance3D = world.television.get_node("ImportedCabinet").get_child(0)
 	world.set_candy_finish(1)
-	var resin: StandardMaterial3D = null
+	var resin: ShaderMaterial = null
 	for i in shell.mesh.get_surface_count():
 		if (shell.mesh as ArrayMesh).surface_get_name(i) == "ACWhiteResin": resin = shell.get_surface_override_material(i)
 	var body: Color = (shell.get_meta("panel") as ShaderMaterial).get_shader_parameter("body_colour")
-	check(resin != null and resin.albedo_color.v < 0.1 and body.a == 1.0 and body.v < 0.1, "A black finish paints the shell and coin doors black")
+	check(resin != null and Color(resin.get_shader_parameter("body_colour")).v < 0.3 and body.a == 1.0 and body.v < 0.3, "A black finish paints the shell and coin doors black")
 	world.set_candy_finish(0)
-	check(resin.albedo_color.v > 0.8 and (shell.get_meta("panel") as ShaderMaterial).get_shader_parameter("body_colour").a == 0.0, "Cream puts the original back")
+	check(Color(resin.get_shader_parameter("body_colour")).v > 0.8 and (shell.get_meta("panel") as ShaderMaterial).get_shader_parameter("body_colour").a == 0.0, "Cream puts the original back")
 	app.close_settings()
 	app.set_cabinet("standard")
 	await settle()

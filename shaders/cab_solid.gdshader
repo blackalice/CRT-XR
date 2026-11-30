@@ -13,6 +13,7 @@ shader_type spatial;
 // made shinier (plastic_roughness); what they reflect is the room's own
 // environment. UV.x is the baked ambient occlusion (prepare-candy-cab.gd).
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
+#include "res://shaders/include/cab_room.gdshaderinc"
 
 uniform float plastic_roughness = 0.6; // scales non-metal roughness
 // The cabinet's finish: parts painted the body's colour (vertex colour alpha
@@ -59,5 +60,6 @@ void fragment() {
 	// highlight is widened to match, so faceted curves don't streak or shimmer.
 	vec3 turn = fwidth(NORMAL);
 	ROUGHNESS = sqrt(clamp(rough * rough + min(2.0 * dot(turn, turn), 0.2), 0.0, 1.0));
+	EMISSION = room_reflected(INV_VIEW_MATRIX, VIEW, NORMAL, ROUGHNESS, ALBEDO, METALLIC);
 	METALLIC = UV2.y;
 }

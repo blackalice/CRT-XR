@@ -554,7 +554,11 @@ func restore_last_screen() -> void:
 
 func refresh_screen() -> void:
 	leave_context();busy=true
-	host._switch_cabinet(preferred_screen(kind,system,content))
+	# With nothing playing, the screen showing is the one you chose (or came back
+	# to): a settings refresh keeps it. Editing a console's or every game's
+	# defaults (scope 1, 2) still shows that scope's screen.
+	var idle: bool = scope == 0 and content.is_empty() and not host.emulator.loaded and not host.video.loaded
+	host._switch_cabinet(screen_id() if idle else preferred_screen(kind,system,content))
 	busy=false
 	if scope==0 and not content.is_empty(): data.last_screen=screen_id()
 	base=live_picture();applied.clear();migrate_picture();resolve_picture()

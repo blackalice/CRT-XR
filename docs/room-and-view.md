@@ -117,10 +117,12 @@ fluorescent tubes and without shadows, that shapes the cabinets: tops lit,
 undersides dark. In Dark your screen and the cabinets beside you are the only
 light. The screen is the main light: its lamps sit near its face, so the glow
 falls off across the bezel and panel, at 70% for the cream plastic, with no flat
-tint. The plastics reflect a photographed room (a CC0 HDRI, `assets/hdri`) at
-the same level; the background stays black. (The Compatibility renderer takes
-reflections from a sky but no ambient light, which is why the overhead light
-does the shaping.) The cabinet's shading is also baked into the model (ambient occlusion),
+tint. The cabinet's plastics reflect a photographed room (a CC0 HDRI,
+`assets/hdri`) at the same level, sampled in its own shaders (`cab_room`). The
+room itself has no sky: the Compatibility renderer takes no ambient light from
+one and also draws it as the background, which must stay black. Screws, seam
+strips and trim are nudged 0.6 mm off the shell at preparation so they don't
+flicker against it. The cabinet's shading is also baked into the model (ambient occlusion),
 and its plain parts' normals are rebuilt smooth, so highlights glide over its
 curves without streaking. Details and sources: [ARCADE-PLAN.md](ARCADE-PLAN.md).
 

@@ -271,9 +271,9 @@ no trademark of the cabinet's original manufacturer is used.
 "Billiard Hall" HDRI by Greg Zaal (photography) and Jarod Guest (processing),
 Poly Haven, https://polyhaven.com/a/billiard_hall .
 CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/ .
-The 1K Radiance file is used unchanged (`assets/hdri/billiard_hall_1k.hdr`) for
-the arcade cabinet's ambient light and reflections; it is never shown as a
-background. See `docs/license-evidence/hdri-billiard-hall.json`.
+The 1K Radiance file is used unchanged (`assets/hdri/billiard_hall_1k.hdr`,
+imported at 512 px with mipmaps) for the arcade cabinet's reflections; it is
+never shown as a background. See `docs/license-evidence/hdri-billiard-hall.json`.
 
 ## Carpet surface
 

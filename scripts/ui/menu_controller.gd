@@ -1212,14 +1212,17 @@ func open_my_room(index: int) -> void:
 ## with left and right.
 func quick_controls(video_view := false) -> Array:
 	var room: Dictionary = room_choice("pause.room")
+	room.help = "Switch room presets. Custom keeps your own room."
 	var preset: Dictionary = {}
 	var volume: Dictionary = {}
 	for source in catalog.pages(EVERYDAY)[0].rows:
 		if source.id == "quick.preset": preset = source.duplicate()
 		elif source.id == "quick.game_volume": volume = source.duplicate()
+		# At the arcade cabinet the room tile is its lights.
+		elif source.id == "quick.arcade_lights":
+			room = source.duplicate(); room.id = "pause.arcade_lights"; room.label = "Lights"
 	preset.id="pause.preset"; preset.label="Picture"; preset["row_icon"]="tv"
 	volume.id="pause.game_volume"; volume.label="Game volume"; volume["row_icon"]="audio"
-	room.help = "Switch room presets. Custom keeps your own room."
 	preset.help = "Change the picture preset. Custom restores your tuned picture."
 	volume.help = "Adjust video audio." if video_view else "Adjust game audio independently of music."
 	if video_view:volume.label="Video volume"

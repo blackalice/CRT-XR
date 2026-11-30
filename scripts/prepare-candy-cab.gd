@@ -23,6 +23,8 @@ extends SceneTree
 ##   (cab_solid), in vertex colour for the body and other larger surfaces.
 ## - Writes neighbour.res: the whole cabinet as one simplified plain-coloured
 ##   mesh (occlusion included) for the cabinets either side at the arcade.
+## - Nudges screws, seam strips and trim 0.6 mm off the shell they're fixed to,
+##   so they don't flicker against it.
 ## - Textures get mipmaps and BC7 compression.
 ## - Tags the control panel's moving parts (button domes and plungers, stick
 ##   shafts and balls) with an ID in vertex colour alpha, and records the press
@@ -38,6 +40,9 @@ const DROP := ["ACCharVinylBubBob", "ACCharVinylLockNChase", "ACCharVinylMKII", 
 	"ACCharVinylTerraCresta", "ACCharVinylRyu", "ACRearDecalAtlas", "ACCRTScreenPlay", "ACCRTGlassShield"]
 const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 const SOLID := "solid"
+## Small parts fixed to the shell, nudged off it (metres).
+const NUDGED := ["ACChromeHardware", "ACDarkSeamShadow", "ACBrushedSteel", "ACBlackRubber"]
+const NUDGE := 0.0006
 ## Plain-part materials painted the body's colour.
 const BODY_PAINT := ["ACWhiteDoorSteel"]
 ## Moving control parts: 1-6 player 1's buttons, 7-12 player 2's, 13-14 the
@@ -108,6 +113,15 @@ func run() -> void:
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var uvs = arrays[Mesh.ARRAY_TEX_UV]
 			var basis := transform.basis.inverse().transposed()
+			# Screws, seam strips and trim sit within a hair of the shell (some
+			# sunk into it), which the depth buffer can't separate: they flicker.
+			# Push them out along their position-averaged normals (no cracks).
+			var nudge := NUDGE if material and material.resource_name in NUDGED else 0.0
+			var pushed := {}
+			if nudge > 0.0:
+				for i in vertices.size():
+					var cell := Vector3i((vertices[i] * 20000.0).round())
+					pushed[cell] = pushed.get(cell, Vector3.ZERO) + normals[i]
 			var colour := material.albedo_color if material else Color.WHITE
 			# The body's paint in the plain parts (the coin doors' white steel):
 			# repainted with the resin for the cabinet's finish (cab_solid BODY_ID).
@@ -115,7 +129,9 @@ func run() -> void:
 			colour.a = float(surface_id) / 255.0
 			var finish := Vector2(material.roughness, material.metallic) if material else Vector2(0.8, 0.0)
 			for i in vertices.size():
-				group.vertices.append(transform * vertices[i])
+				var at := vertices[i]
+				if nudge > 0.0: at += (pushed[Vector3i((at * 20000.0).round())] as Vector3).normalized() * nudge / maxf(transform.basis.get_scale().x, 0.0001)
+				group.vertices.append(transform * at)
 				group.normals.append((basis * normals[i]).normalized())
 				group.uvs.append(uvs[i] if uvs != null else Vector2.ZERO)
 				group.colours.append(colour)
