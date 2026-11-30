@@ -156,11 +156,11 @@ func run() -> void:
 	await pause()
 	check(m.selected_id == "resume", "Pause starts on the current-game card")
 	var card := rect("resume")
-	check(near(card.size.x, 549.0) and near(card.size.y, 84.0) and near(card.position.x, 54.0) and near(card.position.y, 102.0), "The current-game card is 549 x 84 px at (54, 102): %s" % [card])
-	var small: Array = ["save_state", "load_state", "reset_game"]
-	check(small.all(func(id): return near(rect(id).size.x, 92.0) and near(rect(id).size.y, 84.0)), "Save, Load and Reset are 92 px tiles 84 px tall")
-	check(near(rect("save_state").position.x - card.end.x, 9.0) and near(rect("load_state").position.x - rect("save_state").end.x, 9.0) and near(rect("reset_game").end.x, 906.0), "The top row is separated by 9 px and ends at x = 906")
-	check(row("save_state").title_label.text == "Save" and row("load_state").title_label.text == "Load" and row("reset_game").title_label.text == "Reset", "The small tiles read Save, Load and Reset")
+	check(near(card.size.x, 448.0) and near(card.size.y, 84.0) and near(card.position.x, 54.0) and near(card.position.y, 102.0), "The current-game card is 448 x 84 px at (54, 102): %s" % [card])
+	var small: Array = ["save_state", "load_state", "reset_game", "close_game"]
+	check(small.all(func(id): return near(rect(id).size.x, 92.0) and near(rect(id).size.y, 84.0)), "Save, Load, Reset and Close are 92 px tiles 84 px tall")
+	check(near(rect("save_state").position.x - card.end.x, 9.0) and near(rect("load_state").position.x - rect("save_state").end.x, 9.0) and near(rect("close_game").end.x, 906.0), "The top row is separated by 9 px and ends at x = 906")
+	check(row("save_state").title_label.text == "Save" and row("load_state").title_label.text == "Load" and row("reset_game").title_label.text == "Reset" and row("close_game").title_label.text == "Close", "The small tiles read Save, Load, Reset and Close")
 	check(near(rect("games").position.y, 223.0) and near(rect("games").size.y, 44.0) and near(rect("pause.preset").position.y, 308.0) and near(rect("pause.view.distance").position.y, 358.0), "Compact Media row is 44 px at y = 223; Quick settings rows at y = 308 and 358")
 	check(m.heading.text == "CRT XR", "Pause heading is CRT XR: %s" % m.heading.text)
 	var pause_actions: Array = m.items.filter(func(item): return item.get("group", "") == "actions").map(func(item): return item.id)
@@ -179,7 +179,7 @@ func run() -> void:
 	check(row("resume").thumbnail.texture.get_image().get_pixel(5, 5).is_equal_approx(Color.RED), "The preview is the frame the game paused on")
 	await pause(Vector2i(320, 180), 16.0 / 9.0, Color.BLUE)
 	check(near(row("resume").slot.get_global_rect().size.x, 128.0) and near(row("resume").slot.get_global_rect().size.y, 72.0), "A 16:9 game previews at 128 x 72: %s" % [row("resume").slot.get_global_rect()])
-	check(near(rect("resume").size.x, 549.0), "The card keeps its width whatever the picture's shape")
+	check(near(rect("resume").size.x, 448.0), "The card keeps its width whatever the picture's shape")
 	check(row("resume").thumbnail.texture.get_image().get_pixel(5, 5).is_equal_approx(Color.BLUE), "A later pause shows the new frame, not the cached one")
 	var first_texture = row("resume").thumbnail.texture
 	await pause(Vector2i(320, 180), 16.0 / 9.0, Color.GREEN)
@@ -192,7 +192,7 @@ func run() -> void:
 	app.emulator.last_frame = null
 	await reopen()
 	check(not row("resume").thumbnail.visible and row("resume").slot.get_children().any(func(child): return child.get_script() != null and child.visible and "kind" in child and str(child.kind) == "snes"), "Without a frame the card shows the console's icon in its slot")
-	check(near(row("resume").slot.get_global_rect().size.x, 128.0) and near(rect("resume").size.x, 549.0), "A missing picture leaves the card and its slot as they were")
+	check(near(row("resume").slot.get_global_rect().size.x, 128.0) and near(rect("resume").size.x, 448.0), "A missing picture leaves the card and its slot as they were")
 
 	# Favourite on Pause targets the loaded game and the cache shows it the next time.
 	app.play_history.favourites.clear()
@@ -233,14 +233,14 @@ func run() -> void:
 	var long_file := FileAccess.open(long_name, FileAccess.WRITE); long_file.store_string("rom"); long_file.close()
 	app.emulator.rom_path = long_name
 	await reopen()
-	check(near(rect("resume").size.x, 549.0) and near(rect("save_state").position.x, 612.0) and near(rect("games").position.y, 223.0), "A long title does not widen the card or push the small tiles")
+	check(near(rect("resume").size.x, 448.0) and near(rect("save_state").position.x, 511.0) and near(rect("games").position.y, 223.0), "A long title does not widen the card or push the small tiles")
 	app.emulator.rom_path = game
 	DirAccess.remove_absolute(long_name)
 
 	# A game on several discs gives the card 101 px for a fourth tile.
 	app.emulator.disc_snapshot = {"count": 2, "index": 0, "labels": PackedStringArray(["Disc 1", "Disc 2"])}
 	await reopen()
-	check(near(rect("resume").size.x, 448.0) and near(rect("change_disc").size.x, 92.0) and near(rect("change_disc").end.x, 906.0) and near(rect("reset_game").end.x + 9.0, rect("change_disc").position.x), "A multi-disc game puts Change disc beside Reset and narrows the card to 448 px")
+	check(near(rect("resume").size.x, 347.0) and near(rect("change_disc").size.x, 92.0) and near(rect("close_game").end.x, 906.0) and near(rect("reset_game").end.x + 9.0, rect("change_disc").position.x) and near(rect("change_disc").end.x + 9.0, rect("close_game").position.x), "A multi-disc game puts Change disc between Reset and Close and narrows the card to 347 px")
 	app.emulator.disc_snapshot = {"count": 0, "index": 0, "labels": PackedStringArray()}
 	await reopen()
 

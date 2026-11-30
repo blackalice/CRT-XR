@@ -55,6 +55,7 @@ static func read_table(path: String, text := "") -> void:
 			"status": "good" if f[7].contains("g") else ("imperfect" if f[7].contains("i") else ("preliminary" if f[7].contains("p") else "")),
 			"roms_raw": f[8]}
 	tables[path] = table
+	by_crc.erase(path)
 
 ## A set's ROMs: [[crc, size, shared with its parent]].
 static func roms_of(entry: Dictionary) -> Array:
@@ -115,10 +116,51 @@ static func needed_elsewhere(path: String) -> Array[String]:
 		if not where.is_empty(): found.append(where)
 	return found
 
+## A ZIP whose name the list doesn't know, recognised by its ROMs: the set
+## (in the table in use) that holds every ROM it has and the most of them, or
+## "" when none does. Old names (MAME's "megamn2a" for "megaman2a") are the
+## usual reason. The checksum index is built once per table, on first need.
+static var by_crc: Dictionary = {}
+static func recognise(path: String) -> String:
+	var have := crcs(path)
+	if have.is_empty(): return ""
+	if not by_crc.has(loaded_from):
+		var index := {}
+		for set_name in sets:
+			for rom in roms_of(sets[set_name]):
+				if not index.has(rom[0]): index[rom[0]] = []
+				index[rom[0]].append(set_name)
+		by_crc[loaded_from] = index
+	var index: Dictionary = by_crc[loaded_from]
+	var counts := {}
+	for crc in have:
+		for set_name in index.get(crc, []): counts[set_name] = counts.get(set_name, 0) + 1
+	var best := ""
+	for set_name in counts:
+		# Every ROM in the ZIP must belong to the set; the fullest match wins.
+		if counts[set_name] < have.size(): continue
+		if best.is_empty() or counts[set_name] > counts[best] or (counts[set_name] == counts[best] and set_name < best): best = set_name
+	return best
+
+## For a set with a name the list doesn't know: what it is and what to do, or "".
+static func misnamed(path: String) -> String:
+	if not info(path).is_empty(): return ""
+	var real := recognise(path)
+	if real.is_empty() or real == romset_name(path): return ""
+	var known: Dictionary = sets[real]
+	var advice := "%s is %s under another name: rename it to %s.zip." % [path.get_file(), known.title, real]
+	var parent: String = known.parent
+	if not parent.is_empty() and find_set(parent, path.get_base_dir()).is_empty():
+		advice += " As a clone it also needs its parent set, %s.zip." % parent
+	return advice
+
 ## What's wrong with a set, in plain words, or "" when every ROM is there (in
 ## its ZIP, its parent's or its BIOS's, beside it or in the other folders).
-## Unknown sets aren't judged.
+## A set the list doesn't know is recognised by its ROMs when it can be
+## (misnamed); otherwise it isn't judged.
 static func problem(path: String) -> String:
+	var renamed := misnamed(path)
+	if not renamed.is_empty(): return renamed
 	var known := info(path)
 	if known.is_empty(): return ""
 	var folder := path.get_base_dir()

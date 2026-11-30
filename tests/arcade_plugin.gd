@@ -115,6 +115,16 @@ func run() -> void:
 	check(FileAccess.file_exists(mame_system.path_join("mame/roms/mamebios.zip")), "A MAME game's BIOS is copied where MAME looks (mame/roms)")
 	ArcadeSets.other_folders.clear()
 	ArcadeSets.load_table(Registry.game_db_path("cps2"), table)
+	# A set under an old name ("megamn2a" for "megaman2a") is recognised by its
+	# ROMs: rename it, and the clone's missing parent is named too.
+	DirAccess.remove_absolute(game_path)
+	zip(roms.path_join("cps2/oldname.zip"), {"tc.01": "clone program"})
+	Registry.archive_cache.clear()
+	var advice: String = Registry.arcade_problem(roms.path_join("cps2/oldname.zip"))
+	check(advice.contains("rename it to testclone.zip") and advice.contains("parent set, testgame.zip"), "A set under an old name says what it is and what to rename it to: " + advice)
+	zip(roms.path_join("cps2/unknownset.zip"), {"x.01": "nothing like any set"})
+	Registry.archive_cache.clear()
+	check(Registry.arcade_problem(roms.path_join("cps2/unknownset.zip")).is_empty(), "A set the list can't place isn't judged")
 	# Vertical games turn: the shape shown is the core's turned a quarter.
 	var session := Session.new()
 	session.update_display_aspect({"display_aspect": 4.0 / 3.0, "rotation": 1})

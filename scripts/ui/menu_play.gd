@@ -335,8 +335,8 @@ func while_you_played(in_game: bool) -> Array:
 				"Something couldn't finish. {A} opens Activity to see why.", false, "›"), section, "help", "danger", "", true))
 		var waiting: int = jobs.under_way().filter(func(job): return job.kind == "background").size()
 		if waiting > 0:
-			rows.append(menu.entry(menu.catalog.action("played.waiting", "%d download%s wait%s until you close the game" % [waiting, "" if waiting == 1 else "s", "s" if waiting == 1 else ""], func(): menu.activity.open(),
-				"Background downloads pause during a game so it runs smoothly. {A} opens Activity.", false, "›"), section, "drive", "", "", true))
+			rows.append(menu.entry(menu.catalog.action("played.waiting", "%d download%s wait%s for the game to close" % [waiting, "" if waiting == 1 else "s", "s" if waiting == 1 else ""], close_game,
+				"Background downloads pause during a game so it runs smoothly. {A} closes the game (a resume point is saved first) and they carry on.", false, "Close"), section, "drive", "", "", true))
 	if not held.is_empty(): menu.held_seen = true
 	return rows
 
@@ -349,6 +349,20 @@ func resume_game() -> void:
 		host.was_paused_before_menu = false
 		host.emulator.set_paused(false)
 
+## Closes the playing game, after asking: an automatic resume point is saved
+## first (Continue comes back to this moment), then Home. Downloads held for the
+## game carry on.
+func close_game() -> void:
+	var h = host
+	if not h.emulator.loaded: return
+	menu.ask("Close %s?" % GameTitle.of(h.emulator.rom_path), "A resume point is saved first, so Continue brings you back to this moment.", func():
+		if not h.emulator.save_auto():
+			menu.show_error("Could not save a resume point, so the game is still running. Check free space and the save folder.")
+			return
+		h.emulator.stop()
+		menu.open_pause()
+		menu.notify("Closed · Continue picks up where you left off"))
+
 ## The pause menu while a game is loaded: the game's card with Save, Load and Reset beside
 ## it, then Media, Quick settings and Actions.
 func pause_items() -> Array:
@@ -358,9 +372,10 @@ func pause_items() -> Array:
 	var small: Array = [
 		top_tile(menu.catalog.unavailable(menu.catalog.action("save_state","Save",func(): open_states(true),"Choose one of %d slots for this game." % STATE_SLOTS,not h.emulator.loaded),"Start a game first."),"save"),
 		top_tile(menu.catalog.unavailable(menu.catalog.action("load_state","Load",func(): open_states(false),"Return to one of this game's saves.",not h.emulator.loaded or range(STATE_SLOTS).all(func(slot): return not FileAccess.file_exists(h.emulator.state_path(slot)))),"No saved state yet."),"load"),
-		top_tile(menu.catalog.action("reset_game","Reset",reset_game,"Presses the console's reset button. Battery saves and save states are kept.",not h.emulator.loaded),"refresh")]
-	# A game on several discs gets a fourth tile; the card gives up 101 px for it.
-	if int(discs.get("count", 0)) > 1: small.append(disc_tile(discs))
+		top_tile(menu.catalog.action("reset_game","Reset",reset_game,"Presses the console's reset button. Battery saves and save states are kept.",not h.emulator.loaded),"refresh"),
+		top_tile(menu.catalog.action("close_game","Close",close_game,"Closes the game and goes Home. A resume point is saved first, so Continue brings you back to this moment.",not h.emulator.loaded),"stop")]
+	# A game on several discs gets Change disc before Close; the card gives up 101 px for it.
+	if int(discs.get("count", 0)) > 1: small.insert(small.size() - 1, disc_tile(discs))
 	var system: String = menu.library.Registry.SYSTEMS.get(h.emulator.system_id, {}).get("name", "")
 	var card: Dictionary = top_card(menu.catalog.action("resume",GameTitle.of(path),resume_game,"Return to the game with your settings saved.",not h.emulator.loaded,""),
 		(system + " · " if not system.is_empty() else "") + session_label(),"›")
