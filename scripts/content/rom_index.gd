@@ -21,6 +21,10 @@ var supported_scope := false
 var ignored_system_folders := 0
 var revision := 0
 var visited: Dictionary = {}
+## After a finished scan: each folder walked and gamelist read, with its modified
+## time. A folder's time changes when a file in it is added, removed or renamed,
+## so an unchanged set means the library is as it was: no rescan needed.
+var stamps: Dictionary = {}
 ## Per folder: [games, games named "1234 - …"], to spot numbered release lists.
 var numbering: Dictionary = {}
 ## After the folders: gamelist.xml files still to read, one per step, as
@@ -70,8 +74,21 @@ func cancel() -> void:
 	identify_queue.clear(); identifying=false
 	identity.save_cache()
 
+## Scans unless the last finished scan of this folder is still current (no
+## folder or gamelist in it changed since). Returns whether a scan started.
+func refresh(path: String) -> bool:
+	if path == root_path and not path.is_empty() and not scanning and message.is_empty() and not stamps.is_empty() and unchanged(): return false
+	start(path)
+	return true
+
+## Whether every folder walked and gamelist read by the last scan is as it was.
+func unchanged() -> bool:
+	for path in stamps:
+		if FileAccess.get_modified_time(path) != int(stamps[path]): return false
+	return true
+
 func start(path: String) -> void:
-	cancel(); root_path=path; games.clear(); visited.clear(); numbering.clear(); examined=0; skipped=0; message=""
+	cancel(); root_path=path; games.clear(); visited.clear(); stamps.clear(); numbering.clear(); examined=0; skipped=0; message=""
 	ignored_system_folders=0; revision+=1
 	for system in Registry.SYSTEMS: games[system]=[]
 	if path.is_empty(): return
@@ -182,7 +199,9 @@ func start_listings() -> void:
 			for candidate in GameList.candidates(root_path,system_folder(folder),folder):
 				if queued.has(candidate[0]): continue
 				queued[candidate[0]]=true
-				if FileAccess.file_exists(candidate[0]): listing_queue.append(candidate)
+				if FileAccess.file_exists(candidate[0]):
+					listing_queue.append(candidate)
+					stamps[candidate[0]] = FileAccess.get_modified_time(candidate[0])
 
 ## The console's own folder, directly inside the ROM root, that holds `folder`.
 func system_folder(folder: String) -> String:
@@ -219,6 +238,7 @@ func finish() -> void:
 			return a.path.naturalnocasecmp_to(b.path)<0 if comparison==0 else comparison<0)
 	cancel()
 	revision+=1
+	for folder in visited: stamps[folder] = FileAccess.get_modified_time(folder)
 	if message.is_empty() and skipped>0:
 		message="%d unavailable or duplicate linked folders skipped. Refresh after reconnecting storage." % skipped
 

@@ -26,6 +26,17 @@ func run():
 	check(index.scanning and index.examined<=1,"Entry budget yields before completing scan")
 	while index.scanning: index.step()
 	check(index.total()==5,"Recurses into system/subfolders and ignores metadata")
+	# Opening the library again rescans only when something changed.
+	var seen: int = index.revision
+	check(not index.refresh(folder) and index.revision == seen and index.total() == 5, "An unchanged library isn't scanned again")
+	OS.delay_msec(1100) # folder times are in seconds
+	var added := FileAccess.open(folder.path_join("snes/Europe/Game 3.sfc"),FileAccess.WRITE); added.store_string("fixture"); added.close()
+	check(index.refresh(folder), "A game added to a subfolder starts a rescan")
+	while index.scanning: index.step()
+	check(index.total() == 6, "The rescan finds it")
+	DirAccess.remove_absolute(folder.path_join("snes/Europe/Game 3.sfc"))
+	index.start(folder)
+	while index.scanning: index.step()
 	check(index.games.nes.size()==1 and index.games.megadrive.size()==1,"Uppercase extensions and Sega header detection")
 	check(index.games.snes.map(func(game): return game.label)==["Game 1","Game 2","Game 10"],"Natural alphabetical ordering, no file extensions")
 	# Clean titles: numbered release lists, articles and region clashes.

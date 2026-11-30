@@ -39,7 +39,9 @@ func open_library() -> void:
 	menu.search_query=""; menu.search_field.text=""
 	menu.scan_preferred_id=""
 	menu.library.default_dir = host.default_rom_dir
-	menu.rom_index.start(host.default_rom_dir)
+	# Rescans only when a folder or gamelist changed since the last scan (Refresh
+	# and choosing a folder always rescan).
+	menu.rom_index.refresh(host.default_rom_dir)
 	menu.render()
 	if host.library_box_art_auto: auto_box_art.call_deferred()
 
