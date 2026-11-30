@@ -30,7 +30,7 @@
 			],
 			"folders": ["psp", "playstationportable", "sonyplaystationportable"],
 			"badge": ["SONY · HANDHELD", "b4b8c4"],
-			"metadata": {"names": "redump_csv", "no_intro": "Sony - PlayStation Portable"}
+			"metadata": {"names": "redump_csv", "no_intro": "Sony - PlayStation Portable", "wikidata": ["Q170325"]}
 		}
 	},
 	"cores": {

@@ -694,6 +694,8 @@ func game_title_action() -> void:
 
 # ── A game's page: its cover, details and description (Y on a game) ─────────
 
+const GameInfo = preload("res://scripts/content/game_info.gd")
+
 var info_path := ""
 var info_versions: Array = []
 ## The name the list showed (gamelist or identified name), used as the page's title.
@@ -701,46 +703,78 @@ var info_label := ""
 var info_origin: Dictionary = {}
 var info_online: Dictionary = {}
 var info_status := ""
+## Which part of the text is showing (L1 / R1): an index into info_sections().
+var info_section := 0
+## Title screens and screenshots, loaded once: file path -> texture.
+var info_pictures: Dictionary = {}
 
 func info_source():
 	if not host.has_node("GameInfo"):
-		var source = preload("res://scripts/content/game_info.gd").new()
+		var source = GameInfo.new()
 		source.name = "GameInfo"
 		host.add_child(source)
 		source.looked_up.connect(func(path: String, result: Dictionary):
 			if path != info_path: return
-			info_online = result if not result.has("error") else {}
+			if not result.has("error"): info_online = result
+			# No article: the saved miss (and any older summary) is what's shown.
+			elif result.get("missing", false): info_online = GameInfo.cached(path)
 			info_status = str(result.get("error", ""))
 			if menu.mode == "game_info": menu.render())
+		source.picture_ready.connect(func(path: String, _file: String):
+			if path == info_path and menu.mode == "game_info": menu.render())
 	return host.get_node("GameInfo")
 
 func open_info(path: String, versions: Array = [], label := "") -> void:
 	menu.remember(); info_origin = menu.snapshot()
-	info_path = path; info_versions = versions; info_status = ""
+	info_path = path; info_versions = versions; info_status = ""; info_section = 0
 	info_label = label if not label.is_empty() else GameTitle.of(path)
-	info_online = preload("res://scripts/content/game_info.gd").cached(path)
+	info_online = GameInfo.cached(path)
+	if info_online.get("missing", false): info_status = GameInfo.MISSING
 	menu.clear_input(); menu.mode = "game_info"; menu.render()
-	if info_online.is_empty() and host.library_info_online and local_info().get("description", "").is_empty(): look_up_info()
+	# Automatic look-ups also bring older, shorter results up to date.
+	if host.library_info_online and not GameInfo.current(info_online): look_up_info()
 
 var local_cache := ["", {}]
 func local_info() -> Dictionary:
 	if local_cache[0] != info_path:
-		local_cache = [info_path, preload("res://scripts/content/game_info.gd").from_gamelist(info_path, host.default_rom_dir)]
+		local_cache = [info_path, GameInfo.from_gamelist(info_path, host.default_rom_dir)]
 	return local_cache[1]
+
+func info_system(path: String) -> String:
+	var system: String = menu.library.Registry.identify(path)
+	if system.is_empty(): system = RomIndex.Folders.system(path.get_base_dir().get_file())
+	return system
 
 ## Words that tell same-named articles apart: the console's names.
 func console_words(path: String) -> Array:
-	var system: String = menu.library.Registry.identify(path)
-	if system.is_empty(): system = RomIndex.Folders.system(path.get_base_dir().get_file())
-	var spec: Dictionary = menu.library.Registry.SYSTEMS.get(system, {})
+	var spec: Dictionary = menu.library.Registry.SYSTEMS.get(info_system(path), {})
 	var words: Array = [str(spec.get("name", "")), str(spec.get("short", ""))]
 	# And the other names it went by ("other_names").
 	words.append_array(spec.get("other_names", []))
 	return words.filter(func(word): return not str(word).is_empty())
 
+## What to ask libretro's collection for this game's title screen and
+## screenshot: [list, [names…], console folder], or [] when box art is off.
+func picture_request(path: String) -> Array:
+	if not host.library_box_art: return []
+	var system := info_system(path)
+	var list: String = box_art_fetcher().playlist(system, path)
+	if list.is_empty(): return []
+	var names: Array
+	if menu.library.Registry.detects(system, "arcade_romset"): names = arcade_titles(system, path)
+	else:
+		var identified := ""
+		for game in menu.rom_index.games.get(system, []):
+			if str(game.path) == path and game.get("identified", false): identified = menu.rom_index.identity.name_for(system, path)
+		names = box_art_fetcher().names_for(path.get_file(), identified).filter(func(name): return str(name).contains("("))
+	host.box_art.set_root(host.default_rom_dir)
+	return [list, names, host.box_art.console_folder(path)] if not names.is_empty() else []
+
 func look_up_info() -> void:
 	info_status = "Looking it up on Wikipedia…"
-	info_source().look_up(info_path, str(GameTitle.parse(info_label + ".x").title) if not info_label.is_empty() else GameTitle.of(info_path), console_words(info_path))
+	var platforms: Array = menu.library.Registry.SYSTEMS.get(info_system(info_path), {}).get("metadata", {}).get("wikidata", [])
+	var title := str(GameTitle.parse(info_label + ".x").title) if not info_label.is_empty() else GameTitle.of(info_path)
+	info_source().look_up(info_path, title, console_words(info_path), platforms, picture_request(info_path))
 	if menu.mode == "game_info": menu.render()
 
 ## A console's own page (TV, emulator options, BIOS, controls), from its library card (Y).
@@ -752,20 +786,25 @@ func info_items() -> Array:
 	var c = menu.catalog
 	var path := info_path
 	var result: Array = []
-	# Side by side under the facts, so the description below stays in view.
+	# Side by side under the facts, so the text below stays in view. One word
+	# each: three tiles share the column beside the cover.
 	var play: Dictionary = menu.tile(c.action("game_info.play", "Play", func(): select_file(path, info_versions), "", not FileAccess.file_exists(path), ""), "play", "primary", "info", 3)
 	result.append(play)
 	var favourite: bool = path in host.play_history.favourites
 	result.append(menu.tile(c.action("game_info.favourite", "Unfavourite" if favourite else "Favourite", func():
 		if not host.play_history.toggle(path): menu.show_error("Favourite could not be saved. Check user-folder permissions."); return
 		menu.render(), "", false, ""), "heart", "", "info", 3))
-	var has_text: bool = not str(local_info().get("description", "")).is_empty() or not info_online.is_empty()
 	# Its own settings, from here without starting it.
-	result.append(menu.tile(c.action("game_info.settings", "Its settings", func(): menu.this_game.open_file(path),
+	result.append(menu.tile(c.action("game_info.settings", "Settings", func(): menu.this_game.open_file(path),
 		"What this game does differently from your setup, and Reset this game.", not FileAccess.file_exists(path), ""), "gear", "", "info", 3))
-	if not has_text:
-		result.append(menu.tile(c.action("game_info.lookup", "Describe it", look_up_info,
-			"Finds this game's Wikipedia article and keeps a short summary here. Only the game's name is sent. Turn on automatic look-ups in Games › Library.", info_source().busy == path, ""), "search", "", "info", 3))
+	# Nothing looked up yet, or only a summary from before sections and facts:
+	# offered in the text panel (decorate_info moves it there).
+	# A game Wikipedia had no article for can be asked about again, by hand.
+	var missing: bool = info_online.get("missing", false)
+	if not GameInfo.current(info_online) or missing:
+		var label := "Look it up again" if missing else "Look up more details" if not info_online.is_empty() or not str(local_info().get("description", "")).is_empty() else "Describe it"
+		result.append(menu.tile(c.action("game_info.lookup", label, look_up_info,
+			"Reads this game's Wikipedia article and its facts from Wikidata, and gets its title screen and a screenshot. Only the game's name is sent. Turn on automatic look-ups in Games › Library.", info_source().busy == path, ""), "search", "", "info_more", 1))
 	return result
 
 ## Up to `limit` characters, ending at a sentence where one fits, else a word, with "…".
@@ -782,77 +821,218 @@ func info_heading() -> String:
 	return info_label
 
 func info_subtitle() -> String:
-	var system: String = menu.library.Registry.identify(info_path)
-	if system.is_empty(): system = RomIndex.Folders.system(info_path.get_base_dir().get_file())
-	return str(menu.library.Registry.SYSTEMS.get(system, {}).get("name", "Game"))
+	return str(menu.library.Registry.SYSTEMS.get(info_system(info_path), {}).get("name", "Game"))
 
-## The page around its buttons: cover and facts side by side, then the description.
-func decorate_info(column: VBoxContainer) -> void:
+## The page's readings, in order: [{title, text, source}]. Your gamelist's
+## description first, then the article's sections.
+func info_sections() -> Array:
+	var result: Array = []
+	var mine := str(local_info().get("description", ""))
+	if not mine.is_empty(): result.append({"title": "About", "text": mine, "source": "From your gamelist"})
+	if info_online.is_empty(): return result
+	var credit := "From Wikipedia, “%s” · CC BY-SA" % str(info_online.get("title", ""))
+	if info_online.has("facts"): credit += " · Facts from Wikidata"
+	var parts: Array = info_online.get("sections", [])
+	if parts.is_empty(): parts = [{"title": "About", "text": str(info_online.get("description", ""))}]
+	for part in parts:
+		var title := str(part.get("title", ""))
+		# Beside your own description, Wikipedia's opening is its "Overview".
+		if title == "About" and not mine.is_empty(): title = "Overview"
+		if not str(part.get("text", "")).is_empty(): result.append({"title": title, "text": str(part.text), "source": credit})
+	return result
+
+## L1 / R1 (Q / E): the previous or next part of the text.
+func step_info_section(step: int) -> void:
+	var count := info_sections().size()
+	if count < 2: return
+	info_section = posmod(info_section + step, count)
+	menu.play_navigation_click(); menu.render()
+
+## The details beside the cover, as [label, value]: your gamelist first, then
+## Wikidata's facts, then your play.
+func info_facts() -> Array:
 	var path := info_path
 	var named: Dictionary = GameTitle.info(path)
 	var local := local_info()
+	var facts: Dictionary = info_online.get("facts", {})
+	var online := func(key: String) -> String: return ", ".join(PackedStringArray(facts.get(key, []).slice(0, 2)))
+	var lines: Array = []
+	var add := func(label: String, value: String) -> void:
+		if not value.strip_edges().is_empty(): lines.append([label, value])
+	add.call("Version", str(named.get("variant", "")))
+	var released: String = GameInfo.release_text(facts.get("dates", []))
+	if released.is_empty() or not released.contains(" "): released = str(local.get("year", named.get("year", released)))
+	add.call("Released", released)
+	for pair in [["developer", "Developer"], ["publisher", "Publisher"]]:
+		add.call(pair[1], str(local.get(pair[0], named.get(pair[0], online.call(pair[0])))))
+	add.call("Series", online.call("series"))
+	add.call("Genre", str(local.get("genre", named.get("genre", online.call("genre")))))
+	add.call("Players", str(local.get("players", named.get("players", online.call("modes")))))
+	add.call("Director", online.call("director"))
+	add.call("Designer", online.call("designer"))
+	add.call("Music", online.call("composer"))
+	var ratings: Array = []
+	if facts.has("esrb"): ratings.append("ESRB " + str(facts.esrb[0]))
+	if facts.has("pegi"): ratings.append(str(facts.pegi[0]))
+	add.call("Rated", " · ".join(PackedStringArray(ratings)))
+	var played := play_label(path)
+	if not played.is_empty(): add.call("Played", played.trim_suffix(" played"))
+	var last: int = host.play_history.last_played(path)
+	if last > 0: add.call("Last played", menu.ago(last))
+	if info_versions.size() > 1: add.call("Versions", str(info_versions.size()))
+	if lines.size() < 6: add.call("File", path.get_file())
+	return lines
+
+## A title screen or screenshot kept by ES-DE beside your library, or "".
+func local_picture(path: String, kinds: Array) -> String:
+	var box_art = host.box_art
+	box_art.set_root(host.default_rom_dir)
+	var folder: String = box_art.console_folder(path)
+	var base := path.get_file().get_basename().to_lower()
+	for root in box_art.media_roots():
+		for kind in kinds:
+			var found: String = box_art.match_in(str(root).path_join(folder).path_join(kind), base)
+			if not found.is_empty(): return found
+	for kind in kinds:
+		var found: String = box_art.match_in(path.get_base_dir().path_join("media").path_join(kind), base)
+		if not found.is_empty(): return found
+	return ""
+
+## The title screen and screenshot to show: yours from ES-DE, else downloaded.
+func info_picture_files() -> Array:
+	if not host.library_box_art: return []
+	var files: Array = []
+	var folder: String = host.box_art.console_folder(info_path)
+	for kind in [[["titlescreens"], "titles"], [["screenshots", "snaps"], "snaps"]]:
+		var file := local_picture(info_path, kind[0])
+		if file.is_empty():
+			var downloaded := GameInfo.picture_path(kind[1], folder, info_path)
+			if FileAccess.file_exists(downloaded): file = downloaded
+		if not file.is_empty(): files.append(file)
+	return files
+
+func picture_texture(file: String) -> Texture2D:
+	if not info_pictures.has(file):
+		var image := Image.load_from_file(file)
+		info_pictures[file] = ImageTexture.create_from_image(image) if image != null and not image.is_empty() else null
+		if info_pictures.size() > 24: info_pictures.erase(info_pictures.keys()[0])
+	return info_pictures[file]
+
+func info_text_size(size: int) -> int:
+	return size + (2 if host.menu_large_text else 0)
+
+const PICTURE_HEIGHT := 120.0
+
+## The page around its buttons: cover and facts side by side, the pictures,
+## then the text in parts (L1 / R1), the page scrolling past the buttons.
+func decorate_info(column: VBoxContainer) -> void:
+	var path := info_path
 	var hero := HBoxContainer.new(); hero.add_theme_constant_override("separation", 22)
 	hero.add_child(cover_panel(path, Vector2(200, 228)))
 	var facts := VBoxContainer.new(); facts.add_theme_constant_override("separation", 6); facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var lines: Array = []
-	var variant := str(named.get("variant", ""))
-	if not variant.is_empty(): lines.append(["Version", variant])
-	for pair in [["year", "Released"], ["genre", "Genre"], ["players", "Players"], ["developer", "Developer"], ["publisher", "Publisher"]]:
-		var value := str(local.get(pair[0], named.get(pair[0], "")))
-		if not value.is_empty(): lines.append([pair[1], value])
-	var played := play_label(path)
-	if not played.is_empty(): lines.append(["Played", played.trim_suffix(" played")])
-	var last: int = host.play_history.last_played(path)
-	if last > 0: lines.append(["Last played", menu.ago(last)])
-	if info_versions.size() > 1: lines.append(["Versions", str(info_versions.size())])
-	if lines.size() < 6: lines.append(["File", path.get_file()])
-	for line in lines:
-		var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 12)
-		var key := Label.new(); key.text = line[0]; key.custom_minimum_size.x = 130
-		key.add_theme_font_size_override("font_size", 17 + (2 if host.menu_large_text else 0)); key.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
-		var value := Label.new(); value.text = line[1]; value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		# One line each, trimmed: a wrapping label beside another shrinks to nothing.
-		value.autowrap_mode = TextServer.AUTOWRAP_OFF; value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; value.clip_text = true
-		value.add_theme_font_size_override("font_size", 18 + (2 if host.menu_large_text else 0))
-		row.add_child(key); row.add_child(value); facts.add_child(row)
+	var lines := info_facts()
+	# Two columns once there are many, so the buttons stay beside the cover.
+	var split := lines.size() > 6
+	var grid := GridContainer.new(); grid.columns = 2 if split else 1
+	grid.add_theme_constant_override("h_separation", 18); grid.add_theme_constant_override("v_separation", 6)
+	var rows_each: int = ceili(lines.size() / 2.0) if split else lines.size()
+	for i in range(rows_each):
+		for half in ([0, rows_each] if split else [0]):
+			var index: int = i + half
+			grid.add_child(fact_row(lines[index] if index < lines.size() else [], split))
+	facts.add_child(grid)
 	hero.add_child(facts)
-	# Play, Favourite and Look up sit under the facts, beside the cover.
+	# Play, Favourite and Settings sit under the facts, beside the cover.
 	var gap := Control.new(); gap.custom_minimum_size.y = 6; facts.add_child(gap)
-	if not menu.rows.is_empty():
-		var tiles: Control = menu.rows[0].get_parent()
-		tiles.get_parent().remove_child(tiles); facts.add_child(tiles)
+	var more: Control = null
+	for row in menu.rows:
+		var tiles: Control = row.get_parent()
+		if tiles.get_parent() == null or not tiles is GridContainer: continue
+		if row.item.get("group", "") == "info" and tiles.get_parent() != facts:
+			tiles.get_parent().remove_child(tiles); facts.add_child(tiles)
+		elif row.item.get("group", "") == "info_more": more = tiles
 	var top: Array[Control] = [hero]
 	# A long name is trimmed in the heading: the page spells it out in full.
 	var full := info_label
 	if full.length() > 26:
 		var whole := Label.new(); whole.text = full; whole.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		whole.add_theme_font_size_override("font_size", 22 + (3 if host.menu_large_text else 0))
+		whole.add_theme_font_size_override("font_size", info_text_size(22) + 1)
 		menu.MenuSkin.weigh(whole, menu.MenuSkin.SEMIBOLD); menu.MenuSkin.shadow(whole)
 		top.push_front(whole)
-	# The description: from your gamelist, else from Wikipedia when looked up.
-	var text := str(local.get("description", ""))
-	var source := "From your gamelist" if not text.is_empty() else ""
-	if text.is_empty() and not info_online.is_empty():
-		text = str(info_online.get("description", ""))
-		source = "From Wikipedia, “%s” · CC BY-SA" % str(info_online.get("title", ""))
-	if not text.is_empty() or not info_status.is_empty():
-		var about := Label.new(); about.text = text if not text.is_empty() else info_status
-		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		# Trimmed by hand at a sentence: a wrapping Label with an overrun mode
-		# measured itself empty on long Wikipedia summaries.
-		if not text.is_empty(): about.text = short_text(text, 300 if host.menu_large_text else 400)
-		about.add_theme_font_size_override("font_size", 19 + (3 if host.menu_large_text else 0))
-		about.add_theme_color_override("font_color", menu.MenuSkin.TEXT if not text.is_empty() else menu.MenuSkin.MUTED)
-		var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 14))
-		var inner := VBoxContainer.new(); inner.add_theme_constant_override("separation", 6); box.add_child(inner)
-		inner.add_child(about)
-		if not source.is_empty():
-			var credit := Label.new(); credit.text = source; credit.add_theme_font_size_override("font_size", 14); credit.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
-			credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			inner.add_child(credit)
-		top.append(box)
+	var pictures := info_picture_files()
+	if not pictures.is_empty():
+		var strip := HBoxContainer.new(); strip.add_theme_constant_override("separation", 10)
+		for file in pictures:
+			var texture := picture_texture(file)
+			if texture == null: continue
+			var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 4))
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			# Each at its own shape, short enough to leave the text in view.
+			var picture := TextureRect.new(); picture.texture = texture; picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			picture.custom_minimum_size = Vector2(PICTURE_HEIGHT * texture.get_width() / maxf(texture.get_height(), 1.0), PICTURE_HEIGHT)
+			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			frame.add_child(picture); strip.add_child(frame)
+		if strip.get_child_count() > 0: top.append(strip)
+	top.append(text_panel(more))
 	for i in range(top.size()):
 		column.add_child(top[i]); column.move_child(top[i], i)
+
+## One detail: its name, then its value on one line, trimmed.
+func fact_row(line: Array, narrow: bool) -> Control:
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation", 10); row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if line.is_empty(): return row
+	var key := Label.new(); key.text = line[0]; key.custom_minimum_size.x = 88 if narrow else 130
+	key.add_theme_font_size_override("font_size", info_text_size(16 if narrow else 17)); key.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
+	var value := Label.new(); value.text = line[1]; value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# One line each, trimmed: a wrapping label beside another shrinks to nothing.
+	value.autowrap_mode = TextServer.AUTOWRAP_OFF; value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; value.clip_text = true
+	value.add_theme_font_size_override("font_size", info_text_size(16 if narrow else 18)); value.tooltip_text = line[1]
+	row.add_child(key); row.add_child(value)
+	return row
+
+## The text: a row of its parts (L1 / R1 or a click), the part showing, and
+## where it came from. With nothing to read yet, the look-up button sits here.
+func text_panel(more: Control) -> Control:
+	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 14))
+	var inner := VBoxContainer.new(); inner.add_theme_constant_override("separation", 8); box.add_child(inner)
+	var parts := info_sections()
+	info_section = clampi(info_section, 0, maxi(parts.size() - 1, 0))
+	if parts.size() > 1:
+		var tabs := HBoxContainer.new(); tabs.add_theme_constant_override("separation", 6)
+		var pad: bool = menu.input_kind == "controller"
+		if pad: tabs.add_child(menu.InputGlyph.new("L1", 24.0))
+		for i in range(parts.size()):
+			var tab := Button.new(); tab.text = str(parts[i].title); tab.focus_mode = Control.FOCUS_NONE; tab.flat = i != info_section
+			tab.clip_text = true; tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			tab.add_theme_font_size_override("font_size", info_text_size(15))
+			tab.add_theme_color_override("font_color", menu.MenuSkin.TEXT if i == info_section else menu.MenuSkin.MUTED)
+			var index := i
+			tab.pressed.connect(func(): info_section = index; menu.render())
+			tabs.add_child(tab)
+		if pad: tabs.add_child(menu.InputGlyph.new("R1", 24.0))
+		inner.add_child(tabs)
+	if parts.is_empty():
+		var waiting := Label.new(); waiting.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		waiting.text = info_status if not info_status.is_empty() else "No description yet."
+		waiting.add_theme_font_size_override("font_size", info_text_size(18)); waiting.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
+		inner.add_child(waiting)
+	else:
+		var part: Dictionary = parts[info_section]
+		var about := Label.new(); about.text = str(part.text); about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		about.add_theme_font_size_override("font_size", info_text_size(19) + (1 if host.menu_large_text else 0))
+		about.add_theme_color_override("font_color", menu.MenuSkin.TEXT)
+		inner.add_child(about)
+		var credit := Label.new(); credit.text = str(part.source); credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		credit.add_theme_font_size_override("font_size", 14); credit.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
+		inner.add_child(credit)
+		if not info_status.is_empty() and info_source().busy != info_path:
+			var problem := Label.new(); problem.text = info_status; problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			problem.add_theme_font_size_override("font_size", 14); problem.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
+			inner.add_child(problem)
+	if more != null:
+		more.get_parent().remove_child(more); inner.add_child(more)
+	return box
 
 ## Name the actual return destination: startup has no preceding page to go back to.
 func launch_return_label() -> String:

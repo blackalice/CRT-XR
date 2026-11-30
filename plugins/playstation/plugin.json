@@ -35,7 +35,7 @@
 			"folders": ["playstation", "playstation1", "ps1", "psone", "psx", "sonyplaystation"],
 			"badge": ["SONY · 32-BIT CD", "a9b6cf"],
 			"other_names": ["PlayStation"],
-			"metadata": {"no_intro": "Sony - PlayStation"}
+			"metadata": {"no_intro": "Sony - PlayStation", "wikidata": ["Q10677"]}
 		}
 	},
 	"cores": {

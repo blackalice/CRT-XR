@@ -30,7 +30,7 @@
 			"folders": ["n64", "nintendo64"],
 			"badge": ["NINTENDO · 64-BIT", "8fcf9a"],
 			"other_names": ["Nintendo 64"],
-			"metadata": {"no_intro": "Nintendo - Nintendo 64", "game_db": "n64.tsv.gz"}
+			"metadata": {"no_intro": "Nintendo - Nintendo 64", "game_db": "n64.tsv.gz", "wikidata": ["Q184839"]}
 		}
 	},
 	"cores": {

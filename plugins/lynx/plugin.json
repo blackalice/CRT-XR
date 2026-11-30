@@ -19,7 +19,7 @@
 			"buttons": [["b", "A"], ["a", "B"], ["l", "Option 1"], ["r", "Option 2"], ["start", "Pause"]],
 			"folders": ["atarilynx", "lynx"],
 			"badge": ["ATARI · HANDHELD", "cf8560"],
-			"metadata": {"no_intro": "Atari - Lynx", "game_db": "atarilynx.tsv.gz"}
+			"metadata": {"no_intro": "Atari - Lynx", "game_db": "atarilynx.tsv.gz", "wikidata": ["Q753657", "Q111472895"]}
 		}
 	},
 	"cores": {

@@ -60,7 +60,11 @@ core library to load.
   (`{"card": true, "hold_ms": 3000}`), `wide_tv`, `cabinet`, `save_folder` (inside
   `user://saves`). Library: `short`, `icon`, `badge` (`["MAKER · ERA",
   "colour"]`), `regions`, `folders`, `discs`, `metadata` (`no_intro`,
-  `no_intro_by_extension`, `game_db`: a name table in the plugin folder).
+  `no_intro_by_extension`, `game_db`: a name table in the plugin folder;
+  `wikidata`: the console's Wikidata ids, so a game's page only takes facts
+  from an article about a game on this console. Arcade boards leave it out:
+  Wikidata often lists only an arcade game's home versions, e.g. Super Street
+  Fighter II Turbo, so the check would turn the right article away).
   Behaviours the host has, by name: `detect` (content checks, below),
   `identity` (`sha1`, `sha1_skip_copier_header`, `nintendo_id`, `ps2_serial`,
   `psp_serial`), `metadata.names` (`game_db`, `gametdb`, `redump_csv`), `sram`

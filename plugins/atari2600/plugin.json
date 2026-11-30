@@ -17,7 +17,7 @@
 			"buttons": [["b", "Fire"], ["select", "Select"], ["start", "Reset"]],
 			"folders": ["2600", "atari", "atari2600", "atarivcs", "vcs"],
 			"badge": ["ATARI · 8-BIT", "e0a75f"],
-			"metadata": {"no_intro": "Atari - 2600", "game_db": "atari2600.tsv.gz"}
+			"metadata": {"no_intro": "Atari - 2600", "game_db": "atari2600.tsv.gz", "wikidata": ["Q206261"]}
 		}
 	},
 	"cores": {

@@ -21,7 +21,7 @@
 			"folders": ["advance", "gameboyadvance", "gba"],
 			"badge": ["NINTENDO · 32-BIT HANDHELD", "b0a6e8"],
 			"other_names": ["Game Boy Advance"],
-			"metadata": {"no_intro": "Nintendo - Game Boy Advance", "game_db": "gba.tsv.gz"}
+			"metadata": {"no_intro": "Nintendo - Game Boy Advance", "game_db": "gba.tsv.gz", "wikidata": ["Q188642"]}
 		}
 	},
 	"cores": {

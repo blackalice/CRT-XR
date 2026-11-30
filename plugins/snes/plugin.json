@@ -24,7 +24,7 @@
 			"folders": ["nintendosuperfamicom", "sfc", "snes", "superfamicom", "supernes", "supernintendo", "supernintendoentertainmentsystem"],
 			"badge": ["NINTENDO · 16-BIT", "ba9fdb"],
 			"other_names": ["Super Nintendo", "Super NES"],
-			"metadata": {"no_intro": "Nintendo - Super Nintendo Entertainment System", "game_db": "snes.tsv.gz"}
+			"metadata": {"no_intro": "Nintendo - Super Nintendo Entertainment System", "game_db": "snes.tsv.gz", "wikidata": ["Q183259"]}
 		}
 	},
 	"cores": {

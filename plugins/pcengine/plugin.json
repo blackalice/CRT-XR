@@ -19,7 +19,7 @@
 			"folders": ["pce", "pcengine", "tg16", "turbografx", "turbografx16"],
 			"badge": ["NEC · 16-BIT", "e0908a"],
 			"other_names": ["TurboGrafx", "PC Engine"],
-			"metadata": {"no_intro": "NEC - PC Engine - TurboGrafx 16", "game_db": "pcengine.tsv.gz"}
+			"metadata": {"no_intro": "NEC - PC Engine - TurboGrafx 16", "game_db": "pcengine.tsv.gz", "wikidata": ["Q1057377", "Q10854461"]}
 		}
 	},
 	"cores": {

@@ -39,7 +39,7 @@
 			],
 			"folders": ["gamecube", "nintendogamecube", "gc", "ngc"],
 			"badge": ["NINTENDO · GAMECUBE", "b0a6e8"],
-			"metadata": {"names": "gametdb", "no_intro": "Nintendo - GameCube"}
+			"metadata": {"names": "gametdb", "no_intro": "Nintendo - GameCube", "wikidata": ["Q182172"]}
 		},
 		"wii": {
 			"name": "Wii",
@@ -71,7 +71,7 @@
 			],
 			"folders": ["wii", "nintendowii"],
 			"badge": ["NINTENDO · WII", "c9d3dc"],
-			"metadata": {"names": "gametdb", "no_intro": "Nintendo - Wii"}
+			"metadata": {"names": "gametdb", "no_intro": "Nintendo - Wii", "wikidata": ["Q8079"]}
 		}
 	},
 	"cores": {

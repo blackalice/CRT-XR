@@ -2404,6 +2404,10 @@ func refresh_hints(row) -> void:
 		parts.append_array(["A Select" if pad else "Enter Select"])
 		if games.launch_saves(games.launch_path).size() > 1: parts.append("L1/R1 Pick save" if pad else "Q/E Pick save")
 		parts.append(("B " if pad else "Backspace ") + games.launch_return_label())
+	elif mode=="game_info":
+		parts.append(open)
+		if games.info_sections().size() > 1: parts.append("L1/R1 Section" if pad else "Q/E Section")
+		parts.append(go_back)
 	elif mode=="confirm": parts.append_array(["A Choose" if pad else "Enter Choose","B Cancel" if pad else "Backspace Cancel"])
 	elif mode=="welcome": parts=welcome.hints(row,pad)
 	elif mode in ["folder_path","rename","radio_url"]: parts=["D-pad Keys","A Type",go_back] if pad else ["Type or click keys","Enter Submit",go_back]
@@ -2511,8 +2515,8 @@ func navigate(next: Vector2i) -> void:
 				else: select(rows[aligned(candidate, from_row)].item.id)
 				return
 			candidate+=next.y
-		# Setup pages with little to select scroll their content instead.
-		if mode=="welcome": scroll.scroll_vertical+=next.y*80; return
+		# Setup pages with little to select, and a game's page, scroll their content instead.
+		if mode in ["welcome","game_info"]: scroll.scroll_vertical+=next.y*80; return
 		if mode=="pause" and next.y<0 and is_instance_valid(activity_chip) and activity_chip.visible:
 			select_activity_chip(); return
 		if mode=="pause" and next.y>0 and exit_footer.visible:
@@ -2777,12 +2781,14 @@ func handle(event: InputEvent) -> bool:
 					if library.current_dir != before: play_navigation_click()
 				elif mode=="games": games.change_game_page(-1)
 				elif mode=="launch": games.pick_save(-1)
+				elif mode=="game_info": games.step_info_section(-1)
 				else: step_category(-1)
 			JOY_BUTTON_RIGHT_SHOULDER:
 				if mode=="browser": default_armed=not held.get(JOY_BUTTON_LEFT_SHOULDER,false)
 				elif mode=="games": games.change_game_page(1)
 				elif mode=="library": games.refresh_library(); play_navigation_click()
 				elif mode=="launch": games.pick_save(1)
+				elif mode=="game_info": games.step_info_section(1)
 				else: step_category(1)
 		return true
 	if event is InputEventJoypadMotion:
@@ -2840,9 +2846,11 @@ func handle(event: InputEvent) -> bool:
 					step_category(-1 if event.shift_pressed else 1)
 				KEY_Q:
 					if mode=="launch": games.pick_save(-1)
+					elif mode=="game_info": games.step_info_section(-1)
 					else: step_category(-1)
 				KEY_E:
 					if mode=="launch": games.pick_save(1)
+					elif mode=="game_info": games.step_info_section(1)
 					else: step_category(1)
 				KEY_S:
 					change_scope(-1 if event.shift_pressed else 1)

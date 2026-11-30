@@ -35,7 +35,7 @@
 			"regions": {"pal": {"icon": "dreamcast_blue"}, "ntsc": {"icon": "dreamcast_blue"}},
 			"folders": ["dc", "dreamcast", "segadreamcast"],
 			"badge": ["SEGA · 128-BIT", "c3cbd9"],
-			"metadata": {"no_intro": "Sega - Dreamcast"}
+			"metadata": {"no_intro": "Sega - Dreamcast", "wikidata": ["Q184198"]}
 		}
 	},
 	"cores": {

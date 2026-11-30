@@ -11,7 +11,7 @@
 			"speed": true,
 			"buttons": [["a", "1"], ["b", "2"], ["x", "3"], ["y", "4"]],
 			"badge": ["GCE · VECTOR", "8fc4c9"],
-			"metadata": {"no_intro": "GCE - Vectrex", "game_db": "vectrex.tsv.gz"}
+			"metadata": {"no_intro": "GCE - Vectrex", "game_db": "vectrex.tsv.gz", "wikidata": ["Q767631"]}
 		}
 	},
 	"cores": {

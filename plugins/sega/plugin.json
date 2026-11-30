@@ -25,7 +25,7 @@
 			"folders": ["gen", "genesis", "md", "megadrive", "segagenesis", "segamegadrive"],
 			"badge": ["SEGA · 16-BIT", "8ebfdc"],
 			"other_names": ["Mega Drive", "Genesis"],
-			"metadata": {"no_intro": "Sega - Mega Drive - Genesis", "game_db": "megadrive.tsv.gz"}
+			"metadata": {"no_intro": "Sega - Mega Drive - Genesis", "game_db": "megadrive.tsv.gz", "wikidata": ["Q10676"]}
 		},
 		"mastersystem": {
 			"name": "Master System",
@@ -45,7 +45,7 @@
 			"folders": ["mastersystem", "segamastersystem", "sms"],
 			"badge": ["SEGA · 8-BIT", "9ac4ab"],
 			"other_names": ["Master System"],
-			"metadata": {"no_intro": "Sega - Master System - Mark III", "game_db": "mastersystem.tsv.gz"}
+			"metadata": {"no_intro": "Sega - Master System - Mark III", "game_db": "mastersystem.tsv.gz", "wikidata": ["Q209868"]}
 		},
 		"gamegear": {
 			"name": "Game Gear",
@@ -64,7 +64,7 @@
 			"folders": ["gamegear", "gg", "segagamegear"],
 			"badge": ["SEGA · HANDHELD", "d4bb7d"],
 			"other_names": ["Game Gear"],
-			"metadata": {"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz"}
+			"metadata": {"no_intro": "Sega - Game Gear", "game_db": "gamegear.tsv.gz", "wikidata": ["Q751719"]}
 		},
 		"segacd": {
 			"name": "Sega CD / Mega-CD",
@@ -89,7 +89,7 @@
 			"folders": ["megacd", "segacd"],
 			"badge": ["SEGA · CD ADD-ON", "7fb6dd"],
 			"other_names": ["Sega CD", "Mega-CD"],
-			"metadata": {"no_intro": "Sega - Mega-CD - Sega CD"}
+			"metadata": {"no_intro": "Sega - Mega-CD - Sega CD", "wikidata": ["Q1047516"]}
 		}
 	},
 	"cores": {

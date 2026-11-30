@@ -171,6 +171,7 @@ static func validate_traits(spec: Dictionary) -> String:
 		if metadata.has("names") and not str(metadata.names) in NAME_SOURCES: return "“metadata.names” must be one of " + ", ".join(NAME_SOURCES)
 		for key in ["no_intro", "logos"]:
 			if metadata.has(key) and not metadata[key] is String: return "“metadata.%s” must be text" % key
+		if metadata.has("wikidata") and not is_list_of(metadata.wikidata, func(id): return id is String and str(id).begins_with("Q") and str(id).substr(1).is_valid_int()): return "“metadata.wikidata” must list Wikidata ids (“Q183259”)"
 		if metadata.has("no_intro_by_extension") and not (metadata.no_intro_by_extension is Dictionary and metadata.no_intro_by_extension.values().all(is_text)): return "“metadata.no_intro_by_extension” must map extensions to names"
 	return ""
 

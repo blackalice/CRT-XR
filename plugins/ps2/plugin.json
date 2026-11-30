@@ -40,7 +40,7 @@
 			],
 			"folders": ["ps2", "playstation2", "sonyplaystation2"],
 			"badge": ["SONY · 128-BIT DVD", "8fa3d6"],
-			"metadata": {"no_intro": "Sony - PlayStation 2", "game_db": "ps2.tsv.gz"}
+			"metadata": {"no_intro": "Sony - PlayStation 2", "game_db": "ps2.tsv.gz", "wikidata": ["Q10680"]}
 		}
 	},
 	"cores": {

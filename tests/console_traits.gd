@@ -254,6 +254,8 @@ func run() -> void:
 	for system in moved:
 		var now: Dictionary = Registry.BASE.get(system, {}).duplicate(true)
 		for added in ["plugin", "plugin_id", "core_file", "game_db_path", "core_data_dir"]: now.erase(added)
+		# Wikidata ids came later, for the game's page.
+		if now.has("metadata"): now.metadata.erase("wikidata")
 		check(not Registry.DEFINITIONS.has(system) and str(Registry.BASE.get(system, {}).get("plugin", "")) != "", "%s comes from its plugin" % system)
 		# Through JSON, as the snapshot was: numbers compare by value (a controller id is an int at run time).
 		same(system, "spec after the move", JSON.parse_string(JSON.stringify(now, "", false, true)), moved[system])

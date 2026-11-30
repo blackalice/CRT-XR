@@ -21,7 +21,7 @@
 			"folders": ["famicom", "nes", "nintendoentertainmentsystem"],
 			"badge": ["NINTENDO · 8-BIT", "dc9b8e"],
 			"other_names": ["Nintendo Entertainment System"],
-			"metadata": {"no_intro": "Nintendo - Nintendo Entertainment System", "game_db": "nes.tsv.gz"}
+			"metadata": {"no_intro": "Nintendo - Nintendo Entertainment System", "game_db": "nes.tsv.gz", "wikidata": ["Q172742", "Q491640", "Q135321"]}
 		}
 	},
 	"cores": {

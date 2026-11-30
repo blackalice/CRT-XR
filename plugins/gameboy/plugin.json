@@ -21,7 +21,7 @@
 			"folders": ["gameboy", "gameboycolor", "gb", "gbc"],
 			"badge": ["NINTENDO · HANDHELD", "b7bfa8"],
 			"other_names": ["Game Boy"],
-			"metadata": {"no_intro": "Nintendo - Game Boy", "no_intro_by_extension": {"gbc": "Nintendo - Game Boy Color"}, "game_db": "gameboy.tsv.gz"}
+			"metadata": {"no_intro": "Nintendo - Game Boy", "no_intro_by_extension": {"gbc": "Nintendo - Game Boy Color"}, "game_db": "gameboy.tsv.gz", "wikidata": ["Q186437", "Q203992"]}
 		}
 	},
 	"cores": {

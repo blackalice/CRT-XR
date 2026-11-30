@@ -20,7 +20,7 @@
 			],
 			"folders": ["neogeopocket", "neogeopocketcolor", "neopocketcolor", "ngp", "ngpc"],
 			"badge": ["SNK · HANDHELD", "c4a8d8"],
-			"metadata": {"no_intro": "SNK - Neo Geo Pocket Color", "no_intro_by_extension": {"ngp": "SNK - Neo Geo Pocket"}, "game_db": "ngpc.tsv.gz"}
+			"metadata": {"no_intro": "SNK - Neo Geo Pocket Color", "no_intro_by_extension": {"ngp": "SNK - Neo Geo Pocket"}, "game_db": "ngpc.tsv.gz", "wikidata": ["Q939881", "Q1977455"]}
 		}
 	},
 	"cores": {
