@@ -43,11 +43,21 @@ func run() -> void:
 		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
 		if material == null or material.albedo_texture == null or not material.albedo_texture.resource_path.contains("artwork/candy-cab"): art_from_artwork = false
 	check(art_from_artwork, "Every print comes from CRT XR's own art")
-	# Lit like a real one: the room's light and reflections from the HDRI (the
-	# background stays black); baked occlusion in the plain parts' UV; the
-	# cabinets either side are the real cabinet, simplified.
+	# Lit like an arcade, not the bedroom: no lamp, fill or rim light; an overhead
+	# light at the Arcade lights level, reflections of the HDRI (the background
+	# stays black), no flat tint from the picture; baked occlusion in the plain
+	# parts' UV; the cabinets either side are the real cabinet, simplified.
 	var room: Environment = world.room_environment
-	check(room.ambient_light_source == Environment.AMBIENT_SOURCE_SKY and room.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and room.sky != null and room.background_mode == Environment.BG_COLOR and room.background_color == Color.BLACK, "At the cabinet the room's light comes from the HDRI; the background stays black")
+	check(room.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and room.sky != null and room.background_mode == Environment.BG_COLOR and room.background_color == Color.BLACK, "At the cabinet its plastics reflect the HDRI; the background stays black")
+	check(not world.key_light.visible and not world.fill_light.visible and (world.rim == null or not world.rim.visible) and world.screen_light.bounce_scale == 0.0, "No bedroom lamp, fill or rim light, and no flat tint, at the arcade")
+	var levels := []
+	for level in range(world.ARCADE_LIGHTS.size()):
+		world.arcade_lights = level
+		world.apply_room_settings()
+		levels.append(world.arcade_ceiling.light_energy if world.arcade_ceiling.visible else 0.0)
+	world.arcade_lights = app.Showcase.ROOM.arcade_lights
+	world.apply_room_settings()
+	check(levels[0] == 0.0 and levels[1] > 0.0 and levels[2] > levels[1], "Arcade lights: Dark leaves the screens to light it, Dim and Lit add the overhead light (%s)" % [levels])
 	var solid_uv: PackedVector2Array = (cabinet.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
 	var shaded := 0
 	for uv in solid_uv: if uv.x < 0.9: shaded += 1
@@ -75,7 +85,7 @@ func run() -> void:
 	check(world.cabinet == "candy", "and back to the arcade cabinet")
 	var tv_rows: Array = app.menu.catalog.pages(app.menu.EVERYDAY)[0].rows.filter(func(row): return row.id == "quick.tv")
 	check(not tv_rows.is_empty() and "Arcade" in tv_rows[0].choices and tv_rows[0].getter.call() == 2, "The quick TV tile offers the arcade cabinet and shows it in use")
-	check(not (world.screen_light.lights[0].position.z < 0.5), "The screen's light sits further out, for the cabinet's wide white surround")
+	check(is_equal_approx(world.screen_light.lights[0].position.z, world.ARCADE_SCREEN_LIGHT_DEPTH) and world.screen_light.energy_scale < 1.0, "The screen is the cabinet's main light: near its face, so its glow falls off across the surround, and softer on the cream plastic")
 	# Editing the art: copy it out, repaint one print, reload.
 	var copied: int = CandyCabinet.copy_art_for_editing()
 	var folder := CandyCabinet.art_folder()
@@ -98,7 +108,7 @@ func run() -> void:
 	await settle()
 	check(world.cabinet == "standard" and world.clock_radio != null and world.television.get_node_or_null("TelevisionSupport") != null, "Back on the standard TV the table and props return")
 	check(world.television.get_node("PhosphorSurface").basis.is_equal_approx(Basis()), "The TV's screen faces the viewer again")
-	check(world.room_environment.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and world.room_environment.sky == null and world.screen_light.bounce_scale == 1.0, "The TVs' room keeps its own flat light")
+	check(world.room_environment.sky == null and world.screen_light.bounce_scale == 1.0 and not world.arcade_ceiling.visible and world.fill_light.visible, "The TVs' room keeps its own lights")
 	app.apply_settings(config)
 	await settle()
 	check(world.cabinet == "candy", "Loading the saved settings brings the cabinet back")
@@ -219,6 +229,10 @@ func run() -> void:
 	app.menu.open_settings(); app.menu.category = 3
 	var rows: Array = app.menu.catalog.pages(3)[2].rows
 	var ids := rows.map(func(row): return row.id)
+	var all_rows := []
+	for room_page in app.menu.catalog.pages(3): all_rows.append_array(room_page.rows)
+	var lamp_rows := all_rows.filter(func(row): return row.id == "room.key_energy")
+	check(all_rows.any(func(row): return row.id == "room.arcade_lights") and not lamp_rows.is_empty() and lamp_rows[0].get("disabled", false), "Room offers Arcade lights and greys out the bedroom's lamp")
 	check("room.cabinet_art_copy" in ids and "room.cabinet_art_reload" in ids and rows.filter(func(row): return row.id == "room.clock_radio").front().get("disabled", false), "Room offers the cabinet art and greys out the table props")
 	app.close_settings()
 	app.free()

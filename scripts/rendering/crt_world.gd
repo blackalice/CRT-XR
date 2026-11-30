@@ -37,6 +37,14 @@ var cabinet_grain_strength: float = Showcase.ROOM.cabinet_grain_strength
 const FLOOR_STYLES := ["90s confetti", "Wool carpet", "Floorboards", "Arcade carpet"]
 const ARCADE_CARPET := 3
 var floor_style: int = Showcase.ROOM.floor_style
+## The arcade's own lights, which replace the bedroom's lamp, fill, rim light,
+## window and time of day at the arcade cabinet: [name, overhead light, flat
+## fill, reflections, how dark the room reads (bloom, blacklight, dust)].
+## The overhead light shapes the cabinets (tops lit, undersides dark): the
+## Compatibility renderer takes no ambient light from a sky, only reflections.
+const ARCADE_LIGHTS := [["Dark", 0.0, 0.008, 0.02, 1.0], ["Dim", 0.12, 0.02, 0.06, 0.85], ["Lit", 0.6, 0.06, 0.18, 0.35]]
+var arcade_ceiling: DirectionalLight3D
+var arcade_lights: int = Showcase.ROOM.arcade_lights
 var show_clock_radio: bool = Showcase.ROOM.show_clock_radio
 var clock_24_hour: bool = Showcase.ROOM.clock_24_hour
 var show_vcr: bool = Showcase.ROOM.show_vcr
@@ -87,11 +95,8 @@ var base_ambient_energy := 0.0
 ## of one flat colour, and its plastics reflect a real room. Background stays
 ## black (glasses see through it); its brightness follows the room's lights.
 const ARCADE_HDRI := "res://assets/hdri/billiard_hall_1k.hdr"
-## The room's light at the cabinet never quite reaches nothing: an arcade.
-const ARCADE_MIN_AMBIENT := 0.12
-## The picture's flat tint on everything, at the cabinet: most of its light
-## comes through the screen light's lamps instead.
-const ARCADE_BOUNCE := 0.3
+const ARCADE_SCREEN_LIGHT_DEPTH := 0.35
+const ARCADE_SCREEN_GLOW := 0.7
 var arcade_sky: Sky
 var room_sound := preload("res://scripts/audio/room_ambience.gd").new()
 var clock_radio: MeshInstance3D
@@ -214,7 +219,9 @@ func _finish_geometry(existing: Array) -> void:
 		if not part.has_meta("contact_patch") and part.name not in ["LowerShelf", "VideoRecorder", "TableLamp"]: part.layers |= screen_light.RECEIVER_LAYER
 	floor_node.layers |= screen_light.RECEIVER_LAYER
 	screen_light.set_strength(spill_strength)
-	screen_light.set_light_depth(0.8 if cabinet == CandyCabinet.ID else screen_light.LIGHT_DEPTH)
+	# At the cabinet the screen is the main light: near its face, so its glow
+	# falls off across the bezel and control panel instead of lighting all evenly.
+	screen_light.set_light_depth(ARCADE_SCREEN_LIGHT_DEPTH if cabinet == CandyCabinet.ID else screen_light.LIGHT_DEPTH)
 	screen_light.dust = dust
 	for child in television.get_children():
 		if child not in existing and child != screen_light and child != rim: cabinet_nodes.append(child)
@@ -591,7 +598,7 @@ func set_reduced_motion(value: bool) -> void:
 ## reflection and a cool lift of the room's ambient light, thunder following.
 func _update_lightning(delta: float) -> void:
 	if flash_time < 0.0:
-		if not lightning or not rain_falling() or reduced_motion: return
+		if not lightning or not rain_falling() or reduced_motion or cabinet == CandyCabinet.ID: return
 		flash_wait -= delta
 		if flash_wait > 0.0: return
 		flash_time = 0.0
@@ -686,28 +693,19 @@ func _apply_lighting() -> void:
 	var fill: float = fill_energy * mood[1]
 	base_ambient_colour = Color("b1c3db").lerp(Color("e9d6b6"), warm)
 	base_ambient_energy = room_ambient
-	var at_cabinet := cabinet == CandyCabinet.ID
-	if at_cabinet:
-		base_ambient_energy = maxf(room_ambient, ARCADE_MIN_AMBIENT)
-		if arcade_sky == null:
-			arcade_sky = Sky.new()
-			var panorama := PanoramaSkyMaterial.new()
-			panorama.panorama = load(ARCADE_HDRI)
-			arcade_sky.sky_material = panorama
-			arcade_sky.radiance_size = Sky.RADIANCE_SIZE_128
-		room_environment.sky = arcade_sky
-		room_environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-		room_environment.ambient_light_sky_contribution = 0.85
-		room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-		# What the plastics reflect dims with the room too (black stays black).
-		room_environment.background_energy_multiplier = base_ambient_energy
-	else:
-		room_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
-		room_environment.sky = null
-		room_environment.background_energy_multiplier = 1.0
-	screen_light.bounce_scale = ARCADE_BOUNCE if at_cabinet else 1.0
 	screen_light.room = room_environment
+	if cabinet == CandyCabinet.ID:
+		_apply_arcade_lighting()
+		return
+	room_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+	room_environment.sky = null
+	room_environment.background_energy_multiplier = 1.0
+	screen_light.bounce_scale = 1.0
+	screen_light.energy_scale = 1.0
+	arcade_ceiling.visible = false
+	fill_light.visible = true
+	if table_lamp == null: key_light.visible = true
 	screen_light.set_room_ambient(base_ambient_colour, base_ambient_energy)
 	var lamp_colour := Color.WHITE.lerp(Color("ffd29b"), warm)
 	key_light.light_energy = lamp
@@ -753,6 +751,60 @@ func _apply_lighting() -> void:
 	floor_material.set_shader_parameter("daylight", day * 0.9 * lit)
 	floor_material.set_shader_parameter("sun_progress", progress)
 	floor_material.set_shader_parameter("daylight_colour", Color(1.0, 0.72, 0.48).lerp(Color(1.0, 0.95, 0.86), sin(PI * progress)))
+
+## The arcade: no lamp, window or time of day. Its cabinet's own screen is the
+## main light (the screen light's lamps); the room's light comes from the HDRI
+## at the chosen Arcade lights level, measured against the HDRI's own average so
+## a level means the same light as the TV room's ambient; reflections follow it.
+## The picture adds no flat tint here. Black stays black.
+func _apply_arcade_lighting() -> void:
+	var setting: Array = ARCADE_LIGHTS[clampi(arcade_lights, 0, ARCADE_LIGHTS.size() - 1)]
+	var darkness: float = setting[4]
+	if arcade_sky == null:
+		arcade_sky = Sky.new()
+		var panorama := PanoramaSkyMaterial.new()
+		var hdri := load(ARCADE_HDRI) as Texture2D
+		panorama.panorama = hdri
+		arcade_sky.sky_material = panorama
+		arcade_sky.radiance_size = Sky.RADIANCE_SIZE_128
+		arcade_hdri_average = average_radiance(hdri)
+	room_environment.sky = arcade_sky
+	room_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	# Reflections of the HDRI, levelled by its own average brightness.
+	room_environment.background_energy_multiplier = float(setting[3]) / maxf(arcade_hdri_average, 0.001)
+	screen_light.bounce_scale = 0.0
+	screen_light.energy_scale = ARCADE_SCREEN_GLOW
+	base_ambient_energy = setting[2]
+	screen_light.set_room_ambient(Color("c8d0dc"), base_ambient_energy)
+	arcade_ceiling.light_energy = setting[1]
+	arcade_ceiling.visible = float(setting[1]) > 0.0
+	key_light.visible = false
+	fill_light.visible = false
+	if rim != null: rim.visible = false
+	screen_light.set_bloom(screen_bloom * darkness)
+	floor_material.set_shader_parameter("blacklight", 0.25 + 0.75 * darkness)
+	screen_light.set_dust((0.9 * darkness) if show_dust else 0.0)
+	floor_material.set_shader_parameter("daylight", 0.0)
+	glass_material.set_shader_parameter("window_light", 0.0)
+	glass_material.set_shader_parameter("ceiling_light", 1.0 - darkness)
+	glass_material.set_shader_parameter("room_light", 0.25 + 0.75 * (1.0 - darkness))
+	glass_material.set_shader_parameter("lamp_glint", Vector3.ZERO)
+
+## The HDRI's average radiance (a coarse grid of samples), to level it.
+var arcade_hdri_average := 1.0
+static func average_radiance(texture: Texture2D) -> float:
+	var image := texture.get_image() if texture != null else null
+	if image == null or image.is_empty(): return 1.0
+	if image.is_compressed(): image.decompress()
+	var total := 0.0; var count := 0
+	for y in range(0, image.get_height(), maxi(1, image.get_height() / 32)):
+		# Rows nearer the poles cover less of the sphere.
+		var weight := sin(PI * (float(y) + 0.5) / image.get_height())
+		for x in range(0, image.get_width(), maxi(1, image.get_width() / 64)):
+			var c := image.get_pixel(x, y)
+			total += (c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722) * weight; count += 1
+	return total / maxf(count * 2.0 / PI, 1.0)
 
 ## 1 in a room lit by the TV alone, falling to 0 once the room's own lights are
 ## up (about Dim XR); the eye only sees a bloom around a bright tube in the dark.
@@ -805,6 +857,16 @@ func _build_lighting() -> void:
 	fill.light_energy = 0.7
 	fill.omni_range = 4.5
 	television.add_child(fill)
+	# The arcade's overhead lighting (only at the arcade cabinet): a soft light
+	# from above and in front, no shadows, cool like fluorescent tubes.
+	arcade_ceiling = DirectionalLight3D.new()
+	arcade_ceiling.name = "ArcadeCeilingLight"
+	arcade_ceiling.rotation_degrees = Vector3(-62.0, 12.0, 0.0)
+	arcade_ceiling.light_color = Color("e4ecff")
+	arcade_ceiling.shadow_enabled = false
+	arcade_ceiling.light_specular = 0.4
+	arcade_ceiling.visible = false
+	add_child(arcade_ceiling)
 
 func box(parent: Node3D, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
 	var node := MeshInstance3D.new()

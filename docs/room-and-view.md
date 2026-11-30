@@ -98,12 +98,17 @@ topper card shows the playing game's title, maker and year, and the lit badge
 shows the game's marquee from your scrapes (ES-DE `marquees`). Your own topper
 or badge print is left alone.
 
-At the cabinet the room's ambient light and reflections come from a photographed
-room (a CC0 HDRI, `assets/hdri`), dimmed with the room's own lights, instead of
-one flat colour: surfaces are shaded by which way they face, and its plastics
-reflect a real room. The picture's light reaches the room mostly through the
-screen light's lamps there, with only a little flat tint. The background stays
-black. The cabinet's shading is also baked into the model (ambient occlusion),
+The arcade has its own lights. The bedroom's lamp, fill and rim light, window,
+time of day and lightning don't apply at the cabinet (their rows are greyed out);
+**Arcade lights** (Dark, Dim, Lit) sets a soft overhead light, cool like
+fluorescent tubes and without shadows, that shapes the cabinets: tops lit,
+undersides dark. In Dark your screen and the cabinets beside you are the only
+light. The screen is the main light: its lamps sit near its face, so the glow
+falls off across the bezel and panel, at 70% for the cream plastic, with no flat
+tint. The plastics reflect a photographed room (a CC0 HDRI, `assets/hdri`) at
+the same level; the background stays black. (The Compatibility renderer takes
+reflections from a sky but no ambient light, which is why the overhead light
+does the shaping.) The cabinet's shading is also baked into the model (ambient occlusion),
 and its plain parts' normals are rebuilt smooth, so highlights glide over its
 curves without streaking. Details and sources: [ARCADE-PLAN.md](ARCADE-PLAN.md).
 

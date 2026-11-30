@@ -863,6 +863,7 @@ func apply_settings(config: ConfigFile) -> void:
 	world.set_cabinet(str(config.get_value("room", "cabinet", legacy_cabinet)))
 	world.shadows = bool(config.get_value("room", "shadows", true))
 	world.floor_style = clampi(int(config.get_value("room", "floor_style", Showcase.ROOM.floor_style)), 0, world.FLOOR_STYLES.size() - 1)
+	world.arcade_lights = clampi(int(config.get_value("room", "arcade_lights", Showcase.ROOM.arcade_lights)), 0, world.ARCADE_LIGHTS.size() - 1)
 	for key in ROOM_SWITCHES:
 		world.set(key, bool(config.get_value("room", key, Showcase.ROOM[key])))
 	world.ambience = clampi(int(config.get_value("room", "ambience", Showcase.ROOM.ambience)), 0, world.room_sound.CHOICES.size() - 1)
@@ -2155,6 +2156,7 @@ func capture_settings() -> ConfigFile:
 	for setting in ROOM_FIELDS: config.set_value("room", setting[0], world.get(setting[0]))
 	config.set_value("room", "shadows", world.shadows)
 	config.set_value("room", "floor_style", world.floor_style)
+	config.set_value("room", "arcade_lights", world.arcade_lights)
 	config.set_value("room", "wide_finish", world.wide_finish)
 	config.set_value("room", "lighting_version", SettingsStore.LIGHTING_VERSION)
 	config.set_value("room", "ambience", world.ambience)

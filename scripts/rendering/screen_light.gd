@@ -25,8 +25,11 @@ const LIGHT_DEPTH := 0.25
 ## The picture's light bounced back off the room: a faint fill in its colour
 ## on everything, the TV's own front included, added to the room's ambient.
 const BOUNCE := 0.35
-## Scales the bounce (the arcade cabinet keeps it low: its room has its own light).
+## Scales the bounce (the arcade cabinet has none: its room has its own light).
 var bounce_scale := 1.0
+## Scales the lamps' light: the arcade cabinet's cream plastic shows far more of
+## it than a TV's dark casing, so it takes less to look the same.
+var energy_scale := 1.0
 var lights: Array[OmniLight3D] = []
 ## 0 (off) to 1 (a dark room lit by the TV alone).
 var strength := 0.5
@@ -191,7 +194,7 @@ func _process(delta: float) -> void:
 	var object_scale := global_transform.basis.get_scale().abs()
 	var range_scale := maxf(object_scale.x,maxf(object_scale.y,object_scale.z))
 	# The smoothing converges asymptotically; skip imperceptible light updates.
-	var scales := Vector3(range_scale, power_level, strength)
+	var scales := Vector3(range_scale, power_level, strength * energy_scale)
 	if (side_current[0] - applied[0]).length() + (side_current[1] - applied[1]).length() < 0.0005 and scales == applied_scale and bloom == applied_bloom: return
 	applied = side_current.duplicate(); applied_scale = scales; applied_bloom = bloom
 	_show_halo()
@@ -204,7 +207,7 @@ func _process(delta: float) -> void:
 		var peak := maxf(radiance.x,maxf(radiance.y,radiance.z))
 		light.visible = peak > .0001
 		light.light_color = (Color(radiance.x,radiance.y,radiance.z) / maxf(peak,.00001)).linear_to_srgb()
-		light.light_energy = glow_energy(peak) * strength * power_level
+		light.light_energy = glow_energy(peak) * strength * power_level * energy_scale
 		# Range changes dirty the light's bounds/shadow state. Picture colour
 		# changes do not change its reach; only write when the TV scale changes.
 		var reach := GLOW_RANGE * range_scale

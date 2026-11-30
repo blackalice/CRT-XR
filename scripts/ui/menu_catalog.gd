@@ -878,6 +878,15 @@ func category_pages(category: int) -> Array:
 			# The old Room → Placement tab: the lamp's place and where the room fades out.
 			groups.Placement[0]["section"] = "LAMP POSITION & ROOM EDGE"
 			groups.Lighting.append_array(groups.Placement)
+			# The arcade has its own lights: the bedroom's lamp, window and time of
+			# day don't apply at the cabinet.
+			if w.cabinet == w.CandyCabinet.ID:
+				for row in groups.Lighting:
+					if row.id in ["room.ambient","room.key_energy","room.fill_energy","room.warmth","room.rim_light","room.shadows","room.follow_clock","room.lightning","room.lamp_height","room.lamp_side","room.shadow_strength"]:
+						row.disabled=true; row.disabled_reason="The arcade cabinet uses Arcade lights instead."
+				groups.Lighting.push_front({"id":"room.arcade_lights","label":"Arcade lights","kind":"choice","choices":w.ARCADE_LIGHTS.map(func(level): return level[0]),"default":h.Showcase.ROOM.arcade_lights,"visual":true,
+					"getter":func(): return w.arcade_lights,"setter":func(value): w.arcade_lights=value; w.apply_room_settings(),
+					"help":"How lit the arcade is around your cabinet: Dark (your screen and the cabinets beside you are almost the only light), Dim, or Lit. The bedroom's lamp, window and time of day don't apply here."})
 			var props: Array = [
 				toggle("room.clock_radio","Clock radio",w,"show_clock_radio",true,"A clock radio beside the TV showing the time on a dim red display. Music plays from its side of the room.",w.apply_room_settings),
 				toggle("room.clock_24_hour","24-hour clock",w,"clock_24_hour",false,"Shows the clock radio and VCR time in 24-hour format.",w.apply_room_settings),

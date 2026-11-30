@@ -38,6 +38,8 @@ const ROOM := {
 	"fade_end": 7.0,
 	"shadows": true,
 	"floor_style": 0,
+	# The arcade's own lights (0 Dark, 1 Dim, 2 Lit): crt_world.ARCADE_LIGHTS.
+	"arcade_lights": 1,
 	"show_clock_radio": true,
 	"clock_24_hour": false,
 	"show_vcr": true,
