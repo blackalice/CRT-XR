@@ -64,6 +64,16 @@ func run():
 	fetch.misses_loaded = true
 	fetch.misses.set_value("missing", other.md5_text(), true)
 	check(fetch.known_missing(other) and fetch.start([["snes", other, ["Not A Real Game (USA)"], "snes"]]) == 0, "A game the collection didn't have is not asked for again")
+	# An arcade game wants a cover and a logo: one found and the other not in the
+	# collection is settled, not "without art" every session.
+	var cab := roms.path_join("cps2/sfa.zip")
+	fetch.misses.set_value("missing", cab.md5_text(), true)
+	var logos := not Fetch.logo_list(Fetch.Registry.identify(cab)).is_empty()
+	check(fetch.known_missing(cab, false, true), "A missing cover with its logo here is settled")
+	check(not logos or not fetch.known_missing(cab, false, false), "A missing cover with its logo not yet tried is still to ask for")
+	var cab2 := roms.path_join("cps2/sfa2.zip")
+	fetch.misses.set_value("missing", (cab2 + "|logo").md5_text(), true)
+	check(fetch.known_missing(cab2, true, false), "A cover here with its logo not in the collection is settled")
 	# Politeness: a named User-Agent, Retry-After obeyed, a per-session ceiling.
 	check(Fetch.user_agent().begins_with("CRT-XR/") and Fetch.user_agent().contains("github.com/blackalice/CRT-XR"), "Requests name CRT XR")
 	check(is_equal_approx(Fetch.retry_after(PackedStringArray(["Content-Type: text/html", "Retry-After: 12"])), 12.0), "Retry-After in seconds is obeyed")

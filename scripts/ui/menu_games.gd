@@ -224,8 +224,11 @@ func box_art_candidates(include_missing := false) -> Array:
 			var path := str(game.path)
 			var arcade: bool = menu.library.Registry.detects(system, "arcade_romset")
 			# An arcade game wants its logo for the cabinet's marquee as well.
-			if not host.box_art.find(path).is_empty() and (not arcade or not host.box_art.find(path, host.box_art.MARQUEE_TYPES, host.box_art.MARQUEE_BESIDE).is_empty()): continue
-			if not include_missing and box_art_fetcher().known_missing(path): continue
+			var has_box: bool = not host.box_art.find(path).is_empty()
+			var has_logo: bool = arcade and not host.box_art.find(path, host.box_art.MARQUEE_TYPES, host.box_art.MARQUEE_BESIDE).is_empty()
+			if has_box and (not arcade or has_logo): continue
+			# Each piece here already or not in the collection last time: nothing to ask for.
+			if not include_missing and box_art_fetcher().known_missing(path, has_box, has_logo): continue
 			var names: Array
 			if arcade:
 				# By FinalBurn Neo's title, then its parent's (a clone's art is often filed there).

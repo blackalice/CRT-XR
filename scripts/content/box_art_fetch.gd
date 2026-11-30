@@ -164,12 +164,15 @@ func load_misses() -> void:
 	misses_loaded = true
 	misses.load(MISSES)
 
-## True when the collection had nothing for this ROM last time (its logo,
-## for an arcade game, too).
-func known_missing(rom_path: String) -> bool:
+## True when nothing is left to ask the collection for this ROM: its box art,
+## and an arcade game's logo, are each here already or weren't there last time.
+## (A cover found with no logo, or a logo found with no cover, is settled too.)
+func known_missing(rom_path: String, has_box := false, has_logo := false) -> bool:
 	load_misses()
-	if not misses.has_section_key("missing", rom_path.md5_text()): return false
-	return logo_list(Registry.identify(rom_path)).is_empty() or misses.has_section_key("missing", (rom_path + "|logo").md5_text())
+	var box_settled := has_box or misses.has_section_key("missing", rom_path.md5_text())
+	var logo_settled := has_logo or logo_list(Registry.identify(rom_path)).is_empty() \
+		or misses.has_section_key("missing", (rom_path + "|logo").md5_text())
+	return box_settled and logo_settled
 
 func forget_misses() -> void:
 	load_misses()
