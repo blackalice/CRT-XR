@@ -15,7 +15,8 @@ extends Node
 ## Arcade games also get a logo for the arcade cabinet's lit marquee, from the
 ## MAME list's Named_Logos ("metadata": {"logos"}), matched by the game's title
 ## from FinalBurn Neo's list, then its parent's. Saved under
-## user://boxart/<console folder>/marquees/.
+## user://boxart/<console folder>/marquees/. An arcade game the collection has
+## no cover (flyer) for gets its title screen (Named_Titles) as its cover.
 ##
 ## Politeness towards libretro's server: one request at a time with a short
 ## gap between them, a User-Agent naming CRT XR, the server's Retry-After obeyed
@@ -169,10 +170,15 @@ func load_misses() -> void:
 ## (A cover found with no logo, or a logo found with no cover, is settled too.)
 func known_missing(rom_path: String, has_box := false, has_logo := false) -> bool:
 	load_misses()
-	var box_settled := has_box or misses.has_section_key("missing", rom_path.md5_text())
+	var box_settled := has_box or misses.has_section_key("missing", cover_key(Registry.identify(rom_path), rom_path))
 	var logo_settled := has_logo or logo_list(Registry.identify(rom_path)).is_empty() \
 		or misses.has_section_key("missing", (rom_path + "|logo").md5_text())
 	return box_settled and logo_settled
+
+## The miss record for a ROM's cover. An arcade game's has its own key: its
+## cover falls back to the title screen, so covers once missing are tried again.
+static func cover_key(system: String, rom_path: String) -> String:
+	return (rom_path + "|cover").md5_text() if not logo_list(system).is_empty() else rom_path.md5_text()
 
 func forget_misses() -> void:
 	load_misses()
@@ -188,7 +194,7 @@ func plan(games: Array, retry := false) -> Array:
 	for game in games:
 		var list := playlist(game[0], game[1])
 		var logos := logo_list(game[0])
-		for want in [[list, "Named_Boxarts", save_path(game[3], game[1]), str(game[1]).md5_text()],
+		for want in [[list, "Named_Boxarts", save_path(game[3], game[1]), cover_key(game[0], game[1])],
 				[logos, "Named_Logos", logo_path(game[3], game[1]), (str(game[1]) + "|logo").md5_text()]]:
 			if str(want[0]).is_empty() or FileAccess.file_exists(str(want[2])): continue
 			if not retry and misses.has_section_key("missing", str(want[3])): continue
@@ -196,6 +202,11 @@ func plan(games: Array, retry := false) -> Array:
 			for name in game[2]:
 				var entry := [want[0], want[1], str(name)]
 				if not str(name).is_empty() and not entry in tries: tries.append(entry)
+			# An arcade game with no flyer in the collection: its title screen instead.
+			if want[1] == "Named_Boxarts" and not logos.is_empty():
+				for name in game[2]:
+					var entry := [want[0], "Named_Titles", str(name)]
+					if not str(name).is_empty() and not entry in tries: tries.append(entry)
 			if not tries.is_empty(): jobs.append([tries, want[2], want[3]])
 	return jobs
 

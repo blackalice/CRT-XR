@@ -67,7 +67,7 @@ func run():
 	# An arcade game wants a cover and a logo: one found and the other not in the
 	# collection is settled, not "without art" every session.
 	var cab := roms.path_join("cps2/sfa.zip")
-	fetch.misses.set_value("missing", cab.md5_text(), true)
+	fetch.misses.set_value("missing", Fetch.cover_key(Fetch.Registry.identify(cab), cab), true)
 	var logos := not Fetch.logo_list(Fetch.Registry.identify(cab)).is_empty()
 	check(fetch.known_missing(cab, false, true), "A missing cover with its logo here is settled")
 	check(not logos or not fetch.known_missing(cab, false, false), "A missing cover with its logo not yet tried is still to ask for")
