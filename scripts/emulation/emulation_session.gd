@@ -872,9 +872,12 @@ func update_display_aspect(info: Dictionary) -> void:
 		rotation=turned
 		aspect_changed.emit(shown_aspect())
 
-## The picture's shape as shown: a vertical game turned a quarter is taller than wide.
+## The picture's shape as shown. Cores that ask for a quarter turn report the
+## shape after it (libretro's convention, which FinalBurn Neo and MAME follow:
+## DoDonPachi reports 3:4), so it is used as it is; only the picture's pixels
+## are turned (the screen shader's rotation).
 func shown_aspect() -> float:
-	return display_aspect if rotation % 2 == 0 else 1.0 / maxf(display_aspect, 0.01)
+	return display_aspect
 
 func update_texture(force := false, preview: Dictionary = {}) -> void:
 	var info: Dictionary = preview if not preview.is_empty() else core.info()

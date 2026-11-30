@@ -160,10 +160,15 @@ func leave() -> void:
 		picture.set_source(saved.texture, saved.driven, saved.raster, int(saved.get("rotation", 0)))
 		host.world.screen_light.set_image(saved.light)
 	else:
-		# A programme already replaced the menu: it keeps its own shape, not the menu's.
+		# A programme already replaced the menu: it keeps its own shape, not the menu's
+		# (a game's too: a vertical arcade game is 3:4, a PS2 game often 16:9).
 		if host.video.loaded:
 			picture.source_rate = host.video.field_rate()
 			picture.source_aspect = host.video.display_aspect()
+		elif host.emulator.loaded:
+			picture.source_rate = host.emulator.fps
+			picture.source_aspect = host.emulator.shown_aspect()
+			picture.rotation = host.emulator.rotation
 		picture.refresh()
 	tube(host.scanlines, host.phosphor_mask, host.phosphor_glow, host.glass_reflections, host.screen_curvature)
 

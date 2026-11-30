@@ -93,6 +93,21 @@ func run() -> void:
 	app.world.picture.set_value("brightness", brightness)
 	check(is_equal_approx(float(app.world.screen_material.get_shader_parameter("scanlines")), scanlines) and app.world.picture.mode == mode, "Your scanlines and connection come back")
 	check(app.world.television.position.is_equal_approx(place), "The TV returns to its place")
+	# A game started from the menu on the TV replaces the menu before it closes:
+	# closing must leave the game's own shape (a vertical arcade game is 3:4),
+	# not the menu's 4:3.
+	app.toggle_settings(); await settle()
+	var started := ImageTexture.create_from_image(Image.create(16, 16, false, Image.FORMAT_RGBA8))
+	# (A stand-in game, loaded only while the menu hands the tube back: no frame runs with it.)
+	var was_loaded: bool = app.emulator.loaded
+	app.emulator.loaded = true; app.emulator.display_aspect = 0.75; app.emulator.rotation = 1
+	app.world.picture.set_source(started, true, Vector2.ZERO, 1)
+	app.tv_menu.leave()
+	var shape: float = app.world.picture.source_aspect
+	var turns: int = app.world.picture.rotation
+	app.emulator.loaded = was_loaded; app.emulator.display_aspect = 4.0 / 3.0; app.emulator.rotation = 0
+	app.close_settings(); await settle()
+	check(is_equal_approx(shape, 0.75) and turns == 1, "A game started from the menu on the TV keeps its own shape when the menu closes: %s" % shape)
 	check(app.world.screen_light.source == null or app.world.screen_light.source.get_width() != 48, "The room's light goes back to the programme")
 	# Choosing a game from the TV menu: the loading card takes the tube and the
 	# menu closes in the same frame. The card must stay, not the last programme.

@@ -127,8 +127,9 @@ func run() -> void:
 	check(Registry.arcade_problem(roms.path_join("cps2/unknownset.zip")).is_empty(), "A set the list can't place isn't judged")
 	# Vertical games turn: the shape shown is the core's turned a quarter.
 	var session := Session.new()
-	session.update_display_aspect({"display_aspect": 4.0 / 3.0, "rotation": 1})
-	check(session.rotation == 1 and is_equal_approx(session.shown_aspect(), 0.75), "A quarter-turned 4:3 game shows 3:4")
+	# FinalBurn Neo and MAME report a vertical game's shape after the turn (3:4).
+	session.update_display_aspect({"display_aspect": 0.75, "rotation": 1})
+	check(session.rotation == 1 and is_equal_approx(session.shown_aspect(), 0.75), "A quarter-turned game is shown in the tall shape its core reports, not turned again")
 	session.free()
 	# The panel follows the pad: Y and B press the far-left and near-left buttons; the stick leans.
 	var controls := {"press": [0, 1, 0], "right": [1, 0, 0], "forward": [0, 0, -1], "stick_pivots": [[0, 0, 0], [0, 0, 0]], "buttons": [[1, 1], [4, 0], [13, 3]]}
