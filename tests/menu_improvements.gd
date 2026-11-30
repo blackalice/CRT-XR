@@ -116,6 +116,8 @@ func run():
 	m.back(); check(FileAccess.get_sha256(app.emulator.state_path())==hash,"Cancelling overwrite preserves the save")
 	m.play.state_action(false); check(m.confirm_panel.thumbnail.visible,"Load shows the existing save thumbnail")
 	m.back(); app.emulator.auto_saved=false; app.emulator.save_auto(); m.games.select_file(app.emulator.rom_path); await settle()
-	check(m.mode=="launch" and m.column.find_children("*","PanelContainer",true,false).any(func(child):return child.get("thumbnail")!=null),"Continue offers an automatic-save preview")
+	# Welcome back shows the picked save (the resume point) in a large frame with its picture.
+	var resume_frame=m.column.find_children("*","Panel",true,false).filter(func(panel):return panel.get_children().any(func(child):return child is Label and child.text.begins_with("Resume · ")))
+	check(m.mode=="launch" and resume_frame.size()==1 and resume_frame[0].get_children().any(func(child):return child is TextureRect and child.texture!=null),"Continue offers an automatic-save preview")
 	app.free(); await settle()
 	print("MENU IMPROVEMENTS COMPLETE: ",failures," failures"); quit(1 if failures else 0)
