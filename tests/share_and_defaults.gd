@@ -62,6 +62,10 @@ func run():
 	await settle()
 	check(is_equal_approx(app.distance,3.284008) and is_equal_approx(app.height_offset,0.0) and is_equal_approx(app.world.ambient,.05), "Explicit reset-all restores view and room defaults")
 	check(app.stereo and app.emulator.loaded and app.emulator.paused and app.settings_panel.visible, "Reset-all preserves the loaded game, menu and physical display mode")
+	# Reset-all returns to Basic settings, which hide fine-tuning rows such as
+	# room.ambient; show them again to read the control.
+	check(not app.settings_advanced, "Reset-all returns to Basic settings")
+	app.settings_advanced = true
 	check(is_equal_approx(UI.get_value(app,"view.distance"),3.284008) and is_equal_approx(UI.get_value(app,"room.ambient"),.05), "Reset-all refreshes all menu controls")
 	app.close_settings()
 	var y := InputEventJoypadButton.new()
