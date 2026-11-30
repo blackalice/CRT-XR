@@ -101,7 +101,7 @@ $candy = Join-Path $root 'build/candy-cab'
 if (Test-Path -LiteralPath (Join-Path $candy 'cabinet.scn')) {
     $candyOut = Join-Path $out 'assets/candy-cab'
     New-Item -ItemType Directory -Force $candyOut | Out-Null
-    foreach ($name in @('cabinet.scn','manifest.json')) { Copy-Item -LiteralPath (Join-Path $candy $name) -Destination $candyOut -Force }
+    foreach ($name in @('cabinet.scn','manifest.json','neighbour.res')) { Copy-Item -LiteralPath (Join-Path $candy $name) -Destination $candyOut -Force }
 }
 $godotNotices = Join-Path $out 'licenses/godot'
 New-Item -ItemType Directory -Force $godotNotices | Out-Null
