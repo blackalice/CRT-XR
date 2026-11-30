@@ -65,6 +65,9 @@ var rom_path := ""
 var content_path := ""
 var rom_hash := ""
 var core_identity := ""
+## Saves this session couldn't load: before one is written over, it's copied
+## aside (<file>.kept), so a save a core update made unloadable isn't lost.
+var rejected_saves := {}
 var system_id := "snes"
 var save_directory := "user://saves"
 var display_aspect := 4.0 / 3.0
@@ -195,6 +198,7 @@ func stop_for_launch() -> bool:
 		thumbnail.resize(mini(256, roundi(192.0 * display_aspect)), 192, Image.INTERPOLATE_NEAREST)
 		envelope["thumbnail"] = thumbnail.save_png_to_buffer()
 	var resume_path := auto_path()
+	var protect: bool = rejected_saves.has(resume_path)
 	var ram_path := battery_path()
 	var preserve_ram := loaded and sram_restore_ok
 	var previous_ram := sram_written
@@ -204,6 +208,7 @@ func stop_for_launch() -> bool:
 			var state: PackedByteArray = native_core.save_state()
 			if state.is_empty(): return "Could not save automatic resume: " + str(native_core.last_error())
 			envelope["state"] = state
+			if protect: keep_rejected(resume_path)
 			var saved := StateStore.write_state(resume_path, envelope)
 			if saved != OK: return "Could not save automatic resume: " + error_string(saved)
 		if preserve_ram:
@@ -241,12 +246,14 @@ func load_from_async(path: String, description: String) -> bool:
 	var identity := core_identity
 	var error: String = await run_job(func():
 		var envelope := state_details(path)
-		if envelope.get("rom") != hash or envelope.get("core") != identity: return "Save is unreadable or does not match this game. Your save was kept."
+		var problem := state_problem(envelope, hash)
+		if not problem.is_empty(): return problem
 		var restored: bool = native_core.load_state(envelope.state)
 		if not restored and native_core.run_frame(0): restored = native_core.load_state(envelope.state)
-		return "" if restored else str(native_core.last_error()))
+		return "" if restored else refused_message(envelope, identity, str(native_core.last_error())))
 	transition_busy = false
 	if not error.is_empty():
+		rejected_saves[path] = true
 		report(error, true)
 		return false
 	restart_audio()
@@ -1032,6 +1039,26 @@ static func state_path_for(path: String, slot: int) -> String:
 static func state_details(path: String) -> Dictionary:
 	return StateStore.read_state(path)
 
+## Why a save can't be offered to this game's core, or "" when it can. The
+## core (name and version) isn't checked: each core keeps its own save folder,
+## and a core update shouldn't strand saves its new version can still load.
+static func state_problem(envelope: Dictionary, hash: String) -> String:
+	if envelope.is_empty() or not envelope.has("state"): return "This save couldn't be read: the file is damaged or incomplete. It was kept as it is."
+	if envelope.get("rom") != hash: return "This save belongs to a different copy of this game. It was kept as it is."
+	return ""
+
+## When the core refused a save: say which core made it, if it was another version.
+static func refused_message(envelope: Dictionary, identity: String, error: String) -> String:
+	var made_by := str(envelope.get("core", ""))
+	if not made_by.is_empty() and made_by != identity:
+		return "This save was made by %s, and %s couldn't load it. It was kept as it is." % [made_by, identity]
+	return "This save couldn't be loaded%s. It was kept as it is." % ((" (%s)" % error) if not error.is_empty() else "")
+
+## A save this session couldn't load is copied aside before it's written over.
+static func keep_rejected(path: String) -> void:
+	if FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".kept"):
+		DirAccess.copy_absolute(path, path + ".kept")
+
 static func state_metadata(path: String) -> Dictionary:
 	return StateStore.metadata(path)
 
@@ -1055,6 +1082,7 @@ func save_state_async(slot := 0) -> bool:
 		return false
 	var native_core := core
 	var path := state_path(slot)
+	var protect: bool = rejected_saves.has(path)
 	var envelope := {"format": 1, "rom": rom_hash, "core": core_identity, "saved_at": int(Time.get_unix_time_from_system()), "game": rom_path.get_file()}
 	if last_frame != null:
 		var image := last_frame.duplicate()
@@ -1065,6 +1093,7 @@ func save_state_async(slot := 0) -> bool:
 		var state: PackedByteArray = native_core.save_state()
 		if state.is_empty(): return "Could not save state: " + str(native_core.last_error())
 		envelope["state"] = state
+		if protect: keep_rejected(path)
 		var saved := StateStore.write_state(path, envelope)
 		return "" if saved == OK else "Could not save state: " + error_string(saved))
 	transition_busy = false
@@ -1118,6 +1147,7 @@ func save_to(path: String, description: String) -> bool:
 		var width := mini(256,roundi(192.0*display_aspect))
 		thumbnail.resize(width,maxi(1,roundi(width/display_aspect)),Image.INTERPOLATE_NEAREST)
 		envelope["thumbnail"]=thumbnail.save_png_to_buffer()
+	if rejected_saves.has(path): keep_rejected(path)
 	var saved := StateStore.write_state(path, envelope)
 	if saved != OK:
 		report("Could not save state: " + error_string(saved), true)
@@ -1159,15 +1189,18 @@ func load_from(path: String, description: String) -> bool:
 	drain_async()
 	if not loaded: return false
 	var envelope := state_details(path)
-	if envelope.get("rom")!=rom_hash or envelope.get("core")!=core_identity:
-		report("Save is unreadable or does not match this ROM and core. Your save file has been kept.",true)
+	var problem := state_problem(envelope, rom_hash)
+	if not problem.is_empty():
+		rejected_saves[path] = true
+		report(problem, true)
 		return false
 	var restored: bool = core.load_state(envelope.state)
 	# Mupen64Plus-Next starts its console on the first frame and refuses a state
 	# before then (as when resuming straight after loading): run it and retry.
 	if not restored and core.run_frame(0): restored = core.load_state(envelope.state)
 	if not restored:
-		report(str(core.last_error()), true)
+		rejected_saves[path] = true
+		report(refused_message(envelope, core_identity, str(core.last_error())), true)
 		return false
 	restart_audio()
 	accumulator = 0.0
@@ -1191,6 +1224,7 @@ func clear_game() -> void:
 	content_path = ""
 	rom_hash = ""
 	core_identity = ""
+	rejected_saves.clear()
 	preview_copy = ""
 
 ## A load that failed after the previous game stopped: report it and leave the

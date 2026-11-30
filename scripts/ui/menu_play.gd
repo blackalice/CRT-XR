@@ -127,7 +127,8 @@ func _perform_state_action(saving: bool, slot: int) -> void:
 		# A loaded save is where you want to be: back to the game.
 		if not saving and menu.mode=="states": host.close_settings(); return
 		menu.notify(host.emulator.status)
-	else: menu.show_error(host.emulator.status+". Check the save folder and available storage.")
+	# A failed save is about the folder or space; a failed load already says why.
+	else: menu.show_error(host.emulator.status+(". Check the save folder and available storage." if saving else ""))
 	menu.refresh()
 
 ## The width of Home and Pause's reading area, the 852 px between x = 54 and 906 on a

@@ -26,6 +26,21 @@ func run() -> void:
 	check(not session.state_details(automatic).get("state", PackedByteArray()).is_empty(), "automatic resume is committed before unloading")
 	check(await session.load_rom_async(rom) and await session.load_auto_async(), "background Continue restores the saved game")
 	check(session.loaded and not session.transition_busy, "Continue publishes a usable session")
+	# A save from an older version of the same core still loads (core updates
+	# used to strand every save); one from another copy of the game is refused,
+	# and copied aside before this session writes over it.
+	var Store = preload("res://scripts/emulation/state_store.gd")
+	var envelope: Dictionary = session.state_details(automatic)
+	envelope["core"] = "Snes9x 0.1 (older build)"
+	Store.write_state(automatic, envelope)
+	check(await session.load_auto_async(), "a save from an older version of the core loads")
+	envelope["rom"] = "not-this-game"
+	Store.write_state(automatic, envelope)
+	check(not await session.load_auto_async() and session.status.contains("different copy"), "a save from another copy of the game is refused, saying why: " + session.status)
+	session.auto_saved = false
+	check(await session.stop_for_launch() and FileAccess.file_exists(automatic + ".kept") and session.state_details(automatic + ".kept").get("rom") == "not-this-game", "the refused resume point is kept aside before it's written over")
+	DirAccess.remove_absolute(automatic + ".kept")
+	check(await session.load_rom_async(rom), "the game loads again after the refused save")
 	session.save_directory = "user://nonexistent-async-test-parent/saves"
 	session.auto_saved = false
 	check(not await session.stop_for_launch(), "failed automatic save cancels teardown")
