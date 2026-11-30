@@ -10,18 +10,29 @@ static func definitions(system: String) -> Array:
  return Registry.SYSTEMS.get(system, Registry.BASE.get(system, {})).get("core_options", [])
 static func section(system: String, game: String = "") -> String:
  return ("game." + game + "." if not game.is_empty() else "console.") + system
+## The parsed file, kept between calls: menus ask for option values many times
+## a second. Read again only when the file changed (here or elsewhere).
+static var cached: ConfigFile = null
+static var cached_stamp := -1
+static func config() -> ConfigFile:
+ var stamp := FileAccess.get_modified_time(PATH) if FileAccess.file_exists(PATH) else 0
+ if cached == null or stamp != cached_stamp:
+  cached = Store.new().read(PATH)
+  cached_stamp = stamp
+ return cached
 static func read_value(system: String, game: String, key: String) -> String:
- var cfg := Store.new().read(PATH)
+ var cfg := config()
  var value = cfg.get_value(section(system, game), key, "")
  return value if value is String else ""
 static func write_value(system: String, game: String, key: String, value: String) -> Error:
  var cfg := Store.new().read(PATH)
+ cached = null
  if value.is_empty():
   if cfg.has_section_key(section(system, game), key): cfg.erase_section_key(section(system, game), key)
  else: cfg.set_value(section(system, game), key, value)
  return Store.write(PATH, cfg)
 static func overrides(system: String, game: String) -> Dictionary:
- var cfg := Store.new().read(PATH)
+ var cfg := config()
  var result := {}
  for option in definitions(system):
   var key: String = option[0]

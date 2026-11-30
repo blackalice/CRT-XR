@@ -1541,6 +1541,7 @@ func get_items() -> Array:
 	return []
 
 func render() -> void:
+	render_labels.clear()
 	connect_activity()
 	# Normal page changes keep the existing synchronous API. Background
 	# preparation is the only branch that yields between construction batches.
@@ -2053,6 +2054,13 @@ func reveal_selected() -> void:
 func within_column(control: Control) -> Rect2:
 	return Rect2(control.get_global_position() - column.get_global_position(), control.size)
 
+## Labels that cost real work (a catalog rebuilt, a file read) are worked out
+## once per render, not on every label refresh (ten a second).
+var render_labels := {}
+func once_per_render(key: String, make: Callable) -> String:
+	if not render_labels.has(key): render_labels[key] = str(make.call())
+	return render_labels[key]
+
 func refresh_labels() -> void:
 	if is_instance_valid(music_heading) and deck_text.is_valid():
 		var lines: PackedStringArray=deck_text.call()
@@ -2095,12 +2103,12 @@ func refresh_labels() -> void:
 	elif mode=="my_room": subtitle.text = "Room %d · %s" % [my_room+1,"✓ In use" if host.rooms.active()=="mine.%d" % my_room else ("Saved" if host.rooms.saved(my_room) else "Empty")]
 	elif mode=="look": subtitle.text = looks.subtitle()
 	elif mode=="plugin_settings": subtitle.text = plugin_settings.subtitle()
-	elif mode=="this_game": subtitle.text = this_game.subtitle()
+	elif mode=="this_game": subtitle.text = once_per_render("this_game", this_game.subtitle)
 	elif mode=="game_info": subtitle.text = games.info_subtitle()
 	elif mode=="look_games": subtitle.text = looks.chooser_subtitle()
 	elif mode=="my_preset": subtitle.text = "Picture preset %d · %s" % [pictures.my_preset+1,"✓ Active" if pictures.applied_preset()=="mine.%d" % pictures.my_preset else ("Saved" if pictures.my_preset_saved(pictures.my_preset) else "Empty")]
 	elif mode=="welcome": subtitle.text = welcome.subtitle()
-	elif mode=="slot": subtitle.text = "Scene %d  ·  %s" % [host.selected_profile+1,str(draft_names.get(host.selected_profile,setup_name()))]
+	elif mode=="slot": subtitle.text = once_per_render("slot", func(): return "Scene %d  ·  %s" % [host.selected_profile+1,str(draft_names[host.selected_profile]) if draft_names.has(host.selected_profile) else setup_name()])
 	else: subtitle.text = ""
 	# Highlighted when Picture changes belong to one game or to videos, not everything.
 	subtitle.add_theme_color_override("font_color",MenuSkin.AMBER if mode=="settings" and category==1 and not host.display_settings.content.is_empty() else MenuSkin.MUTED)
