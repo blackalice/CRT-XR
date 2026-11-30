@@ -425,7 +425,7 @@ func reveal() -> void:
 func _launch_game(path: String, continuing: bool, slot: int, generation: int) -> void:
 	# A zipped disc is hundreds of megabytes: unpack it in the background while
 	# the room keeps tracking, then start it.
-	if host.emulator.needs_unpacking(path): await unpack_then_launch(path, continuing); return
+	if host.emulator.needs_unpacking(path): await unpack_then_launch(path, continuing, slot); return
 	# Draw one loading card before the background save/unload/boot sequence.
 	# The same card owns the complete transition to the selected game.
 	if host.shows_loading_card(path):
@@ -477,7 +477,8 @@ func _launch_game(path: String, continuing: bool, slot: int, generation: int) ->
 
 ## Back to the room while the disc unpacks: the TV shows the loading card and its
 ## progress, then the game boots behind it.
-func unpack_then_launch(path: String, continuing: bool) -> void:
+## Unpacks a zipped disc, then plays it: from the save slot chosen, if any.
+func unpack_then_launch(path: String, continuing: bool, slot := -1) -> void:
 	var emulator: Node = host.emulator
 	if not emulator.unpacking.is_empty() and emulator.unpacking != path:
 		menu.show_error("Another disc is still being unpacked. Try again when it is ready."); return
@@ -499,7 +500,7 @@ func unpack_then_launch(path: String, continuing: bool) -> void:
 			host.end_loading()
 			if not menu.visible: host.toggle_settings()
 			menu.show_error("Could not unpack %s: %s" % [GameTitle.of(path), error]); return
-		launch_game(path, continuing),
+		launch_game(path, continuing, slot),
 		CONNECT_ONE_SHOT)
 	host.was_paused_before_menu = false
 	host.close_settings()
