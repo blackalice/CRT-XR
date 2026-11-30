@@ -98,8 +98,20 @@ topper card shows the playing game's title, maker and year, and the lit badge
 shows the game's marquee from your scrapes (ES-DE `marquees`). Your own topper
 or badge print is left alone.
 
+Its **Cabinet finish** is the original cream or black (Room › Furniture & props,
+with its art), remembered like the wide TV's. In glasses black is see-through,
+so a black cabinet leaves its screen, control panel and prints standing in the
+room.
+
+The menus show what applies to the screen in view: at the cabinet, Arcade
+lights, its finish and art, and no table props, bedroom lighting, TV finishes or
+casing shading (nor the floor choice while Arcade surroundings lays the arcade
+carpet); at a TV, none of the arcade's rows, and the wide TV's finish only on
+the wide TV. The quick Room tile becomes Arcade lights at the cabinet, and the
+built-in bedroom rooms point there.
+
 The arcade has its own lights. The bedroom's lamp, fill and rim light, window,
-time of day and lightning don't apply at the cabinet (their rows are greyed out);
+time of day and lightning don't apply at the cabinet;
 **Arcade lights** (Dark, Dim, Lit) sets a soft overhead light, cool like
 fluorescent tubes and without shadows, that shapes the cabinets: tops lit,
 undersides dark. In Dark your screen and the cabinets beside you are the only

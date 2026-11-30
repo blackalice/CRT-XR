@@ -231,9 +231,32 @@ func run() -> void:
 	var ids := rows.map(func(row): return row.id)
 	var all_rows := []
 	for room_page in app.menu.catalog.pages(3): all_rows.append_array(room_page.rows)
-	var lamp_rows := all_rows.filter(func(row): return row.id == "room.key_energy")
-	check(all_rows.any(func(row): return row.id == "room.arcade_lights") and not lamp_rows.is_empty() and lamp_rows[0].get("disabled", false), "Room offers Arcade lights and greys out the bedroom's lamp")
-	check("room.cabinet_art_copy" in ids and "room.cabinet_art_reload" in ids and rows.filter(func(row): return row.id == "room.clock_radio").front().get("disabled", false), "Room offers the cabinet art and greys out the table props")
+	var all_ids := all_rows.map(func(row): return row.id)
+	# The right options at the right time: at the cabinet, its own; the
+	# bedroom's lamp, table props, TV finishes and casing shading aren't shown.
+	check("room.arcade_lights" in all_ids and not all_ids.any(func(id): return id in ["room.key_energy","room.ambient","room.follow_clock","room.lamp_side","room.lightning"]), "At the cabinet: Arcade lights, and none of the bedroom's lighting")
+	check("room.cabinet_art_copy" in ids and "room.cabinet_art_reload" in ids and "room.candy_finish" in ids and not ids.any(func(id): return id in ["room.clock_radio","room.vcr","room.table_lamp","room.wide_finish","room.cabinet_ao_strength","room.floor_style"]), "Furniture shows the cabinet's art and finish, not the table props, TV finishes or the floor the arcade carpet covers")
+	var bedroom_rooms := all_rows.filter(func(row): return str(row.id).begins_with("room.look."))
+	check(not bedroom_rooms.is_empty() and bedroom_rooms.all(func(row): return row.get("disabled", false)), "The built-in bedroom rooms point to Arcade lights")
+	var quick_ids: Array = app.menu.catalog.pages(app.menu.EVERYDAY)[0].rows.map(func(row): return row.id)
+	check("quick.arcade_lights" in quick_ids and not "quick.room" in quick_ids, "The quick Room tile is Arcade lights at the cabinet")
+	# The black finish: the resin shell and the coin doors (the body's paint).
+	var shell: MeshInstance3D = world.television.get_node("ImportedCabinet").get_child(0)
+	world.set_candy_finish(1)
+	var resin: StandardMaterial3D = null
+	for i in shell.mesh.get_surface_count():
+		if (shell.mesh as ArrayMesh).surface_get_name(i) == "ACWhiteResin": resin = shell.get_surface_override_material(i)
+	var body: Color = (shell.get_meta("panel") as ShaderMaterial).get_shader_parameter("body_colour")
+	check(resin != null and resin.albedo_color.v < 0.1 and body.a == 1.0 and body.v < 0.1, "A black finish paints the shell and coin doors black")
+	world.set_candy_finish(0)
+	check(resin.albedo_color.v > 0.8 and (shell.get_meta("panel") as ShaderMaterial).get_shader_parameter("body_colour").a == 0.0, "Cream puts the original back")
+	app.close_settings()
+	app.set_cabinet("standard")
+	await settle()
+	app.menu.open_settings(); app.menu.category = 3
+	var tv_ids := []
+	for room_page in app.menu.catalog.pages(3): tv_ids.append_array(room_page.rows.map(func(row): return row.id))
+	check("room.key_energy" in tv_ids and "room.clock_radio" in tv_ids and not tv_ids.any(func(id): return id in ["room.arcade_lights","room.candy_finish","room.arcade_room","room.wide_finish"]), "At the standard TV: the bedroom's lighting and props, no arcade rows and no wide TV finish")
 	app.close_settings()
 	app.free()
 	await settle()

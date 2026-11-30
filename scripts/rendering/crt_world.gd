@@ -14,6 +14,8 @@ const CABINETS := ["standard", "wide", "candy"]
 var cabinet := "standard"
 const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 var wide_finish := 0
+## The arcade cabinet's finish (CandyCabinet.FINISHES: 0 Cream, 1 Black).
+var candy_finish := 0
 var cabinet_nodes: Array[Node] = []
 var spill_strength: float = Showcase.ROOM.spill_strength
 var screen_light := preload("res://scripts/rendering/screen_light.gd").new()
@@ -173,7 +175,7 @@ func build(signal_texture: Texture2D) -> void:
 func _build_geometry() -> void:
 	var existing := television.get_children()
 	if cabinet == CandyCabinet.ID:
-		imported_screen = CandyCabinet.load_cabinet(television)
+		imported_screen = CandyCabinet.load_cabinet(television, candy_finish)
 		if not imported_screen.is_empty():
 			_build_arcade_floor()
 			_finish_geometry(existing)
@@ -254,6 +256,11 @@ func set_wide_finish(value: int) -> void:
 	wide_finish = clampi(value, 0, 1)
 	var cabinet := television.get_node_or_null("ImportedCabinet")
 	if widescreen and cabinet != null: ImportedCRT.WideFinish.apply(cabinet, wide_finish)
+
+func set_candy_finish(value: int) -> void:
+	candy_finish = clampi(value, 0, CandyCabinet.FINISHES.size() - 1)
+	var cab := _candy_mesh()
+	if cab != null: CandyCabinet.apply_finish(cab, candy_finish)
 
 ## The tilt of the screen: the arcade cabinet's leans back, the TVs' don't.
 func screen_basis() -> Basis:

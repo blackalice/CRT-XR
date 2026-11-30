@@ -34,7 +34,7 @@ static func available() -> bool:
 ## Builds the cabinet under `parent` with its screen centred on SCREEN_ANCHOR.
 ## Returns the same shape of dictionary as ImportedCRT.load_cabinet, plus the
 ## screen's tilt, or {} when the prepared cabinet isn't installed.
-static func load_cabinet(parent: Node3D) -> Dictionary:
+static func load_cabinet(parent: Node3D, finish := 0) -> Dictionary:
 	if not available(): return {}
 	var manifest = JSON.parse_string(FileAccess.get_file_as_string(folder().path_join("manifest.json")))
 	var packed := load(folder().path_join("cabinet.scn")) as PackedScene
@@ -43,6 +43,7 @@ static func load_cabinet(parent: Node3D) -> Dictionary:
 	var cabinet := packed.instantiate() as MeshInstance3D
 	apply_art(cabinet)
 	panel_material(cabinet, manifest.get("controls", {}))
+	apply_finish(cabinet, finish)
 	var holder := Node3D.new()
 	holder.name = "ImportedCabinet"
 	holder.set_meta("cabinet", ID)
@@ -65,6 +66,29 @@ static func load_cabinet(parent: Node3D) -> Dictionary:
 		"depth": depth, "bottom": bounds.position.y, "cabinet_bounds": bounds, "cabinet": ID,
 		"tilt": deg_to_rad(float(screen.get("tilt_degrees", 0.0))),
 		"halo_bounds": AABB(Vector3(-halo_half.x, ImportedCRT.SCREEN_ANCHOR.y - halo_half.y, 0.0), Vector3(halo_half.x * 2.0, halo_half.y * 2.0, 0.01))}
+
+## The cabinet's finish, as the wide TV has one: the original cream, or black.
+## [name, body colour, its roughness]. The resin shell is its own surface; the
+## body-painted plain parts (BODY_ID) follow it in cab_solid.
+const BODY_ID := 30
+const FINISHES := [["Cream", Color(0.8756, 0.8703, 0.8489), 0.22], ["Black", Color(0.05, 0.052, 0.058), 0.2]]
+static func apply_finish(cabinet: MeshInstance3D, finish: int) -> void:
+	var chosen: Array = FINISHES[clampi(finish, 0, FINISHES.size() - 1)]
+	var mesh := cabinet.mesh as ArrayMesh
+	for i in mesh.get_surface_count():
+		var name := mesh.surface_get_name(i)
+		if name == "ACWhiteResin":
+			var resin := cabinet.get_surface_override_material(i) as StandardMaterial3D
+			if resin == null:
+				resin = (mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+				cabinet.set_surface_override_material(i, resin)
+			resin.albedo_color = chosen[1]
+			resin.roughness = chosen[2]
+		elif name == "solid":
+			var solid := cabinet.get_surface_override_material(i) as ShaderMaterial
+			if solid != null:
+				var colour: Color = chosen[1]
+				solid.set_shader_parameter("body_colour", Color(colour.r, colour.g, colour.b, 0.0 if finish == 0 else 1.0))
 
 ## The cabinets either side at the arcade: the same cabinet simplified to one
 ## plain-coloured surface (prepare-candy-cab.gd, neighbour.res), or null when

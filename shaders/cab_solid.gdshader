@@ -15,6 +15,10 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx, cull_disabled;
 
 uniform float plastic_roughness = 0.6; // scales non-metal roughness
+// The cabinet's finish: parts painted the body's colour (vertex colour alpha
+// 30, the coin doors) take body_colour when its alpha is set (Black).
+uniform vec4 body_colour = vec4(0.0);
+varying float body;
 // ...but never below this: a near-mirror finish shows the model's long thin
 // triangles as streaks in its highlights.
 uniform float min_roughness = 0.12;
@@ -34,6 +38,7 @@ vec3 turn(vec3 v, vec3 k, float angle) {
 
 void vertex() {
 	int id = int(round(COLOR.a * 255.0));
+	body = id == 30 ? 1.0 : 0.0;
 	if (id >= 1 && id <= 16) {
 		if (((pressed >> (id - 1)) & 1) != 0) VERTEX -= press * press_depth;
 	} else if (id == 20 || id == 21) {
@@ -47,7 +52,8 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb * UV.x;
+	vec3 paint = mix(COLOR.rgb, body_colour.rgb, body * body_colour.a);
+	ALBEDO = paint * UV.x;
 	float rough = UV2.y < 0.3 ? max(UV2.x * plastic_roughness, min(UV2.x, min_roughness)) : UV2.x;
 	// Specular anti-aliasing: where the normal turns quickly across a pixel the
 	// highlight is widened to match, so faceted curves don't streak or shimmer.

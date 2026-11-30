@@ -38,6 +38,8 @@ const DROP := ["ACCharVinylBubBob", "ACCharVinylLockNChase", "ACCharVinylMKII", 
 	"ACCharVinylTerraCresta", "ACCharVinylRyu", "ACRearDecalAtlas", "ACCRTScreenPlay", "ACCRTGlassShield"]
 const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 const SOLID := "solid"
+## Plain-part materials painted the body's colour.
+const BODY_PAINT := ["ACWhiteDoorSteel"]
 ## Moving control parts: 1-6 player 1's buttons, 7-12 player 2's, 13-14 the
 ## start buttons, 20/21 the sticks. Collars and rims stay put.
 static var _button := RegEx.create_from_string(r"^AC_P([12])Btn_(\d)_(Dome|Wall|Pivot)$")
@@ -107,7 +109,10 @@ func run() -> void:
 			var uvs = arrays[Mesh.ARRAY_TEX_UV]
 			var basis := transform.basis.inverse().transposed()
 			var colour := material.albedo_color if material else Color.WHITE
-			colour.a = float(id) / 255.0
+			# The body's paint in the plain parts (the coin doors' white steel):
+			# repainted with the resin for the cabinet's finish (cab_solid BODY_ID).
+			var surface_id := CandyCabinet.BODY_ID if id == 0 and name in BODY_PAINT else id
+			colour.a = float(surface_id) / 255.0
 			var finish := Vector2(material.roughness, material.metallic) if material else Vector2(0.8, 0.0)
 			for i in vertices.size():
 				group.vertices.append(transform * vertices[i])

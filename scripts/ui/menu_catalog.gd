@@ -109,6 +109,10 @@ const FLAT_ROOM_KEPT := ["room.preset","room.custom","room.ambience","room.ambie
 ## The TV model only shapes the flat screen in TV's shape; on the whole display
 ## it changes nothing.
 const FLAT_WHOLE_UNUSED := ["picture.cabinet","picture.tv_policy","picture.video_policy"]
+## The bedroom's lighting rows, not shown at the arcade cabinet (Arcade lights
+## replaces them there).
+const BEDROOM_LIGHTING := ["room.ambient","room.key_energy","room.fill_energy","room.warmth","room.rim_light","room.shadows","room.shadow_strength","room.follow_clock","room.lightning","room.lamp_height","room.lamp_side"]
+
 ## Rows that Basic settings leave out: fine-tuning most people never need. They
 ## keep working at their current values; Show advanced settings brings them back.
 const ADVANCED := ["tracking.diagnostics","view.tv_scale","view.distance_speed","view.edge_fade","view.scene_msaa",
@@ -401,6 +405,9 @@ func cabinet_art_rows() -> Array:
 	var own: int = Candy.own_art_count()
 	var rows: Array = [
 		toggle("room.arcade_room","Arcade surroundings",w,"arcade_room",true,"At the arcade cabinet, an arcade carpet that glows under blacklight and a cabinet either side glowing in attract mode, instead of the bedroom floor.",w.apply_room_settings),
+		{"id":"room.candy_finish","label":"Cabinet finish","kind":"choice","choices":Candy.FINISHES.map(func(f): return f[0]),"default":0,"visual":true,
+			"getter":func(): return w.candy_finish,"setter":func(value): w.set_candy_finish(value),
+			"help":"The original cream, or black. In glasses black is see-through, so a black cabinet leaves its screen, panel and prints standing in your room. Remembered for the arcade cabinet."},
 		action("room.cabinet_art_copy","Copy the cabinet art to edit",func():
 			var copied: int = Candy.copy_art_for_editing()
 			menu.notify("Copied %d files to %s" % [copied, folder] if copied > 0 else "The art is already in " + folder)
@@ -842,6 +849,7 @@ func category_pages(category: int) -> Array:
 			return [page("Looks",presets,editing,scope),page("Tube",crt,editing,scope),page("Colour & signal",signal_rows,editing,scope),page("Fit & TV",fitting,editing,scope)]
 		3:
 			var groups := {"Lighting":[],"Materials":[],"Placement":[]}
+			var at_cabinet: bool = w.cabinet == w.CandyCabinet.ID
 			var tips := {
 				"ambient":"Fills darker areas without casting additional shadows.","key_energy":"Brightness of the warm lamp; does not change the game image.",
 				"fill_energy":"Soft front illumination to stop dark plastic losing detail.","warmth":"Balances the room lighting between cooler and warmer tones.",
@@ -879,13 +887,13 @@ func category_pages(category: int) -> Array:
 			groups.Placement[0]["section"] = "LAMP POSITION & ROOM EDGE"
 			groups.Lighting.append_array(groups.Placement)
 			# The arcade has its own lights: the bedroom's lamp, window and time of
-			# day don't apply at the cabinet.
-			if w.cabinet == w.CandyCabinet.ID:
+			# day aren't shown at the cabinet, and Arcade lights isn't shown at a TV.
+			if at_cabinet:
+				groups.Lighting = groups.Lighting.filter(func(row): return row.id not in BEDROOM_LIGHTING)
 				for row in groups.Lighting:
-					if row.id in ["room.ambient","room.key_energy","room.fill_energy","room.warmth","room.rim_light","room.shadows","room.follow_clock","room.lightning","room.lamp_height","room.lamp_side","room.shadow_strength"]:
-						row.disabled=true; row.disabled_reason="The arcade cabinet uses Arcade lights instead."
+					if row.id == "room.fade_begin": row["section"] = "ROOM EDGE"
 				groups.Lighting.push_front({"id":"room.arcade_lights","label":"Arcade lights","kind":"choice","choices":w.ARCADE_LIGHTS.map(func(level): return level[0]),"default":h.Showcase.ROOM.arcade_lights,"visual":true,
-					"getter":func(): return w.arcade_lights,"setter":func(value): w.arcade_lights=value; w.apply_room_settings(),
+					"getter":func(): return w.arcade_lights,"setter":func(value): w.arcade_lights=value; w.apply_room_settings(); h.settings_dirty=true,
 					"help":"How lit the arcade is around your cabinet: Dark (your screen and the cabinets beside you are almost the only light), Dim, or Lit. The bedroom's lamp, window and time of day don't apply here."})
 			var props: Array = [
 				toggle("room.clock_radio","Clock radio",w,"show_clock_radio",true,"A clock radio beside the TV showing the time on a dim red display. Music plays from its side of the room.",w.apply_room_settings),
@@ -896,21 +904,22 @@ func category_pages(category: int) -> Array:
 				toggle("room.table_lamp","Table lamp",w,"show_table_lamp",false,"A lamp at the back of the table carries the room's warm light, instead of a lamp you can't see. Lamp brightness sets how bright it glows.",func(): w.apply_room_settings(); menu.refresh())]
 			if not w.show_game_boxes and not props[-1].get("disabled",false):
 				props[-1].disabled=true; props[-1].disabled_reason="Show the game boxes first."; props[-1].help += " " + props[-1].disabled_reason
-			var furniture: Array = [{"id":"room.floor_style","label":"Floor","kind":"choice","choices":w.FLOOR_STYLES,"default":h.Showcase.ROOM.floor_style,"visual":true,
+			var furniture: Array = [] if at_cabinet and w.arcade_room else [{"id":"room.floor_style","label":"Floor","kind":"choice","choices":w.FLOOR_STYLES,"default":h.Showcase.ROOM.floor_style,"visual":true,
 					"getter":func(): return w.floor_style,"setter":func(value): w.floor_style=value; w.apply_room_settings(),
-					"help":"90s confetti carpet, a plain wool carpet with natural wear, wooden floorboards, or a 90s arcade carpet that glows under blacklight. At the arcade cabinet, Arcade surroundings lays the arcade carpet."},
-				{"id":"room.wide_finish","label":"Wide TV finish","kind":"choice","choices":["Silver","Black"],"default":0,"visual":true,
+					"help":"90s confetti carpet, a plain wool carpet with natural wear, wooden floorboards, or a 90s arcade carpet that glows under blacklight. At the arcade cabinet, Arcade surroundings lays the arcade carpet."}]
+			if w.cabinet == "wide":
+				furniture.append({"id":"room.wide_finish","label":"Wide TV finish","kind":"choice","choices":["Silver","Black"],"default":0,"visual":true,
 					"getter":func(): return w.wide_finish,"setter":func(value): w.set_wide_finish(value),
-					"help":"Silver with dark graphics, or black with off-white graphics. Remembered for the wide TV across games and videos."}]
-			if w.cabinet == w.CandyCabinet.ID:
-				for index in range(props.size()):
-					if props[index].id in ["room.clock_radio","room.clock_24_hour","room.vcr","room.game_boxes","room.game_cover","room.table_lamp"]:
-						props[index].disabled=true; props[index].disabled_reason="The arcade cabinet stands without the table."
-			props[0]["section"] = "PROPS"
-			furniture.append_array(props)
-			if w.cabinet == w.CandyCabinet.ID: furniture.append_array(cabinet_art_rows())
-			groups.Materials[0]["section"] = "FINISH"
-			furniture.append_array(groups.Materials)
+					"help":"Silver with dark graphics, or black with off-white graphics. Remembered for the wide TV across games and videos."})
+			# The table and its props stand only with a TV.
+			if not at_cabinet:
+				props[0]["section"] = "PROPS"
+				furniture.append_array(props)
+			else: furniture.append_array(cabinet_art_rows())
+			# The casing shading and grain are the TVs' own.
+			var materials: Array = groups.Materials.filter(func(row): return not at_cabinet or row.id not in ["room.cabinet_ao_strength","room.cabinet_grain_strength"])
+			materials[0]["section"] = "FINISH"
+			furniture.append_array(materials)
 			var presets: Array = room_rows()
 			return [page("Rooms",presets),page("Lighting",groups.Lighting),page("Furniture & props",furniture),page("TV moments",tv_effect_rows())]
 		4:
@@ -1002,7 +1011,11 @@ func category_pages(category: int) -> Array:
 				if id.is_empty(): menu.pictures.restore_custom_picture()
 				elif id.begins_with("mine."): menu.pictures.apply_my_preset(int(id.get_slice(".",1)))
 				else: menu.pictures.apply_preset(id),"help":"Choose a look. Custom brings back your own tuned picture; save your own in Picture → Looks.","visual":true})
-			quick.append(menu.room_choice("quick.room"))
+			if h.world.cabinet == h.world.CandyCabinet.ID:
+				quick.append({"id":"quick.arcade_lights","label":"Arcade lights","kind":"choice","choices":h.world.ARCADE_LIGHTS.map(func(level): return level[0]),"visual":true,"row_icon":"lamp",
+					"getter":func(): return h.world.arcade_lights,"setter":func(value): h.world.arcade_lights=int(value); h.world.apply_room_settings(); h.settings_dirty=true,
+					"help":"How lit the arcade is around your cabinet: Dark, Dim or Lit."})
+			else: quick.append(menu.room_choice("quick.room"))
 			quick.append(number("quick.game_volume","Game volume",h.music,"game_volume",0,1,.05,1,"percent","",h.music.apply,false))
 			# The TV and its fit as two quick choices; each keeps the other as it is.
 			var prefs = h.display_settings
@@ -1076,7 +1089,10 @@ func room_rows() -> Array:
 	var room_tips := {"dark":"Only the TV lights the room.","late":"Dim and warm, for late at night.","dim":"A dark room tuned for XR glasses.","warm":"A lamp-lit evening bedroom.","bright":"Even light, to see the TV and the props clearly."}
 	for pair in h.rooms.BUILT_IN:
 		var room_id: String = pair[0]
-		presets.append(action("room.look." + room_id, pair[1], func(): h.rooms.apply(room_id); h.rebuild_settings(), room_tips.get(room_id, ""), false, "✓ Active" if room_now == room_id else "Apply"))
+		var preset := action("room.look." + room_id, pair[1], func(): h.rooms.apply(room_id); h.rebuild_settings(), room_tips.get(room_id, ""), false, "✓ Active" if room_now == room_id else "Apply")
+		if h.world.cabinet == h.world.CandyCabinet.ID:
+			preset.disabled = true; preset.disabled_reason = "These light the bedroom. At the arcade cabinet, use Lighting → Arcade lights."
+		presets.append(preset)
 	presets[0]["section"] = "BUILT-IN ROOMS"
 	if FileAccess.file_exists(h.rooms.CUSTOM_PATH):
 		presets.append(unavailable(action("room.custom", "Restore my custom room", func(): h.rooms.apply(""); h.rebuild_settings(), "Brings back the room you had tuned yourself before choosing a preset.", room_now.is_empty()), "Your custom room is already in use."))
