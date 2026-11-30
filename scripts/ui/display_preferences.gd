@@ -110,6 +110,10 @@ func read(config: ConfigFile) -> void:
 	elif not initialized:
 		data.defaults.game="wide" if bool(config.get_value("room","widescreen",false)) else "standard"
 		if not config.get_sections().is_empty(): data.game_tv_policy = "custom"
+	if saved is Dictionary and not saved.get("arcade_default_repaired", false):
+		for activity in ["game","video"]:
+			if data.defaults.get(activity,"") == "candy": data.defaults[activity]="wide" if activity=="video" else "standard"
+	data["arcade_default_repaired"] = true
 	for activity in ["game","video"]:
 		if data.defaults.get(activity,"") not in SCREENS: data.defaults[activity]="wide" if activity=="video" else "standard"
 	for group in ["platforms","games","videos"]:
@@ -410,7 +414,8 @@ func inherit_picture() -> void:
 func context_label() -> String:
 	if not editing_look.is_empty(): return "Look · " + look_name(editing_look)
 	var screen: String={"wide":"Wide TV","candy":"Arcade cabinet"}.get(screen_id(),"Standard TV")
-	if scope==2 or content.is_empty() and system.is_empty(): return "%s · All %ss" % [screen,kind]
+	if scope==2: return "%s · All %ss" % [screen,kind]
+	if content.is_empty() and system.is_empty(): return "%s · Nothing playing" % screen
 	if scope==1: return "%s · All %s games" % [screen,system.to_upper()]
 	return "%s · %s" % [screen,"This video" if kind=="video" else "This game"]
 
@@ -481,8 +486,10 @@ func begin_context(active: bool, key: String, keep_screen := false) -> void:
 func choose_screen(selected: String) -> void:
 	leave_context()
 	if selected not in SCREENS: selected = "standard"
+	var idle: bool = scope == 0 and content.is_empty() and not host.emulator.loaded and not host.video.loaded
 	if scope==0 and not content.is_empty(): set_preference("games" if kind=="game" else "videos",content,selected)
 	elif scope==1 and kind=="game" and not system.is_empty(): set_preference("platforms",system,selected)
+	elif idle: pass # just the screen showing now (remembered as the last screen below)
 	else:
 		data.defaults[kind]=selected
 		# The arcade cabinet for every game isn't one of the policies offered.

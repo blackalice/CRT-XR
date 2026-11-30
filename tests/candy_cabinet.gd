@@ -24,8 +24,20 @@ func run() -> void:
 	await settle()
 	var world = app.world
 	check(world.cabinet == "standard" and world.clock_radio != null, "Starts on the standard TV with its table props")
-	app.set_cabinet("candy")
+	# Nothing playing: choosing the cabinet (the quick TV tile) switches what's
+	# showing; it doesn't make it every game's and video's TV.
+	app.display_settings.choose_tv("candy")
 	await settle()
+	check(world.cabinet == "candy" and app.display_settings.data.defaults.game == "standard" and app.display_settings.data.defaults.video != "candy", "With nothing playing, picking the cabinet doesn't change every game's TV")
+	# Saved preferences where it did are repaired once.
+	var repair := ConfigFile.new()
+	var broken: Dictionary = app.display_settings.data.duplicate(true)
+	broken.defaults = {"game": "candy", "video": "candy"}; broken.erase("arcade_default_repaired")
+	repair.set_value("display_profiles", "data", broken)
+	var prefs_check = app.display_settings.get_script().new()
+	prefs_check.host = app
+	prefs_check.read(repair)
+	check(prefs_check.data.defaults.game == "standard" and prefs_check.data.defaults.video == "wide", "Saved defaults of the arcade cabinet for everything are repaired")
 	var holder: Node3D = world.television.get_node_or_null("ImportedCabinet")
 	check(world.cabinet == "candy" and not world.widescreen and holder != null and holder.get_meta("cabinet", "") == "candy", "The arcade cabinet replaces the TV")
 	check(world.television.get_node_or_null("TelevisionSupport") == null and world.clock_radio == null and world.game_boxes == null and world.table_lamp == null, "It stands without the table or table props")
