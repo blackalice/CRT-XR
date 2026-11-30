@@ -23,6 +23,10 @@ window/stretch/mode="disabled"
 
 import/use_multiple_threads=false
 
+[filesystem]
+
+import/blender/enabled=false
+
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"

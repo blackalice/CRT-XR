@@ -31,8 +31,11 @@
   },
   {
     "name": "Candy arcade cabinet",
-    "source": "build/candy-cab-source/source/astro-city.glb",
-    "source_sha256": "e9eec2baaf9cafc9ea83a57a8f5e852e1cd4ad85b4afcc9529b667ec8075b74c",
+    "source": "artwork/candy-cab-model/candycab-fixed.glb",
+    "source_sha256": "2077667ab8022351c5b2477262ae570f7a768772b777a00c9a914535be7aa96c",
+    "derived_from": "build/candy-cab-source/source/astro-city.glb",
+    "derived_from_sha256": "e9eec2baaf9cafc9ea83a57a8f5e852e1cd4ad85b4afcc9529b667ec8075b74c",
+    "edits": "Edited in Blender: the step under the control panel rebuilt; casters, rear service parts, screws, seams, coins and character stickers removed.",
     "prepared": "build/candy-cab/cabinet.scn",
     "source_url": "https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93",
     "author": "MATT (hendanagugar)",

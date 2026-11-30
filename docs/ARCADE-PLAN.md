@@ -28,10 +28,10 @@ Terra Cresta) and a Street Fighter II screenshot. None of it ships.
   panel follows the source's plate outline, so its panels sit under the buttons.
 - `scripts/prepare-candy-cab.gd` drops the character vinyls, rear serial
   plates, the screenshot and the model's own glass, swaps in the new art,
-  removes the underside screws, merges 310 meshes into 17 surfaces (plain
+  removes the underside screws, merges the meshes into 15 surfaces (plain
   colours share one surface through vertex colour), compresses textures to BC7,
   and records the screen rectangle in `build/candy-cab/manifest.json`.
-- Result: about 63k triangles, 17 draws per eye, 6.5 MB of textures.
+- Result: about 51k triangles (from Blender-edited source, `artwork/candy-cab-model/candycab-fixed.glb`), 15 draws per eye, 6.5 MB of textures.
 - Even without names or logos, the cabinet's shape follows a real Sega product.
   Treat that as a judgement call to confirm before release.
 

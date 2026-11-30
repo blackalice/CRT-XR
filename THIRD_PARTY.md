@@ -270,7 +270,9 @@ screen image; replaced the marquee, side stripes, control panel overlay, topper,
 instruction strip and caution seal with CRT XR's own art (`artwork/candy-cab/`:
 the side stripes, topper and caution seal CC0, drawn by
 `scripts/make-candy-cab-art.py`; the marquee, control panel and instruction
-strip drawn by hand for CRT XR); removed the underside screws and the model's screen and glass; merged
+strip drawn by hand for CRT XR); in Blender, rebuilt the step under the control
+panel and removed the casters, rear service parts, screws, seams and coins
+(`artwork/candy-cab-model/candycab-fixed.glb`); removed the underside screws and the model's screen and glass; merged
 meshes by material; rebuilt smooth normals on the plain parts; baked ambient
 occlusion; made a simplified copy for the cabinets beside it; compressed
 textures; scaled to the app's TV. Preparation:
