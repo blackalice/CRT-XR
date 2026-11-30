@@ -67,6 +67,9 @@ var throttles := 0
 ## Why the last run ended early: "", "limit" (the session's share is used) or
 ## "busy" (the server kept asking us to slow down).
 var stopped := ""
+## Requests in a row that got no answer at all (no connection).
+var unanswered := 0
+const MAX_UNANSWERED := 5
 ## Seconds to wait before the next request (Retry-After), set on 429 / 503.
 var wait_before := 0.0
 ## True while background work must wait (a game is loaded); checked before each request.
@@ -84,6 +87,7 @@ func summary(stopping := false) -> String:
 	match stopped:
 		"limit": parts.append("the rest next time (downloads are spread over a few sessions)")
 		"busy": parts.append("the server asked to slow down, so the rest will wait: try again later")
+		"offline": parts.append("no connection, so the rest will wait: try again when you're online")
 	if failed > 0:
 		var where := "GitHub" if source == "github" else "libretro's thumbnail server"
 		parts.append("%d couldn't be downloaded from %s: check the connection and try again" % [failed, where])
@@ -215,7 +219,7 @@ func plan(games: Array, retry := false) -> Array:
 func start(games: Array, retry := false) -> int:
 	if running: return 0
 	queue = plan(games, retry)
-	total = queue.size(); done = 0; found = 0; not_found = 0; failed = 0; throttles = 0; stopped = ""; wait_before = 0.0
+	total = queue.size(); done = 0; found = 0; not_found = 0; failed = 0; throttles = 0; stopped = ""; wait_before = 0.0; unanswered = 0
 	if total == 0:
 		finished.emit(0, 0)
 		return 0
@@ -244,7 +248,14 @@ func _check_server() -> void:
 	if probe.request(address(PROBE[0], PROBE[1], PROBE[2]), PackedStringArray(["User-Agent: " + user_agent()])) == OK:
 		answer = await probe.request_completed
 	probe.queue_free()
-	source = "server" if answer[0] == HTTPRequest.RESULT_SUCCESS and answer[1] == 200 else "github"
+	# No answer at all is no connection, not a server that's down: don't move
+	# this session to GitHub for it, and don't spend requests on the rest.
+	if answer[0] != HTTPRequest.RESULT_SUCCESS:
+		if running:
+			stopped = "offline"
+			_stop()
+		return
+	source = "server" if answer[1] == 200 else "github"
 	if running: _next()
 
 func cancel() -> void:
@@ -323,6 +334,17 @@ func _on_completed(result: int, code: int, headers: PackedStringArray, _body: Pa
 		_finish_job(true)
 		return
 	if FileAccess.file_exists(part): DirAccess.remove_absolute(part)
+	# The connection went: after a few in a row with no answer, stop (nothing is
+	# recorded as missing) rather than spend the session's requests on it.
+	if result != HTTPRequest.RESULT_SUCCESS:
+		unanswered += 1
+		if unanswered >= MAX_UNANSWERED:
+			queue.pop_front()
+			done += 1; failed += 1
+			stopped = "offline"
+			_stop()
+			return
+	else: unanswered = 0
 	# Not under this name: try the next spelling, if any. Only a plain "not
 	# found" moves on; a server or network error ends this game's turn.
 	var not_found := result == HTTPRequest.RESULT_SUCCESS and code == 404
