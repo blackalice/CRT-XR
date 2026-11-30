@@ -260,9 +260,20 @@ Changes: removed every third-party logo, character print, serial plate and the
 screen image; replaced the marquee, side stripes, control panel overlay, topper,
 instruction strip and caution seal with CRT XR's own art (`artwork/candy-cab/`,
 CC0); removed the underside screws and the model's screen and glass; merged
-meshes by material; compressed textures; scaled to the app's TV. Preparation:
+meshes by material; rebuilt smooth normals on the plain parts; baked ambient
+occlusion; made a simplified copy for the cabinets beside it; compressed
+textures; scaled to the app's TV. Preparation:
 `scripts/prepare-candy-cab.gd`. No endorsement by the creator is implied, and
 no trademark of the cabinet's original manufacturer is used.
+
+## Arcade room lighting
+
+"Billiard Hall" HDRI by Greg Zaal (photography) and Jarod Guest (processing),
+Poly Haven, https://polyhaven.com/a/billiard_hall .
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/ .
+The 1K Radiance file is used unchanged (`assets/hdri/billiard_hall_1k.hdr`) for
+the arcade cabinet's ambient light and reflections; it is never shown as a
+background. See `docs/license-evidence/hdri-billiard-hall.json`.
 
 ## Carpet surface
 

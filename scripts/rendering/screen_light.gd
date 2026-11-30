@@ -25,6 +25,8 @@ const LIGHT_DEPTH := 0.25
 ## The picture's light bounced back off the room: a faint fill in its colour
 ## on everything, the TV's own front included, added to the room's ambient.
 const BOUNCE := 0.35
+## Scales the bounce (the arcade cabinet keeps it low: its room has its own light).
+var bounce_scale := 1.0
 var lights: Array[OmniLight3D] = []
 ## 0 (off) to 1 (a dark room lit by the TV alone).
 var strength := 0.5
@@ -241,7 +243,7 @@ func _show_dust() -> void:
 
 func _show_bounce() -> void:
 	if room == null: return
-	var bounce := (side_current[0] + side_current[1]) * 0.5 * BOUNCE * strength * power_level
+	var bounce := (side_current[0] + side_current[1]) * 0.5 * BOUNCE * bounce_scale * strength * power_level
 	var total := Vector3(room_colour.r, room_colour.g, room_colour.b) * room_energy + bounce
 	var peak := maxf(total.x, maxf(total.y, total.z))
 	room.ambient_light_energy = peak

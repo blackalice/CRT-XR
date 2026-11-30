@@ -43,18 +43,17 @@ func run() -> void:
 		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
 		if material == null or material.albedo_texture == null or not material.albedo_texture.resource_path.contains("artwork/candy-cab"): art_from_artwork = false
 	check(art_from_artwork, "Every print comes from CRT XR's own art")
-	# Glossy plastics: the body and big prints reflect the room in a pass over
-	# them; a print with clear parts masks it by its art.
-	var glossy := 0
-	var masked := true
-	for i in cabinet.mesh.get_surface_count():
-		var name: String = (cabinet.mesh as ArrayMesh).surface_get_name(i)
-		if name not in CandyCabinet.GLOSSY: continue
-		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
-		var pass_material := material.next_pass as ShaderMaterial if material != null else null
-		if pass_material != null and pass_material.shader == CandyCabinet.GLOSS_SHADER: glossy += 1
-		if name.begins_with("ACSideArt") and (pass_material == null or pass_material.get_shader_parameter("mask") != material.albedo_texture): masked = false
-	check(glossy == CandyCabinet.GLOSSY.size() and masked, "The body and big prints are glossy (%d of %d), side art masked by its print" % [glossy, CandyCabinet.GLOSSY.size()])
+	# Lit like a real one: the room's light and reflections from the HDRI (the
+	# background stays black); baked occlusion in the plain parts' UV; the
+	# cabinets either side are the real cabinet, simplified.
+	var room: Environment = world.room_environment
+	check(room.ambient_light_source == Environment.AMBIENT_SOURCE_SKY and room.reflected_light_source == Environment.REFLECTION_SOURCE_SKY and room.sky != null and room.background_mode == Environment.BG_COLOR and room.background_color == Color.BLACK, "At the cabinet the room's light comes from the HDRI; the background stays black")
+	var solid_uv: PackedVector2Array = (cabinet.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var shaded := 0
+	for uv in solid_uv: if uv.x < 0.9: shaded += 1
+	check(shaded > solid_uv.size() / 20 and shaded < solid_uv.size(), "Its creases carry baked shading (%d of %d corners)" % [shaded, solid_uv.size()])
+	var beside: Node3D = world.neighbours[0] if not world.neighbours.is_empty() else null
+	check(beside != null and beside.get_node_or_null("Cabinet") != null and (beside.get_node("Cabinet") as MeshInstance3D).mesh.get_faces().size() / 3 > 5000, "The cabinets either side are the real cabinet, simplified")
 	check(is_equal_approx(app.distance, 1.9), "A first visit sits at the cabinet's seated distance")
 	# The picture sits inside the bezel: its crown never comes forward of the tube's real bulge.
 	var crown := 0.0
@@ -99,6 +98,7 @@ func run() -> void:
 	await settle()
 	check(world.cabinet == "standard" and world.clock_radio != null and world.television.get_node_or_null("TelevisionSupport") != null, "Back on the standard TV the table and props return")
 	check(world.television.get_node("PhosphorSurface").basis.is_equal_approx(Basis()), "The TV's screen faces the viewer again")
+	check(world.room_environment.ambient_light_source == Environment.AMBIENT_SOURCE_COLOR and world.room_environment.sky == null and world.screen_light.bounce_scale == 1.0, "The TVs' room keeps its own flat light")
 	app.apply_settings(config)
 	await settle()
 	check(world.cabinet == "candy", "Loading the saved settings brings the cabinet back")

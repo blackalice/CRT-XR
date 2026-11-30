@@ -149,6 +149,26 @@ static func neighbour(parent: Node3D, x: float, seed: float) -> Node3D:
 	root.name = "NeighbourCabinet"
 	root.position = Vector3(x, 0, 0)
 	parent.add_child(root)
+	# The real cabinet, simplified: a solid shape the room lights like yours.
+	var model := preload("res://scripts/rendering/candy_cabinet.gd").neighbour_model()
+	if not model.is_empty():
+		var shell := MeshInstance3D.new()
+		shell.name = "Cabinet"
+		shell.mesh = model.mesh
+		var finish := StandardMaterial3D.new()
+		finish.vertex_color_use_as_albedo = true
+		# A little darker than yours: off, in the dark beside it.
+		finish.albedo_color = Color(0.55, 0.55, 0.58)
+		finish.roughness = 0.35
+		finish.cull_mode = BaseMaterial3D.CULL_DISABLED
+		shell.material_override = finish
+		shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(shell)
+		var lights := SurfaceTool.new()
+		lights.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for glow in model.glows: _glow_quad(lights, glow[0], glow[1], Color(glow[2], seed, 0))
+		_add_glow(root, lights)
+		return root
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := NEIGHBOUR_WIDTH * 0.5
@@ -186,6 +206,10 @@ static func neighbour(parent: Node3D, x: float, seed: float) -> Node3D:
 	var lean := Basis(Vector3.RIGHT, -deg_to_rad(23.0))
 	_glow_quad(glow, Transform3D(lean, Vector3(0, 1.04, 0.125)), Vector2(0.48, 0.36), Color(0, seed, 0))
 	_glow_quad(glow, Transform3D(Basis(Vector3.RIGHT, -deg_to_rad(8.0)), Vector3(0, 1.345, 0.085)), Vector2(0.56, 0.10), Color(1, seed, 0))
+	_add_glow(root, glow)
+	return root
+
+static func _add_glow(root: Node3D, glow: SurfaceTool) -> void:
 	var lit := MeshInstance3D.new()
 	lit.name = "AttractGlow"
 	lit.mesh = glow.commit()
@@ -195,7 +219,6 @@ static func neighbour(parent: Node3D, x: float, seed: float) -> Node3D:
 	lit.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(lit)
 	root.set_meta("glow", material)
-	return root
 
 static func _glow_quad(surface: SurfaceTool, at: Transform3D, size: Vector2, colour: Color) -> void:
 	for corner in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:

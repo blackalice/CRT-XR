@@ -29,30 +29,3 @@ renderer/rendering_method.mobile="gl_compatibility"
 textures/default_filters/use_nearest_mipmap_filter=false
 lights_and_shadows/positional_shadow/soft_shadow_filter_quality=4
 environment/defaults/default_clear_color=Color(0.018, 0.024, 0.04, 1)
-
-[shader_globals]
-
-cab_ceiling_light={
-"type": "float",
-"value": 0.0
-}
-cab_room_light={
-"type": "float",
-"value": 0.25
-}
-cab_window_light={
-"type": "float",
-"value": 0.0
-}
-cab_lamp_glint={
-"type": "vec3",
-"value": Vector3(0, 0, 0)
-}
-cab_lamp_position={
-"type": "vec3",
-"value": Vector3(0, 2, 2)
-}
-cab_neighbour_glow={
-"type": "float",
-"value": 0.0
-}

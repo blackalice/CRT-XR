@@ -1,0 +1,22 @@
+{
+  "asset": "Billiard Hall (HDRI, 1k Radiance .hdr)",
+  "authors": {
+    "Greg Zaal": "Photography",
+    "Jarod Guest": "Processing"
+  },
+  "listing": "https://polyhaven.com/a/billiard_hall",
+  "retrieval_url": "https://api.polyhaven.com/info/billiard_hall",
+  "verified_date": "2026-11-30",
+  "response_json_sha256": "e368baf0f2c251897fbad2765c6685c8bce1e33891c391122cd08013ff006934",
+  "license": "CC0-1.0",
+  "license_url": "https://polyhaven.com/license",
+  "date_published": 1727395200,
+  "download": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/billiard_hall_1k.hdr",
+    "file": "assets/hdri/billiard_hall_1k.hdr",
+    "bytes": 1629669,
+    "md5": "1733d3312d8ed5bd31717979903902e7",
+    "sha256": "c4db78fffe0f022735c70dda4dddc6df8de3fc0b47628f2573e2599309e657ff"
+  },
+  "use": "The arcade cabinet's room light and reflections only (never shown as a background)."
+}

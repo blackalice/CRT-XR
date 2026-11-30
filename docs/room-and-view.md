@@ -91,10 +91,21 @@ repainted from Room › Furniture & props (see `artwork/candy-cab/README.md`).
 Its buttons and player 1's stick move with your controller (animated in the
 cabinet's shader, no extra draws). **Arcade surroundings** (on by default) lays
 a 90s arcade carpet whose neon shapes glow under blacklight in a dark room, and
-stands a cabinet either side glowing in attract mode (two draws each). The
+stands a cabinet either side glowing in attract mode: the same cabinet,
+simplified to one plain-coloured surface (about 24,000 triangles), with its
+screen and marquee set in it (two draws each). The
 topper card shows the playing game's title, maker and year, and the lit badge
 shows the game's marquee from your scrapes (ES-DE `marquees`). Your own topper
-or badge print is left alone. Details and sources: [ARCADE-PLAN.md](ARCADE-PLAN.md).
+or badge print is left alone.
+
+At the cabinet the room's ambient light and reflections come from a photographed
+room (a CC0 HDRI, `assets/hdri`), dimmed with the room's own lights, instead of
+one flat colour: surfaces are shaded by which way they face, and its plastics
+reflect a real room. The picture's light reaches the room mostly through the
+screen light's lamps there, with only a little flat tint. The background stays
+black. The cabinet's shading is also baked into the model (ambient occlusion),
+and its plain parts' normals are rebuilt smooth, so highlights glide over its
+curves without streaking. Details and sources: [ARCADE-PLAN.md](ARCADE-PLAN.md).
 
 ## Lighting and furniture
 

@@ -81,6 +81,18 @@ var flash_wait := 40.0
 var flash_time := -1.0
 var base_ambient_colour := Color.BLACK
 var base_ambient_energy := 0.0
+## At the arcade cabinet the room's ambient light and reflections come from a
+## photographed room (CC0 HDRI, assets/hdri), so the cabinet is shaded by which
+## way each surface faces (tops catch the ceiling, undersides stay dark) instead
+## of one flat colour, and its plastics reflect a real room. Background stays
+## black (glasses see through it); its brightness follows the room's lights.
+const ARCADE_HDRI := "res://assets/hdri/billiard_hall_1k.hdr"
+## The room's light at the cabinet never quite reaches nothing: an arcade.
+const ARCADE_MIN_AMBIENT := 0.12
+## The picture's flat tint on everything, at the cabinet: most of its light
+## comes through the screen light's lamps instead.
+const ARCADE_BOUNCE := 0.3
+var arcade_sky: Sky
 var room_sound := preload("res://scripts/audio/room_ambience.gd").new()
 var clock_radio: MeshInstance3D
 var video_recorder: MeshInstance3D
@@ -618,7 +630,6 @@ func apply_room_settings() -> void:
 	floor_material.set_shader_parameter("style", ARCADE_CARPET if at_arcade else clampi(floor_style, 0, FLOOR_STYLES.size() - 1))
 	for neighbour in neighbours:
 		if is_instance_valid(neighbour): neighbour.visible = at_arcade
-	RenderingServer.global_shader_parameter_set("cab_neighbour_glow", 1.0 if at_arcade and not neighbours.is_empty() else 0.0)
 	if clock_radio != null:
 		clock_radio.visible = show_clock_radio
 		video_recorder.visible = show_vcr
@@ -675,6 +686,27 @@ func _apply_lighting() -> void:
 	var fill: float = fill_energy * mood[1]
 	base_ambient_colour = Color("b1c3db").lerp(Color("e9d6b6"), warm)
 	base_ambient_energy = room_ambient
+	var at_cabinet := cabinet == CandyCabinet.ID
+	if at_cabinet:
+		base_ambient_energy = maxf(room_ambient, ARCADE_MIN_AMBIENT)
+		if arcade_sky == null:
+			arcade_sky = Sky.new()
+			var panorama := PanoramaSkyMaterial.new()
+			panorama.panorama = load(ARCADE_HDRI)
+			arcade_sky.sky_material = panorama
+			arcade_sky.radiance_size = Sky.RADIANCE_SIZE_128
+		room_environment.sky = arcade_sky
+		room_environment.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		room_environment.ambient_light_sky_contribution = 0.85
+		room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		# What the plastics reflect dims with the room too (black stays black).
+		room_environment.background_energy_multiplier = base_ambient_energy
+	else:
+		room_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		room_environment.reflected_light_source = Environment.REFLECTION_SOURCE_BG
+		room_environment.sky = null
+		room_environment.background_energy_multiplier = 1.0
+	screen_light.bounce_scale = ARCADE_BOUNCE if at_cabinet else 1.0
 	screen_light.room = room_environment
 	screen_light.set_room_ambient(base_ambient_colour, base_ambient_energy)
 	var lamp_colour := Color.WHITE.lerp(Color("ffd29b"), warm)
@@ -716,12 +748,6 @@ func _apply_lighting() -> void:
 	glass_material.set_shader_parameter("lamp_glint", Vector3(lamp_colour.r, lamp_colour.g, lamp_colour.b) * glint)
 	var glass_at := ImportedCRT.SCREEN_ANCHOR
 	glass_material.set_shader_parameter("lamp_direction", (television.global_transform.basis * (lamp_at - glass_at)).normalized())
-	# The arcade cabinet's glossy plastics reflect the same room (cab_reflection).
-	RenderingServer.global_shader_parameter_set("cab_ceiling_light", 1.0 - darkness)
-	RenderingServer.global_shader_parameter_set("cab_room_light", 0.25 + 0.75 * (1.0 - darkness))
-	RenderingServer.global_shader_parameter_set("cab_window_light", window)
-	RenderingServer.global_shader_parameter_set("cab_lamp_glint", Vector3(lamp_colour.r, lamp_colour.g, lamp_colour.b) * glint)
-	RenderingServer.global_shader_parameter_set("cab_lamp_position", television.global_transform * lamp_at)
 	# Sun through the blinds on the floor, by day.
 	var progress := clampf((hour - 7.0) / 12.0, 0.0, 1.0)
 	floor_material.set_shader_parameter("daylight", day * 0.9 * lit)

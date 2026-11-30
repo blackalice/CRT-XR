@@ -17,6 +17,12 @@ extends SceneTree
 ##   one surface (colour in vertex colour, roughness/metal in UV2) and each
 ##   textured, emissive or see-through material keeps one surface, so the whole
 ##   cabinet is a dozen or so draws per eye instead of hundreds.
+## - Bakes ambient occlusion per vertex (short rays against the whole cabinet), so
+##   creases, the bezel's recess and the space under the control panel are
+##   shaded and the white body reads as solid: in UV for the plain parts
+##   (cab_solid), in vertex colour for the body and other larger surfaces.
+## - Writes neighbour.res: the whole cabinet as one simplified plain-coloured
+##   mesh (occlusion included) for the cabinets either side at the arcade.
 ## - Textures get mipmaps and BC7 compression.
 ## - Tags the control panel's moving parts (button domes and plungers, stick
 ##   shafts and balls) with an ID in vertex colour alpha, and records the press
@@ -118,6 +124,11 @@ func run() -> void:
 			else: bounds = bounds.expand(v)
 	var offset := Vector3(-bounds.get_center().x, -bounds.position.y, -bounds.get_center().z)
 	var controls := describe_controls(parts, offset)
+	for key in groups:
+		var g: Dictionary = groups[key]
+		for i in g.vertices.size(): g.vertices[i] += offset
+	smooth_normals(groups[SOLID])
+	await bake_occlusion(groups)
 	var turned := {}
 	for key in groups:
 		if CandyCabinet.ART.has(key): turned[key] = upright_art(groups[key])
@@ -128,13 +139,16 @@ func run() -> void:
 	var gpu_bytes := 0
 	for key in groups:
 		var group: Dictionary = groups[key]
-		for i in group.vertices.size(): group.vertices[i] += offset
 		var arrays := []; arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = group.vertices; arrays[Mesh.ARRAY_NORMAL] = group.normals
 		arrays[Mesh.ARRAY_TEX_UV] = group.uvs; arrays[Mesh.ARRAY_INDEX] = group.indices
 		var material: Material
 		if key == SOLID:
 			arrays[Mesh.ARRAY_COLOR] = group.colours; arrays[Mesh.ARRAY_TEX_UV2] = group.uv2
+			# The plain parts have no texture: their UV carries the occlusion.
+			var occlusion_uv := PackedVector2Array()
+			for a in group.ao: occlusion_uv.append(Vector2(a, 0.0))
+			arrays[Mesh.ARRAY_TEX_UV] = occlusion_uv
 			var solid := ShaderMaterial.new(); solid.shader = solid_shader; material = solid
 		else:
 			var standard: StandardMaterial3D = (group.material as StandardMaterial3D).duplicate()
@@ -143,6 +157,12 @@ func run() -> void:
 				standard.albedo_texture = null; standard.emission_texture = null
 				draw_guide(key, group)
 			standard.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			# Larger surfaces (the white body) carry their occlusion in vertex colour.
+			if group.vertices.size() >= OCCLUDED_MIN_VERTICES and standard.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
+				var shade := PackedColorArray()
+				for a in group.ao: shade.append(Color(a, a, a))
+				arrays[Mesh.ARRAY_COLOR] = shade
+				standard.vertex_color_use_as_albedo = true
 			for channel in range(BaseMaterial3D.TEXTURE_MAX):
 				var texture := standard.get_texture(channel)
 				if texture == null: continue
@@ -159,6 +179,7 @@ func run() -> void:
 		mesh.surface_set_material(mesh.get_surface_count() - 1, material)
 		mesh.surface_set_name(mesh.get_surface_count() - 1, key)
 		surfaces.append({"name": key, "triangles": group.indices.size() / 3, "art": CandyCabinet.ART.get(key, "")})
+	var neighbour_triangles := save_neighbour(groups)
 	var cabinet := MeshInstance3D.new(); cabinet.name = "CandyCabinet"; cabinet.mesh = mesh
 	var packed := PackedScene.new(); assert(packed.pack(cabinet) == OK)
 	DirAccess.make_dir_recursive_absolute(OUT)
@@ -168,13 +189,150 @@ func run() -> void:
 	var triangles := 0
 	for s in surfaces: triangles += s.triangles
 	var manifest := {"source_sha256": FileAccess.get_sha256(SOURCE), "source_triangles": source_triangles, "triangles": triangles,
-		"surfaces": surfaces, "dropped": dropped, "art_uvs_turned": turned, "controls": controls, "size_m": vec(bounds.size), "screen": screen, "texture_count": cache.size(),
+		"surfaces": surfaces, "neighbour_triangles": neighbour_triangles, "dropped": dropped, "art_uvs_turned": turned, "controls": controls, "size_m": vec(bounds.size), "screen": screen, "texture_count": cache.size(),
 		"gpu_texture_bytes_with_mips": gpu_bytes, "author": "MATT (hendanagugar)", "license": "CC-BY-4.0",
 		"source_url": "https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93",
 		"modifications": "Third-party artwork removed; marquee, side, control panel, topper, instruction and caution art replaced with CRT XR originals; underside screws removed; meshes merged by material; textures mipmapped and BC7-compressed."}
 	var file := FileAccess.open(OUT + "/manifest.json", FileAccess.WRITE); file.store_string(JSON.stringify(manifest, "  ")); file.close()
 	print("CANDY CAB PREPARED ", JSON.stringify(manifest))
 	cabinet.free(); scene.free(); quit.call_deferred()
+
+## The source's plain parts carry normals that disagree slightly across long thin
+## triangles (the bezel's slopes are fans of them), so a highlight sliding over
+## them picks out every triangle as a streak. Each vertex's normal is rebuilt
+## from the faces meeting at its position whose facing is within SMOOTH_ANGLE of
+## its own face: smooth across a curve, sharp at a crease.
+const SMOOTH_ANGLE := 40.0
+func smooth_normals(g: Dictionary) -> void:
+	var limit := cos(deg_to_rad(SMOOTH_ANGLE))
+	var faces_at := {}
+	var face_normal := PackedVector3Array()
+	var weighted := PackedVector3Array()
+	for t in range(0, g.indices.size(), 3):
+		var a: Vector3 = g.vertices[g.indices[t]]; var b: Vector3 = g.vertices[g.indices[t + 1]]; var c: Vector3 = g.vertices[g.indices[t + 2]]
+		var cross := (b - a).cross(c - a)
+		var n := cross.normalized()
+		# Keep the source's winding sense: face the way its vertex normals do.
+		if n.dot(g.normals[g.indices[t]] + g.normals[g.indices[t + 1]] + g.normals[g.indices[t + 2]]) < 0.0: n = -n; cross = -cross
+		face_normal.append(n); weighted.append(cross)
+		for k in range(3):
+			var key := Vector3i((g.vertices[g.indices[t + k]] * 20000.0).round())
+			if not faces_at.has(key): faces_at[key] = PackedInt32Array()
+			faces_at[key].append(t / 3)
+	var started := Time.get_ticks_msec()
+	var changed := 0
+	for t in range(0, g.indices.size(), 3):
+		var own: Vector3 = face_normal[t / 3]
+		for k in range(3):
+			var index: int = g.indices[t + k]
+			var key := Vector3i((g.vertices[index] * 20000.0).round())
+			var sum := Vector3.ZERO
+			for f in faces_at[key]:
+				if face_normal[f].dot(own) >= limit: sum += weighted[f]
+			if sum.length_squared() > 0.0:
+				g.normals[index] = sum.normalized(); changed += 1
+	print("NORMALS SMOOTHED: %d corners in %d ms" % [changed, Time.get_ticks_msec() - started])
+
+## Occlusion: for each vertex, the share of its hemisphere that the cabinet
+## closes off within REACH, weighted by angle; 1 open, 0 enclosed. Softened by
+## OCCLUSION_STRENGTH so direct light isn't darkened too much.
+const REACH := 0.22
+const OCCLUSION_STRENGTH := 0.75
+const OCCLUDED_MIN_VERTICES := 200
+func bake_occlusion(groups: Dictionary) -> void:
+	var faces := PackedVector3Array()
+	for key in groups:
+		var g: Dictionary = groups[key]
+		var m := g.material as StandardMaterial3D
+		if m != null and m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: continue
+		for index in g.indices: faces.append(g.vertices[index])
+	var shape := ConcavePolygonShape3D.new(); shape.backface_collision = true; shape.set_faces(faces)
+	var body := StaticBody3D.new(); var collider := CollisionShape3D.new(); collider.shape = shape
+	body.add_child(collider); root.add_child(body)
+	for i in range(3): await physics_frame
+	var space := root.get_world_3d().direct_space_state
+	# Directions spread evenly over the sphere (Fibonacci), fixed for every vertex.
+	var directions: Array[Vector3] = []
+	var count := 48
+	for i in count:
+		var y := 1.0 - (float(i) + 0.5) / count * 2.0
+		var r := sqrt(1.0 - y * y)
+		var phi := float(i) * PI * (3.0 - sqrt(5.0))
+		directions.append(Vector3(cos(phi) * r, y, sin(phi) * r))
+	var query := PhysicsRayQueryParameters3D.new()
+	query.hit_back_faces = true
+	var started := Time.get_ticks_msec()
+	var rays := 0
+	for key in groups:
+		var g: Dictionary = groups[key]
+		var ao := PackedFloat32Array(); ao.resize(g.vertices.size())
+		var known := {}
+		for i in g.vertices.size():
+			var n: Vector3 = g.normals[i]
+			var at: Vector3 = g.vertices[i]
+			var seen_key := [Vector3i((at * 2000.0).round()), Vector3i((n * 8.0).round())]
+			if known.has(seen_key): ao[i] = known[seen_key]; continue
+			var open := 0.0; var total := 0.0
+			var start := at + n * 0.002
+			for d in directions:
+				var c := d.dot(n)
+				if c <= 0.05: continue
+				total += c
+				query.from = start; query.to = start + d * REACH
+				rays += 1
+				var hit := space.intersect_ray(query)
+				if hit.is_empty(): open += c
+				else: open += c * clampf(start.distance_to(hit.position) / REACH, 0.0, 1.0) * 0.5
+			var value := lerpf(1.0, open / maxf(total, 0.0001), OCCLUSION_STRENGTH)
+			ao[i] = value; known[seen_key] = value
+		g["ao"] = ao
+	body.free()
+	print("OCCLUSION BAKED: %d rays in %d ms" % [rays, Time.get_ticks_msec() - started])
+
+## The cabinets either side: every opaque part merged into one plain-coloured
+## surface (a print's average colour, occlusion multiplied in), simplified with
+## the importer's LODs, saved as OUT/neighbour.res. Returns its triangles.
+const NEIGHBOUR_TRIANGLES := 24000
+func save_neighbour(groups: Dictionary) -> int:
+	var vertices := PackedVector3Array(); var normals := PackedVector3Array(); var colours := PackedColorArray(); var indices := PackedInt32Array()
+	for key in groups:
+		var g: Dictionary = groups[key]
+		var material := g.material as StandardMaterial3D
+		if material != null and material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and not CandyCabinet.ART.has(key): continue
+		var flat := Color.WHITE
+		if key != SOLID:
+			flat = material.albedo_color if material else Color.WHITE
+			var texture: Texture2D = load(ART + CandyCabinet.ART[key]) if CandyCabinet.ART.has(key) else material.albedo_texture
+			if texture != null: flat *= average_colour(texture)
+		var base := vertices.size()
+		for i in g.vertices.size():
+			vertices.append(g.vertices[i]); normals.append(g.normals[i])
+			var c: Color = g.colours[i] if key == SOLID else flat
+			var a: float = g.ao[i]
+			colours.append(Color(c.r * a, c.g * a, c.b * a, 1.0))
+		for index in g.indices: indices.append(base + index)
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices; arrays[Mesh.ARRAY_NORMAL] = normals; arrays[Mesh.ARRAY_COLOR] = colours; arrays[Mesh.ARRAY_INDEX] = indices
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	importer.generate_lods(25.0, 60.0, [])
+	var chosen := indices
+	for lod in importer.get_surface_lod_count(0):
+		var lod_indices := importer.get_surface_lod_indices(0, lod)
+		chosen = lod_indices
+		if lod_indices.size() / 3 <= NEIGHBOUR_TRIANGLES: break
+	arrays[Mesh.ARRAY_INDEX] = chosen
+	var simple := ArrayMesh.new()
+	simple.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	assert(ResourceSaver.save(simple, OUT + "/neighbour.res", ResourceSaver.FLAG_COMPRESS) == OK)
+	print("NEIGHBOUR: %d -> %d triangles" % [indices.size() / 3, chosen.size() / 3])
+	return chosen.size() / 3
+
+func average_colour(texture: Texture2D) -> Color:
+	var image := texture.get_image()
+	if image.is_compressed(): image.decompress()
+	image.clear_mipmaps(); image.convert(Image.FORMAT_RGBA8); image.resize(1, 1, Image.INTERPOLATE_TRILINEAR)
+	return image.get_pixel(0, 0)
 
 ## The screen's rectangle: centre, the plane's facing (average normal) and its
 ## width/height along the cabinet's across axis and the tilted up axis.

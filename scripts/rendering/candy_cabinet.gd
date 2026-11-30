@@ -42,7 +42,6 @@ static func load_cabinet(parent: Node3D) -> Dictionary:
 	var screen: Dictionary = manifest.screen
 	var cabinet := packed.instantiate() as MeshInstance3D
 	apply_art(cabinet)
-	add_gloss(cabinet)
 	panel_material(cabinet, manifest.get("controls", {}))
 	var holder := Node3D.new()
 	holder.name = "ImportedCabinet"
@@ -66,6 +65,38 @@ static func load_cabinet(parent: Node3D) -> Dictionary:
 		"depth": depth, "bottom": bounds.position.y, "cabinet_bounds": bounds, "cabinet": ID,
 		"tilt": deg_to_rad(float(screen.get("tilt_degrees", 0.0))),
 		"halo_bounds": AABB(Vector3(-halo_half.x, ImportedCRT.SCREEN_ANCHOR.y - halo_half.y, 0.0), Vector3(halo_half.x * 2.0, halo_half.y * 2.0, 0.01))}
+
+## The cabinets either side at the arcade: the same cabinet simplified to one
+## plain-coloured surface (prepare-candy-cab.gd, neighbour.res), or null when
+## the prepared cabinet predates it.
+static var _neighbour: Dictionary = {}
+static func neighbour_model() -> Dictionary:
+	if not _neighbour.is_empty() or not available(): return _neighbour
+	var path := folder().path_join("neighbour.res")
+	if not FileAccess.file_exists(path): return {}
+	var manifest = JSON.parse_string(FileAccess.get_file_as_string(folder().path_join("manifest.json")))
+	if not manifest is Dictionary or not manifest.has("screen"): return {}
+	var screen: Dictionary = manifest.screen
+	var facing := Vector3(screen.facing[0], screen.facing[1], screen.facing[2])
+	var up := Vector3(screen.up[0], screen.up[1], screen.up[2])
+	var centre := Vector3(screen.centre[0], screen.centre[1], screen.centre[2]) + facing * (float(screen.get("rim", 0.0)) + 0.004)
+	# Its glowing parts: the screen, set in its bezel, and the lit marquee.
+	var glows := [[Transform3D(Basis(Vector3.RIGHT, up, facing), centre), Vector2(float(screen.width), float(screen.height)), 0.0]]
+	var cabinet := (load(folder().path_join("cabinet.scn")) as PackedScene).instantiate() as MeshInstance3D
+	var mesh := cabinet.mesh as ArrayMesh
+	for i in mesh.get_surface_count():
+		if mesh.surface_get_name(i) != "ACMarqueeUpper": continue
+		var arrays := mesh.surface_get_arrays(i)
+		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normal: Vector3 = (arrays[Mesh.ARRAY_NORMAL] as PackedVector3Array)[0]
+		if normal.z < 0.0: normal = -normal
+		var box := AABB(points[0], Vector3.ZERO)
+		for p in points: box = box.expand(p)
+		var lean := Vector3.UP.cross(normal).cross(normal) * -1.0
+		glows.append([Transform3D(Basis(Vector3.RIGHT, lean.normalized(), normal), box.get_center() + normal * 0.004), Vector2(box.size.x, Vector2(box.size.y, box.size.z).length()), 1.0])
+	cabinet.free()
+	_neighbour = {"mesh": load(path), "glows": glows}
+	return _neighbour
 
 ## A gently bulging 4:3 screen in the anchor's frame, as ImportedCRT.screen_mesh
 ## expects: `depth` is the real tube's bulge, which the Curvature control scales
@@ -133,27 +164,6 @@ static func apply_art(cabinet: MeshInstance3D) -> void:
 		material.albedo_texture = texture
 		if material.emission_enabled: material.emission_texture = texture
 		cabinet.set_surface_override_material(i, material)
-
-## The large plastic and printed surfaces a real cabinet has glossy: each gets a
-## pass over it reflecting the room (shaders/cab_gloss.gdshader). A print with
-## clear parts masks the pass by its art, so the body beneath shows its own.
-const GLOSSY := ["ACWhiteResin", "ACSideArtLeft", "ACSideArtRight", "ACMarqueeUpper", "ACCQN1206ACPanel", "ACTopperHeaderCard"]
-const GLOSS_SHADER := preload("res://shaders/cab_gloss.gdshader")
-
-static func add_gloss(cabinet: MeshInstance3D) -> void:
-	var mesh := cabinet.mesh as ArrayMesh
-	for i in mesh.get_surface_count():
-		if mesh.surface_get_name(i) not in GLOSSY: continue
-		var material := cabinet.get_surface_override_material(i) as StandardMaterial3D
-		if material == null:
-			material = (mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
-			cabinet.set_surface_override_material(i, material)
-		var gloss := ShaderMaterial.new()
-		gloss.shader = GLOSS_SHADER
-		gloss.set_shader_parameter("roughness", material.roughness)
-		if material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and material.albedo_texture != null:
-			gloss.set_shader_parameter("mask", material.albedo_texture)
-		material.next_pass = gloss
 
 ## Copies CRT XR's art and its UV guides into the player's cabinet-art folder
 ## to paint over, keeping any file already there. Returns how many were copied.

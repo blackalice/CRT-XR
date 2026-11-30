@@ -4,6 +4,7 @@
 - A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.
 - Vertical games (most shoot-'em-ups) stand upright on the screen, scanlines and all, like a monitor turned on its side.
 - The arcade cabinet's buttons and stick move as you play.
+- The arcade cabinet is lit like a real one in a room: shaded by which way each surface faces, with shadow in its creases and soft reflections in its plastics, dimming with the room's lights instead of glowing white. The cabinets either side are real cabinets now, not flat shapes.
 - At the cabinet: a blacklight arcade carpet and a cabinet either side glowing in attract mode (Room › Furniture & props › Arcade surroundings). The topper card shows what's playing, and the lit marquee shows the game's marquee when your scrapes have one.
 
 ## An arcade cabinet
