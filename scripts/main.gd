@@ -1240,17 +1240,25 @@ func request_exit() -> void:
 	# The tube switches off before the window closes, once.
 	if exiting: return
 	exiting = true
-	if tv_effects.play("power_off"): await tv_effects.finished
+	print("CRT XR: exiting")
+	# The tube's switch-off runs for its own length: not awaited on its finish,
+	# which anything clearing the effect (a screen change, waking the TV) would
+	# swallow, leaving the app open with nothing to close it.
+	if tv_effects.play("power_off"): await get_tree().create_timer(float(tv_effects.DURATION.power_off) + 0.1).timeout
 	# Glasses switched by their own button are still in SBS: ask for it before
 	# Steam comes back doubled (glasses the driver switches, it switches back).
 	var probe := OS.get_environment("CRT_XR_DISPLAY_PROBE")
 	if stereo and SbsExit.needed(probe, OS.get_environment("CRT_XR_AUTO_SBS"), Time.get_unix_time_from_system()):
+		print("CRT XR: exit waits for the glasses to leave SBS (A or B leaves now)")
 		if emulator.loaded: emulator.set_paused(true)
 		var note := SbsExit.new()
 		note.probe_path = probe
-		note.z_index = 4096
 		note.done.connect(get_tree().quit)
-		add_child(note)
+		# Its own top layer: above the flat view, the menu and anything else.
+		var layer := CanvasLayer.new()
+		layer.layer = 128
+		add_child(layer)
+		layer.add_child(note)
 		return
 	get_tree().quit()
 

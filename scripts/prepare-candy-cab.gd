@@ -269,15 +269,24 @@ func smooth_normals(g: Dictionary) -> void:
 ## faces up but carries the front's normals, and the light picks them out as
 ## bright streaks. Those corners get a normal of their own, rebuilt as in
 ## smooth_normals, on a copy of the vertex so the faces sharing it keep theirs.
+## The same fan steps up and down between the body and the panel in slivers that
+## alternately face up and down: too thin to show their own facing, the upward
+## ones caught the overhead light as speckled lines from a distance. Slivers are
+## shaded like everything meeting at their corners instead.
 const MEND_BELOW := 0.5
+const SLIVER_THIN := 0.06
+const SLIVER_LONG := 0.1
 func mend_normals(g: Dictionary) -> void:
 	var limit := cos(deg_to_rad(SMOOTH_ANGLE))
 	var faces_at := {}
 	var face_normal := PackedVector3Array()
 	var weighted := PackedVector3Array()
+	var sliver := PackedByteArray()
 	for t in range(0, g.indices.size(), 3):
 		var a: Vector3 = g.vertices[g.indices[t]]; var b: Vector3 = g.vertices[g.indices[t + 1]]; var c: Vector3 = g.vertices[g.indices[t + 2]]
 		var cross := (b - a).cross(c - a)
+		var longest := maxf((b - a).length(), maxf((c - b).length(), (a - c).length()))
+		sliver.append(1 if longest > SLIVER_LONG and cross.length() < SLIVER_THIN * longest * longest else 0)
 		if cross.dot(g.normals[g.indices[t]] + g.normals[g.indices[t + 1]] + g.normals[g.indices[t + 2]]) < 0.0: cross = -cross
 		face_normal.append(cross.normalized()); weighted.append(cross)
 		for k in range(3):
@@ -290,10 +299,11 @@ func mend_normals(g: Dictionary) -> void:
 		if own == Vector3.ZERO: continue
 		for k in range(3):
 			var index: int = g.indices[t + k]
-			if (g.normals[index] as Vector3).dot(own) >= MEND_BELOW: continue
+			var thin := sliver[t / 3] == 1
+			if not thin and (g.normals[index] as Vector3).dot(own) >= MEND_BELOW: continue
 			var sum := Vector3.ZERO
 			for f in faces_at[Vector3i((g.vertices[index] * 20000.0).round())]:
-				if face_normal[f].dot(own) >= limit: sum += weighted[f]
+				if thin or face_normal[f].dot(own) >= limit: sum += weighted[f]
 			g.vertices.append(g.vertices[index]); g.normals.append(sum.normalized() if sum.length_squared() > 0.0 else own)
 			g.uvs.append(g.uvs[index]); g.colours.append(g.colours[index]); g.uv2.append(g.uv2[index])
 			g.indices[t + k] = g.vertices.size() - 1
