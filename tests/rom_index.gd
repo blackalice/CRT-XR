@@ -35,6 +35,18 @@ func run():
 	while index.scanning: index.step()
 	check(index.total() == 6, "The rescan finds it")
 	DirAccess.remove_absolute(folder.path_join("snes/Europe/Game 3.sfc"))
+	# A big cartridge with no region in its name is fingerprinted on a worker
+	# thread: the scan carries on in steps and finishes.
+	var big := FileAccess.open(folder.path_join("snes/bigcart.sfc"),FileAccess.WRITE)
+	var block := PackedByteArray(); block.resize(1 << 21); big.store_buffer(block); big.close()
+	index.start(folder)
+	var threaded := false
+	var steps := 0
+	while index.scanning and steps < 100000:
+		index.step(); steps += 1
+		if not index.fingerprinting.is_empty(): threaded = true
+	check(threaded and not index.scanning and index.fingerprinting.is_empty() and index.total() == 6, "A big cartridge is fingerprinted off the main thread and the scan finishes")
+	DirAccess.remove_absolute(folder.path_join("snes/bigcart.sfc"))
 	index.start(folder)
 	while index.scanning: index.step()
 	check(index.games.nes.size()==1 and index.games.megadrive.size()==1,"Uppercase extensions and Sega header detection")

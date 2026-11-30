@@ -53,17 +53,29 @@ var loaded := false
 ## names come from the same lists. ZIPs (their CRC is free) and discs (one
 ## header read) are always checked.
 func name_for(system: String, path: String) -> String:
+	var ready := prepare(system, path)
+	if ready.done: return str(ready.name)
+	return complete(system, path, int(ready.modified), fingerprint(system, path))
+
+## The cheap half of naming a file: {done: true, name} from the cache (or when
+## it can't be named), else {done: false, modified}: its fingerprint must be
+## read (fingerprint(), which may hash a whole cartridge, safe on a worker
+## thread), then complete().
+func prepare(system: String, path: String) -> Dictionary:
 	if not loaded: load_cache()
 	if not by_serial(system) and path.get_extension().to_lower() != "zip" and not cache.has(path):
-		if not str(GameTitle.parse(path.get_file()).variant).is_empty(): return ""
+		if not str(GameTitle.parse(path.get_file()).variant).is_empty(): return {"done": true, "name": ""}
 	# One check per file: on a network share each file opened costs a round trip.
 	# The scan already read a ZIP's time when it looked inside.
 	var modified: int = Registry.archive_cache.get(path, {}).get("stamp", -1)
 	if modified < 0: modified = FileAccess.get_modified_time(path)
-	if modified <= 0: return ""
+	if modified <= 0: return {"done": true, "name": ""}
 	var known: Array = cache.get(path, [])
-	if known.size() == 3 and int(known[0]) == modified and not (str(known[2]).is_empty() and str(known[1]).begins_with("a:")): return str(known[2])
-	var mark := fingerprint(system, path)
+	if known.size() == 3 and int(known[0]) == modified and not (str(known[2]).is_empty() and str(known[1]).begins_with("a:")): return {"done": true, "name": str(known[2])}
+	return {"done": false, "modified": modified}
+
+## Names a file from its fingerprint and remembers it.
+func complete(system: String, path: String, modified: int, mark: String) -> String:
 	var name := lookup(system, mark)
 	# A list entry that starts mid-name ("& Aardman Flushed Away") is worse than the file's.
 	if not name.is_empty() and _usable_name.search(name) == null: name = ""
@@ -245,7 +257,10 @@ func load_cache() -> void:
 ## Writes the cache when something new was read.
 func save_cache() -> void:
 	if not dirty: return
-	var file := FileAccess.open(CACHE_PATH, FileAccess.WRITE)
+	# Written beside, then swapped in: a crash mid-write can't lose the cache
+	# (every cartridge would be hashed again).
+	var file := FileAccess.open(CACHE_PATH + ".new", FileAccess.WRITE)
 	if file == null: return
 	file.store_string(JSON.stringify({"version": CACHE_VERSION, "files": cache}))
-	dirty = false
+	file.close()
+	if DirAccess.rename_absolute(ProjectSettings.globalize_path(CACHE_PATH + ".new"), ProjectSettings.globalize_path(CACHE_PATH)) == OK: dirty = false

@@ -37,6 +37,11 @@ var by_key: Dictionary = {}
 ## their contents (see GameIdentity). Results are cached between scans.
 var identify_queue: Array = []
 var identifying := false
+## A large file's fingerprint being read on a worker thread: {task, job, modified, mark}.
+var fingerprinting := {}
+## Files at least this big are fingerprinted off the main thread (a whole
+## cartridge may be hashed: up to a second on an SD card).
+const THREAD_FINGERPRINT_BYTES := 1 << 20
 var identity := GameIdentity.new()
 var resolved_root := ""
 var directory: DirAccess
@@ -72,6 +77,9 @@ func cancel() -> void:
 	directory = null; pending.clear(); scanning=false
 	listing_queue.clear(); reading_listings=false; by_key.clear()
 	identify_queue.clear(); identifying=false
+	if not fingerprinting.is_empty():
+		WorkerThreadPool.wait_for_task_completion(fingerprinting.task)
+		fingerprinting = {}
 	identity.save_cache()
 
 ## Scans unless the last finished scan of this folder is still current (no
@@ -111,6 +119,13 @@ func step(budget_usec := 2000, entry_budget := 128) -> bool:
 			message="Scan limit reached. Choose a more specific ROM folder to include the remaining files."
 			finish(); break
 		if identifying:
+			if not fingerprinting.is_empty():
+				if not WorkerThreadPool.is_task_completed(fingerprinting.task): break # next frame
+				WorkerThreadPool.wait_for_task_completion(fingerprinting.task)
+				var done: Dictionary = fingerprinting
+				fingerprinting = {}
+				name_game(done.job, identity.complete(done.job[0], done.job[1].path, done.modified, str(done.mark[0])))
+				continue
 			if identify_queue.is_empty():
 				identifying=false; start_listings(); continue
 			identify_game(identify_queue.pop_back())
@@ -181,7 +196,24 @@ func start_identifying() -> void:
 ## Names one game from its checksum or disc ID, when the tables know it.
 func identify_game(job: Array) -> void:
 	var game: Dictionary = job[1]
-	var name: String = identity.name_for(job[0],game.path)
+	var ready: Dictionary = identity.prepare(job[0], game.path)
+	if ready.done:
+		name_game(job, str(ready.name))
+		return
+	var file := FileAccess.open(game.path, FileAccess.READ)
+	var size := file.get_length() if file != null else 0
+	file = null
+	# ZIPs and playlists consult shared caches: those stay on this thread.
+	if size < THREAD_FINGERPRINT_BYTES or game.path.get_extension().to_lower() in ["zip", "m3u"]:
+		name_game(job, identity.complete(job[0], game.path, int(ready.modified), identity.fingerprint(job[0], game.path)))
+		return
+	var mark := [""]
+	var system: String = job[0]
+	var path: String = game.path
+	fingerprinting = {"task": WorkerThreadPool.add_task(func(): mark[0] = GameIdentity.fingerprint(system, path)), "job": job, "modified": ready.modified, "mark": mark}
+
+func name_game(job: Array, name: String) -> void:
+	var game: Dictionary = job[1]
 	if name.is_empty(): return
 	var named := GameTitle.use_listing(game.path,{"name":name})
 	game.label=named.title; game.sort=named.sort; game["identified"]=true
