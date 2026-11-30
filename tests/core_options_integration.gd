@@ -18,7 +18,7 @@ func run() -> void:
  app.emulator.set_paused(true)
  var catalog = app.menu.catalog
  var pages: Array = catalog.pages(10)
- check(pages.map(func(p): return p.title) == ["Consoles", "Library", "Controls", "Play"], "Consoles lead the navigation")
+ check(pages.map(func(p): return p.title) == ["Consoles", "Library", "Controls", "Play", "RetroAchievements"], "Consoles lead the navigation")
  check(pages[0].scope.is_empty() and str(pages[0].rows[0].id).begins_with("core.snes." + hash), "A loaded game opens on its own settings, with no scope strip")
  var game_page: Dictionary = pages[0]
  var headers: Array = pages[0].rows.filter(func(r): return str(r.id).begins_with("core.console."))
