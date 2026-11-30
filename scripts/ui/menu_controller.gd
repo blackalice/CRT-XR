@@ -1154,7 +1154,7 @@ func back() -> void:
 		"game_info": restore(games.info_origin)
 		"look_games": looks.chooser_back()
 		"my_preset", "my_room": mode="settings"; render()
-		"plugin_settings": mode="settings"; render()
+		"plugin_settings": plugin_settings.back()
 		"this_game": this_game.back()
 		"states": mode="pause"; render()
 		"music_browser": restore(music.music_origin)
@@ -2555,12 +2555,15 @@ func adjust(delta: int) -> void:
 	if row!=null and row.item.kind=="seek":
 		row.item.setter.call(float(row.item.getter.call())+10*delta); row.refresh(); return
 	if row==null or row.disabled: return
-	if mode!="settings" and mode!="welcome" and not (mode=="pause" and (str(row.item.id).begins_with("video.") or row.item.get("quick",false))): return
+	# The Welcome back page's Version row picks which copy of a game to play.
+	var version_row: bool = mode=="launch" and str(row.item.id)=="launch.version"
+	if mode!="settings" and mode!="welcome" and not version_row and not (mode=="pause" and (str(row.item.id).begins_with("video.") or row.item.get("quick",false))): return
 	var item: Dictionary = row.item
 	match item.kind:
 		"number": item.setter.call(clampf(snappedf(float(item.getter.call())+delta*float(item.step),float(item.step)),item.min,item.max))
 		"choice": item.setter.call(posmod(int(item.getter.call())+delta,item.choices.size()))
 		"toggle": item.setter.call(delta>0)
+	if version_row: return # choose_version re-renders the page
 	row.refresh(); notify("Changed · Saved when you finish setup" if mode=="welcome" else "Changed · Saved when you close the menu")
 
 func activate() -> void:

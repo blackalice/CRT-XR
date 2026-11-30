@@ -106,6 +106,11 @@ func run():
 	var offset: int = menu.scroll.scroll_vertical
 	await press(JOY_BUTTON_B)
 	check(menu.mode=="library" and menu.selected_id=="library.system.snes","Back restores originating system selection")
+	# Y on a console opens its settings; B comes back to the library, not Settings.
+	menu.games.open_console_page("snes"); await settle()
+	var opened_page: bool = menu.mode=="plugin_settings"
+	await press(JOY_BUTTON_B)
+	check(not opened_page or (menu.mode=="library" and menu.selected_id=="library.system.snes"),"B from a console's settings returns to the library (opened: %s): %s" % [opened_page, menu.mode])
 	await press(JOY_BUTTON_A)
 	check(menu.mode=="games" and menu.games.game_page==1 and menu.selected_id==selected and menu.scroll.scroll_vertical==offset,"Returning restores game/page/scroll")
 	app.apply_console_region("pal"); menu.rom_index.games.snes=titled.games.snes.duplicate(); menu.games.game_page=0; menu.games.shared_titles_cache=[-1,"",{}]; menu.render(); await settle()
@@ -133,8 +138,9 @@ func run():
 	check(menu.mode=="launch" and menu.selected_id=="launch.play" and menu.heading.text=="Choose a version","A game with versions opens the launch page on Play")
 	var version_row: Array=menu.items.filter(func(item): return item.id=="launch.version")
 	check(version_row.size()==1 and version_row[0].choices==["Europe","USA"],"The version choice names each region")
-	menu.games.choose_version(1); await settle()
-	check(menu.games.launch_path.contains("(USA)") and menu.selected_id=="launch.version","Choosing a version changes what Play starts")
+	# With the controller, as a player does: onto the row, then right.
+	menu.select("launch.version"); await press(JOY_BUTTON_DPAD_RIGHT)
+	check(menu.games.launch_path.contains("(USA)") and menu.selected_id=="launch.version","Right on the Version row changes what Play starts")
 	menu.back(); await settle()
 	menu.search_query="zelda"; check(menu.games.game_entries().size()==1,"Search finds games by clean title")
 	menu.search_query="battle midway"; check(menu.games.game_entries().size()==1,"Search matches words in any order")

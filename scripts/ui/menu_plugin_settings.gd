@@ -10,6 +10,9 @@ const CONTROLS_CATEGORY := 4
 var host: Node
 var menu: Control
 var plugin_id := ""
+## Where the page was opened from (the Game Library, This game, the Changed
+## list, Settings…): B goes back there.
+var origin: Dictionary = {}
 
 func hub() -> Node:
 	return host.plugin_host
@@ -21,9 +24,15 @@ func record() -> Dictionary:
 func open(id: String, focus := "") -> void:
 	menu.remember(); menu.clear_input()
 	plugin_id = id
+	if menu.mode != "plugin_settings": origin = menu.snapshot()
 	menu.mode = "plugin_settings"
 	if not focus.is_empty(): menu.memory[menu.state_key()] = {"id": focus, "scroll": 0}
 	menu.render()
+
+func back() -> void:
+	var to: Dictionary = origin if not origin.is_empty() else {"mode": "settings", "category": menu.category, "subsection": menu.subsection}
+	origin = {}
+	menu.restore(to)
 
 func heading() -> String:
 	return str(record().get("name", "Plugin"))
