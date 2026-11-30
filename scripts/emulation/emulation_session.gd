@@ -199,8 +199,8 @@ func stop_for_launch() -> bool:
 		envelope["thumbnail"] = thumbnail.save_png_to_buffer()
 	var resume_path := auto_path()
 	var protect: bool = rejected_saves.has(resume_path)
-	var ram_path := battery_path()
-	var preserve_ram := loaded and sram_restore_ok
+	var ram_path := ram_save_path()
+	var preserve_ram := loaded
 	var previous_ram := sram_written
 	var error: String = await run_job(func():
 		if native_core == null: return ""
@@ -410,7 +410,14 @@ func _load_rom(path: String, background: bool) -> bool:
 				ram=initial
 		var restored_ram: bool = await run_job(func(): return native_core.load_ram(ram)) if background and not ram.is_empty() else (not ram.is_empty() and core.load_ram(ram))
 		if not restored_ram:
+			# The original is left as it is; this session's saves go beside it
+			# (picked up from there next time, if the original still won't load).
 			sram_restore_ok = false
+			var side := sram_path + SIDE_SAVE
+			var side_ram := FileAccess.get_file_as_bytes(side) if FileAccess.file_exists(side) else PackedByteArray()
+			if not side_ram.is_empty():
+				if background: await run_job(func(): return native_core.load_ram(side_ram))
+				else: core.load_ram(side_ram)
 			report("Could not restore SRAM: " + str(core.last_error()), true)
 	# Load the preview copy now, inside the game-load pause, rather than as a
 	# visible hitch on the first previewed frame.
@@ -422,7 +429,7 @@ func _load_rom(path: String, background: bool) -> bool:
 	player.stream = generator
 	restart_audio()
 	game_changed.emit(true)
-	report("%s / %s / %.3f fps%s" % [path.get_file(), core_identity, fps,"" if sram_restore_ok else " / Battery save could not be restored; original file is protected."])
+	report("%s / %s / %.3f fps%s" % [path.get_file(), core_identity, fps,"" if sram_restore_ok else " / The game's own save couldn't be loaded, so it's kept as it is. Saves you make now are kept beside it (a .session file) and carry on next time."])
 	return true
 
 func _process(delta: float) -> void:
@@ -994,10 +1001,17 @@ func write_bytes_atomic(path: String, bytes: PackedByteArray) -> bool:
 
 func flush_sram() -> void:
 	if transition_busy: return
-	if not loaded or not sram_restore_ok: return
+	if not loaded: return
 	var ram: PackedByteArray = core.save_ram()
 	if ram.is_empty() or ram == sram_written: return
-	if write_bytes_atomic(battery_path(), ram): sram_written = ram
+	if write_bytes_atomic(ram_save_path(), ram): sram_written = ram
+
+## Beside a battery save that couldn't be restored: this session's saves.
+const SIDE_SAVE := ".session"
+## Where the game's battery memory is written: its save, or beside it when the
+## save couldn't be restored (the original stays untouched for a later fix).
+func ram_save_path() -> String:
+	return battery_path() if sram_restore_ok else battery_path() + SIDE_SAVE
 
 ## Whether the loaded console has a memory-unit screen ("vmu": the Dreamcast's VMU).
 func has_vmu() -> bool:

@@ -41,6 +41,18 @@ func run() -> void:
 	check(await session.stop_for_launch() and FileAccess.file_exists(automatic + ".kept") and session.state_details(automatic + ".kept").get("rom") == "not-this-game", "the refused resume point is kept aside before it's written over")
 	DirAccess.remove_absolute(automatic + ".kept")
 	check(await session.load_rom_async(rom), "the game loads again after the refused save")
+	# A battery save that won't restore (wrong size) is left as it is, and this
+	# session's saves go beside it instead of being dropped.
+	var battery: String = session.battery_path()
+	var ram_size: int = session.core.save_ram().size()
+	await session.stop_for_launch()
+	var junk := FileAccess.open(battery, FileAccess.WRITE); junk.store_buffer(PackedByteArray([1, 2, 3])); junk.close()
+	check(await session.load_rom_async(rom) and not session.sram_restore_ok, "a battery save of the wrong size isn't restored")
+	session.flush_sram()
+	check(FileAccess.get_file_as_bytes(battery) == PackedByteArray([1, 2, 3]), "the unrestorable battery save is left untouched")
+	check(ram_size == 0 or FileAccess.file_exists(battery + ".session"), "this session's battery saves go beside it (%d bytes of RAM)" % ram_size)
+	check(session.status.contains(".session"), "the player is told where saves go: " + session.status)
+	DirAccess.remove_absolute(battery); DirAccess.remove_absolute(battery + ".session")
 	session.save_directory = "user://nonexistent-async-test-parent/saves"
 	session.auto_saved = false
 	check(not await session.stop_for_launch(), "failed automatic save cancels teardown")
