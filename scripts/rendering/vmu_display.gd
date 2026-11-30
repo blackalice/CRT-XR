@@ -35,10 +35,14 @@ func _ready() -> void:
  hide()
 
 func apply_layout() -> void:
- position = Vector3(horizontal,vertical,forward)
- scale = Vector3.ONE * width
- rotation.x = deg_to_rad(-25.0)
- visible = enabled and active and not last_pixels.is_empty()
+ # Called every frame in play: each transform write marks the node changed, so
+ # write only what differs.
+ var place := Vector3(horizontal,vertical,forward)
+ if position != place: position = place
+ if scale != Vector3.ONE * width: scale = Vector3.ONE * width
+ if not is_equal_approx(rotation.x, deg_to_rad(-25.0)): rotation.x = deg_to_rad(-25.0)
+ var show := enabled and active and not last_pixels.is_empty()
+ if visible != show: visible = show
 
 func clear() -> void:
  active = false

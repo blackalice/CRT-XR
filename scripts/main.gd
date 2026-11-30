@@ -1487,14 +1487,34 @@ func choose_rom() -> void:
 	if not settings_panel.visible: toggle_settings()
 	menu.games.open_library()
 
+## The TV shows a programme rather than the test signal (show_programme).
+var programme_active := false
+## The menu covers the TV's picture: the test signal behind it needn't be drawn.
+var signal_covered := false
+
+## The test signal's and loading card's viewports redraw only while they can be
+## seen: not under a programme, nor under the menu on the TV (a loading card
+## always does). A paused viewport keeps its last picture, so none goes black.
+func apply_signal_updates() -> void:
+	var loading := not loading_path.is_empty()
+	var needed := loading or not signal_covered
+	pattern.set_process(pattern.visible and needed)
+	var update := SubViewport.UPDATE_DISABLED if not needed else (SubViewport.UPDATE_ONCE if programme_active and not loading else SubViewport.UPDATE_ALWAYS)
+	if signal_view.render_target_update_mode != update: signal_view.render_target_update_mode = update
+	if card_view.render_target_update_mode != update: card_view.render_target_update_mode = update
+
+func cover_signal(covered: bool) -> void:
+	if signal_covered == covered: return
+	signal_covered = covered
+	apply_signal_updates()
+
 ## Switches the TV between the test signal and a programme (a game or a video).
 func show_programme(active: bool, rate: float, aspect: float) -> void:
 	if is_instance_valid(visualizer) and visualizer.active: visualizer.leave(false)
 	var loading := not loading_path.is_empty()
 	pattern.visible = not active and not loading
-	pattern.set_process(pattern.visible)
-	signal_view.render_target_update_mode = SubViewport.UPDATE_ONCE if active and not loading else SubViewport.UPDATE_ALWAYS
-	card_view.render_target_update_mode = SubViewport.UPDATE_ONCE if active and not loading else SubViewport.UPDATE_ALWAYS
+	programme_active = active
+	apply_signal_updates()
 	pattern_words.visible = not active and not loading
 	card_words.visible = loading
 	# Switching programmes is a channel change; the first is the power-on instead.

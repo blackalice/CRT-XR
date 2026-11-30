@@ -104,12 +104,18 @@ func whole_display_rect() -> Vector4:
 	var area: Rect2 = host.world.picture.picture_rect_in(Rect2(0, 0, 1, 1), aspect())
 	return Vector4(area.position.x, area.position.y, area.size.x, area.size.y)
 
+## The values last given to the flat material: setting a uniform marks the
+## material changed even when the value is the same, so only changes are sent.
+var sent := {}
+
 func sync() -> void:
 	var source: ShaderMaterial = host.world.screen_material
 	for key in uniform_names:
 		var value = source.get_shader_parameter(key)
 		if value == null: continue
 		if key == "picture_rect": value = whole_display_rect() if whole_display() else flat_rect(value)
+		if sent.has(key) and typeof(sent[key]) == typeof(value) and sent[key] == value: continue
+		sent[key] = value
 		material.set_shader_parameter(key, value)
 	for layer in layers:
 		if layer.is_visible_in_tree():

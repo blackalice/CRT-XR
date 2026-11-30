@@ -96,6 +96,7 @@ func lean_position(base: Vector3) -> Vector3:
 
 func enter() -> void:
 	active = true
+	host.cover_signal(true)
 	saved = {"light": host.world.screen_light.source}
 	light_countdown = LIGHT_DELAY
 	remember_programme()
@@ -146,6 +147,7 @@ func show_menu() -> void:
 
 func leave() -> void:
 	active = false
+	host.cover_signal(false)
 	host.menu.fit_panel()
 	var picture: Node = host.world.picture
 	picture.menu_fitting = false
