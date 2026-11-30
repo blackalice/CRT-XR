@@ -78,6 +78,11 @@ func run():
 	m.select("key.caps"); m.activate(); m.select("key.0"); m.activate()
 	check(m.rename_field.text=="a A","Switching case preserves the draft and cursor")
 	m.select("rename.save"); m.activate(); check(m.draft_names[0]=="a A","Controller entry commits the complete draft")
+	# A saved scene is renamed in its file at once, without saving over it.
+	check(app.save_profile("Before"), "A scene saves")
+	m.open_slot(0); m.select("slot.rename"); m.activate(); await settle()
+	m.rename_field.text = "After"; m.select("rename.save"); m.activate(); await settle()
+	check(m.setup_name() == "After" and not m.draft_names.has(0) and m.heading.text == "After", "Renaming a saved scene renames it at once: %s" % m.setup_name())
 	m.music.edit_radio_url(); m.rename_field.text=""; m.keys.insert_text("https://example.com/live.mp3"); m.select("radio.save"); m.activate()
 	check(app.music.station_url=="https://example.com/live.mp3","Radio URLs use the same text entry and validation")
 	m.games.enter_folder_path(); m.rename_field.text=""; m.keys.insert_text(ProjectSettings.globalize_path("res://build")); m.select("folder_path.open"); m.activate()

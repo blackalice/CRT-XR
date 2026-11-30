@@ -1318,9 +1318,9 @@ func save_setup() -> void:
 	var title := str(draft_names.get(host.selected_profile,setup_name()))
 	var callback := func():
 		if host.save_profile(title): refresh(); notify("Saved · "+title)
-		else: show_error("Setup could not be saved. Check free space and user-folder permissions.")
+		else: show_error("Scene could not be saved. Check free space and user-folder permissions.")
 	if FileAccess.file_exists(host.profile_path()) or FileAccess.file_exists(host.profile_path()+".bak"):
-		ask("Overwrite this setup?","Replace “%s” with your current view, room and picture settings?" % setup_name(),callback)
+		ask("Overwrite this scene?","Replace “%s” with your current view, room and picture settings?" % setup_name(),callback)
 	else: callback.call()
 
 func setup_name() -> String:
@@ -1338,9 +1338,18 @@ func save_draft_name() -> void:
 		var title: String=host.rooms.name(rename_room)
 		rename_room=-1; mode="my_room"; clear_input(); render(); notify("Renamed · "+title); return
 	if rename_preset>=0: pictures.rename_my_preset(rename_preset,rename_field.text); return
-	draft_names[host.selected_profile] = rename_field.text.strip_edges().left(32)
+	var named := rename_field.text.strip_edges().left(32)
+	# A saved scene is renamed in its file at once, as rooms and presets are; an
+	# empty slot keeps the name for when it's saved.
+	if FileAccess.file_exists(host.profile_path()):
+		var config: ConfigFile = host.settings_store.read(host.profile_path())
+		config.set_value("meta", "name", named)
+		if host.settings_store.write(host.profile_path(), config) != OK: show_error("Scene could not be renamed. Check user-folder permissions."); return
+		draft_names.erase(host.selected_profile)
+		mode="slot"; clear_input(); render(); notify("Renamed · " + named); return
+	draft_names[host.selected_profile] = named
 	mode="slot"; clear_input(); render()
-	notify("Name ready. Save this setup to store the new name.")
+	notify("Name ready · Save this scene here to keep it")
 
 
 
@@ -1524,7 +1533,7 @@ func get_items() -> Array:
 			var saved := FileAccess.file_exists(h.profile_path()) or FileAccess.file_exists(h.profile_path()+".bak")
 			return [catalog.action("slot.save","Save this scene here",save_setup,"Stores the current room, view and picture in this slot."),
 				catalog.unavailable(catalog.action("slot.load","Load scene",h.load_profile,"Applies this scene's view, room and picture. Display mode, tracking and input delay stay as they are; games with their own picture or look keep it.",not saved),"Save a scene to this slot first."),
-				catalog.action("slot.rename","Rename slot",func(): rename_preset=-1; rename_room=-1; mode="rename"; entry_initialized=false; clear_input(); render(); keys.focus_entry(),"Use the on-screen keys or a physical keyboard."),
+				catalog.action("slot.rename","Rename scene",func(): rename_preset=-1; rename_room=-1; mode="rename"; entry_initialized=false; clear_input(); render(); keys.focus_entry(),"Use the on-screen keys or a physical keyboard."),
 				catalog.unavailable(catalog.action("slot.undo","Undo last scene load",h.undo_profile,"Restores the settings from before the last scene load.",h.profile_undo==null),"Available after loading a scene.")]
 		"folder_path": return keys.text_keys()+[catalog.action("folder_path.open","Open folder",games.submit_folder_path,"Opens a local folder or a network share you can access in Windows."),catalog.action("folder_path.cancel","Cancel",back)]
 		"my_preset": return pictures.items()
@@ -1829,7 +1838,7 @@ func _render(incremental: bool) -> void:
 		heading.text = CATEGORIES[category]
 		tab_position.text = "%d / %d" % [subsection + 1, pages.size()]
 		tab_position.visible = pages.size() > 1
-	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","added":"Recently added","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Game sources","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your setup","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity","storage":"Storage","sources":sources.heading()}.get(mode,"CRT XR")
+	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","added":"Recently added","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Game sources","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your scene","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity","storage":"Storage","sources":sources.heading()}.get(mode,"CRT XR")
 	confirm_panel.visible = mode=="confirm"
 	if mode=="confirm":
 		state_previews.request(confirmation.get("preview", ""))

@@ -285,10 +285,11 @@ ROM extensions remain .sfc, .smc, .swc and .fig. No files are moved or deleted.
 Saved setups are presented as **Scenes** ("a look, a room and your view"); the slot files and behaviour below are unchanged.
 
 Saved setups lists three named slots with Empty/Saved status. Open a slot for
-Save, Load, Rename slot and Undo last setup load. Slots are called Setup 1,
+Save, Load, Rename scene and Undo last setup load. Slots are called Setup 1,
 Setup 2 and Setup 3 until you name them. Names, folder paths and radio URLs support an on-screen controller keyboard with case, space, delete and cursor controls, as well as a physical keyboard. Saving an
 existing setup asks for confirmation, with Cancel selected first. Cancelling a
-rename leaves its prior name alone. Renaming takes effect when that setup is saved.
+rename leaves its prior name alone. Renaming a saved scene takes effect at once;
+an empty slot keeps the name for when it's saved.
 
 Setups include room, view and picture (`SETUP_SECTIONS` in `main.gd`). They do not include input delay, which belongs to the hardware and games rather than the room; older setups' `[emulation]` section is ignored. A game or console with its own picture keeps it when a setup loads. Loading one preserves
 physical display mode and tracking provider. Undo restores previous in-memory
