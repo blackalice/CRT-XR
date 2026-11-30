@@ -412,6 +412,18 @@ const LARGE_IMAGE := 64 * 1024 * 1024
 ## read end to end on the main thread.
 static func content_hash(path: String) -> String:
 	var extension := path.get_extension().to_lower()
+	if extension == "zip": return zip_hash(path)
+	# Any file: hashed once per change (the Welcome back page asks many times
+	# per redraw, and a disc's sample is a megabyte read from the SD card).
+	var stamp := [FileAccess.get_modified_time(path), FileAccess.get_size(path)]
+	var known: Dictionary = hash_cache.get(path, {})
+	if known.get("stamp") == stamp: return str(known.sha256)
+	var digest := file_hash(path, extension)
+	if not digest.is_empty(): hash_cache[path] = {"stamp": stamp, "sha256": digest}
+	return digest
+
+## A file's hash: a disc image by its opening sample (and size), anything else whole.
+static func file_hash(path: String, extension: String) -> String:
 	if extension == "chd":
 		var disc := FileAccess.open(path, FileAccess.READ)
 		if disc == null: return ""
@@ -429,11 +441,9 @@ static func content_hash(path: String) -> String:
 		sampled.update(var_to_bytes(image.get_length()))
 		sampled.update(image.get_buffer(1024 * 1024))
 		return sampled.finish().hex_encode()
-	if extension != "zip":
-		var stamp := [FileAccess.get_modified_time(path), FileAccess.get_size(path)]
-		var known: Dictionary = hash_cache.get(path, {})
-		if known.get("stamp") != stamp: known = {"stamp": stamp, "sha256": FileAccess.get_sha256(path)}; hash_cache[path] = known
-		return known.sha256
+	return FileAccess.get_sha256(path)
+
+static func zip_hash(path: String) -> String:
 	var game := archive_game(path)
 	if game.is_empty(): return ""
 	# A disc ZIP's (or romset's) directory already carries each file's CRC-32 and size.
