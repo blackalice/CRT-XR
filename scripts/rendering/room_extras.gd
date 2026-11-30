@@ -55,6 +55,10 @@ static func own_box(parent: Node3D) -> Node3D:
 const DUST_COUNT := 72
 ## A speck's size at Dust size 1 (metres, set scale).
 const DUST_SPECK := 0.02
+## A speck's size for Dust size (0..1): 100% is DUST_SPECK, 0% the smallest
+## that still reads (dust itself is switched off on its own).
+static func dust_speck(scale: float) -> float:
+	return DUST_SPECK * maxf(clampf(scale, 0.0, 1.0), 0.05)
 static func dust(parent: Node3D, box: AABB) -> MeshInstance3D:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -69,7 +69,7 @@ var show_table_lamp: bool = Showcase.ROOM.show_table_lamp
 ## Dust drifting in the screen's light, in a dark room.
 var show_dust: bool = Showcase.ROOM.show_dust
 ## How big the specks are, 1 = about 2 cm across at the set's scale.
-var dust_size: float = Showcase.ROOM.dust_size
+var dust_scale: float = Showcase.ROOM.dust_scale
 ## At the arcade cabinet: the arcade carpet and neighbouring cabinets glowing in
 ## the dark either side, in place of the bedroom floor.
 var arcade_room: bool = Showcase.ROOM.arcade_room
@@ -666,7 +666,7 @@ func apply_room_settings() -> void:
 	set_reduced_motion(reduced_motion)
 	for neighbour in neighbours:
 		if is_instance_valid(neighbour): (neighbour.get_meta("glow") as ShaderMaterial).set_shader_parameter("motion", 0.0 if reduced_motion else 1.0)
-	if dust != null: (dust.material_override as ShaderMaterial).set_shader_parameter("speck_size", RoomExtras.DUST_SPECK * dust_size)
+	if dust != null: (dust.material_override as ShaderMaterial).set_shader_parameter("speck_size", RoomExtras.dust_speck(dust_scale))
 
 ## How the time of day shifts the room: [hour, ambient x, lamp x, warmth +].
 ## Brighter and cooler by day, warm in the evening, dim in the small hours.

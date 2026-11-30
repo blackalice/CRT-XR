@@ -52,7 +52,8 @@ const ROOM := {
 	"rim_light": 0.5,
 	"show_table_lamp": false,
 	"show_dust": true,
-	"dust_size": 1.0,
+	# Dust specks' size, 0..1 of the largest (100% is the old default size).
+	"dust_scale": 0.5,
 	"lightning": false,
 	"arcade_room": true
 }

@@ -221,7 +221,7 @@ const ROOM_FIELDS := [
 	["spill_strength", "Screen glow (0 = off)", 0.0, 1.0, 0.05],
 	["screen_bloom", "Screen bloom in the dark (0 = off)", 0.0, 1.0, 0.05],
 	["rim_light", "Rim light behind the TV (0 = off)", 0.0, 1.0, 0.05],
-	["dust_size", "Dust size", 0.5, 3.0, 0.1],
+	["dust_scale", "Dust size", 0.0, 1.0, 0.05],
 	["ambient", "Ambient fill", 0.0, 1.5, 0.02],
 	["key_energy", "Warm lamp brightness", 0.0, 8.0, 0.1],
 	["fill_energy", "Front fill brightness", 0.0, 4.0, 0.1],

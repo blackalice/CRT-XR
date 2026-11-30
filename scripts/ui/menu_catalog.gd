@@ -858,7 +858,7 @@ func category_pages(category: int) -> Array:
 				"cabinet_grain_strength":"Subtle static plastic finish. Fine grain fades at distance to avoid shimmer.",
 				"spill_strength":"Casts the picture's colours onto the TV and nearby objects.",
 				"screen_bloom":"Adds a halo around the tube, most visible in a dark room.",
-				"dust_size":"How big the specks of dust in the screen's light are.",
+				"dust_scale":"How big the specks of dust in the screen's light are.",
 				"rim_light":"A cool light behind the TV that picks out its edges against the dark. Off with the lights off.",
 				"floor_brightness":"","fade_begin":"Distance where the small room island begins fading to black.","fade_end":"Distance where the surroundings become fully black."}
 			for field in h.ROOM_FIELDS:
@@ -877,7 +877,7 @@ func category_pages(category: int) -> Array:
 				lightning.disabled=true; lightning.disabled_reason="Off while Reduced animation is on."; lightning.help += " " + lightning.disabled_reason
 			groups.Lighting.append(lightning)
 			for row in groups.Lighting:
-				if row.id == "room.dust_size" and not w.show_dust:
+				if row.id == "room.dust_scale" and not w.show_dust:
 					row.disabled=true; row.disabled_reason="Turn on Dust in the light first."; row.help += " " + row.disabled_reason
 			if w.show_table_lamp:
 				for row in groups.Placement:

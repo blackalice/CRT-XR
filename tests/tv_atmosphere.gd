@@ -92,13 +92,16 @@ func run() -> void:
 	check(float(world.glass_material.get_shader_parameter("motion")) == 0.0 and float((world.dust.material_override as ShaderMaterial).get_shader_parameter("motion")) == 0.0, "Reduced animation holds the dust and the rain still")
 	app.menu_reduced_motion = false; app.menu.apply_accessibility()
 	check(float(world.glass_material.get_shader_parameter("motion")) == 1.0, "Turning it off lets them move again")
-	app.set_room_value("dust_size", 2.0)
-	check(is_equal_approx(float((world.dust.material_override as ShaderMaterial).get_shader_parameter("speck_size")), World.RoomExtras.DUST_SPECK * 2.0), "Dust size sets how big the specks are")
+	check(is_equal_approx(world.dust_scale, 0.5) and is_equal_approx(float((world.dust.material_override as ShaderMaterial).get_shader_parameter("speck_size")), World.RoomExtras.DUST_SPECK * 0.5), "Dust size starts at 50%, half the old size")
+	app.set_room_value("dust_scale", 1.0)
+	check(is_equal_approx(float((world.dust.material_override as ShaderMaterial).get_shader_parameter("speck_size")), World.RoomExtras.DUST_SPECK), "Dust size sets how big the specks are (100% the largest)")
+	app.set_room_value("dust_scale", 0.0)
+	check(float((world.dust.material_override as ShaderMaterial).get_shader_parameter("speck_size")) > 0.0, "At 0% the specks are tiny, not gone")
 	app.menu.open_settings(); app.menu.category = 3
 	world.show_dust = false
-	var dust_row: Dictionary = app.menu.catalog.pages(3)[1].rows.filter(func(row): return row.id == "room.dust_size").front()
+	var dust_row: Dictionary = app.menu.catalog.pages(3)[1].rows.filter(func(row): return row.id == "room.dust_scale").front()
 	check(dust_row.get("disabled", false), "Dust size waits for the dust to be on")
-	world.show_dust = true; app.set_room_value("dust_size", 1.0); app.close_settings()
+	world.show_dust = true; app.set_room_value("dust_scale", 0.5); app.close_settings()
 
 	# 2-3. Channel change, degauss and power-off on the tube.
 	var effects = app.tv_effects
@@ -213,16 +216,16 @@ func run() -> void:
 
 	# Settings round-trip, and they belong to the room (presets save them).
 	world.show_game_cover = false; world.screen_bloom = 0.8
-	world.rim_light = 0.3; world.show_table_lamp = true; world.show_dust = false; world.lightning = true; world.dust_size = 1.7
+	world.rim_light = 0.3; world.show_table_lamp = true; world.show_dust = false; world.lightning = true; world.dust_scale = 0.7
 	var config: ConfigFile = app.capture_settings()
 	world.screen_bloom = 0.5
-	world.rim_light = 0.5; world.show_table_lamp = false; world.show_dust = true; world.lightning = false; world.dust_size = 1.0
+	world.rim_light = 0.5; world.show_table_lamp = false; world.show_dust = true; world.lightning = false; world.dust_scale = 0.5
 	world.ambience = 0; world.ambience_level = 0.5; world.crt_whine = false; world.follow_clock = false; world.show_game_cover = true
 	effects.channel_change = false; effects.power_off_effect = false
 	app.apply_settings(config)
 	check(world.ambience == 3 and is_equal_approx(world.ambience_level, 0.3) and world.crt_whine and world.follow_clock and not world.show_game_cover, "Room sound, whine, time of day and the cover setting are saved")
 	check(is_equal_approx(world.screen_bloom, 0.8), "Screen bloom is saved")
-	check(is_equal_approx(world.rim_light, 0.3) and world.show_table_lamp and not world.show_dust and world.lightning and is_equal_approx(world.dust_size, 1.7), "Rim light, table lamp, dust, dust size and lightning are saved")
+	check(is_equal_approx(world.rim_light, 0.3) and world.show_table_lamp and not world.show_dust and world.lightning and is_equal_approx(world.dust_scale, 0.7), "Rim light, table lamp, dust, dust size and lightning are saved")
 	check(effects.channel_change and effects.power_off_effect, "The channel change and power-off settings are saved")
 	check(app.rooms.room_only().get_value("room", "ambience") == 3, "Room presets include the room sound")
 	# A long game title with the battery beside it must not widen the menu.
