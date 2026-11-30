@@ -34,8 +34,8 @@ extends SceneTree
 ## Run with the Godot editor/console executable:
 ##   Godot --headless --path . --script scripts/prepare-candy-cab.gd
 ## The downloaded model as edited for CRT XR in Blender:
-## the step under the control panel rebuilt (its slivers streaked when seen from
-## afar), the hood's top corners rebuilt (its bevel poked through), the shell
+## the control panel's body remodelled by hand and the step under it rebuilt (its
+## slivers streaked when seen from afar), the hood's top corners rebuilt (its bevel poked through), the shell
 ## cleaned up, the instruction strip's glass refitted, and hidden details removed
 ## (casters, rear service parts, louvres, vents, small screws).
 const SOURCE := "res://artwork/candy-cab-model/candycab-fixed.glb"
@@ -228,7 +228,7 @@ func run() -> void:
 		"surfaces": surfaces, "neighbour_triangles": neighbour_triangles, "dropped": dropped, "art_uvs_turned": turned, "controls": controls, "size_m": vec(bounds.size), "screen": screen, "texture_count": cache.size(),
 		"gpu_texture_bytes_with_mips": gpu_bytes, "author": "MATT (hendanagugar)", "license": "CC-BY-4.0",
 		"source_url": "https://sketchfab.com/3d-models/astro-city-1b3d3548ef9e4e3aa0fffb43f5b0df93",
-		"modifications": "Third-party artwork removed; marquee, side, control panel, topper, instruction and caution art replaced with CRT XR originals; step under the control panel and hood corners rebuilt, shell cleaned up and hidden details removed in Blender; underside screws removed; meshes merged by material; textures mipmapped and BC7-compressed."}
+		"modifications": "Third-party artwork removed; marquee, side, control panel, topper, instruction and caution art replaced with CRT XR originals; control panel body remodelled, hood corners rebuilt, shell cleaned up and hidden details removed in Blender; underside screws removed; meshes merged by material; textures mipmapped and BC7-compressed."}
 	var file := FileAccess.open(OUT + "/manifest.json", FileAccess.WRITE); file.store_string(JSON.stringify(manifest, "  ")); file.close()
 	print("CANDY CAB PREPARED ", JSON.stringify(manifest))
 	cabinet.free(); scene.free(); quit.call_deferred()
