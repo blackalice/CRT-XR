@@ -30,6 +30,7 @@ func run():
   f.store_string("fixture only, never executed");f.close()
  var f:=FileAccess.open(folder_a.path_join("ignore.txt"),FileAccess.WRITE);f.store_string("not a ROM");f.close()
  app=load("res://scenes/main.tscn").instantiate();root.add_child(app)
+ app.menu_on_tv=false # the canvas check is for the floating menu; menu_on_tv.gd has its own
  app.use_tracking(false);app.set_stereo(true);app.choose_rom()
  var menu=app.menu
  if OS.get_name()=="Windows":
@@ -69,7 +70,7 @@ func run():
  await press(JOY_BUTTON_RIGHT_SHOULDER)
  var config:=ConfigFile.new();config.load("user://recent.cfg")
  check(app.default_rom_dir==folder_a and config.get_value("library","default_rom_dir","")==folder_a,"R1 immediately persists current default")
- check(app.stereo and menu.visible and menu.get_rect().end.y<=app.menu_view.size.y,"Browser stays within shared SBS canvas")
+ check(app.stereo and menu.visible and menu.get_rect().end.y<=720,"Browser stays within shared SBS canvas")
  var cards:=Locations.sd_cards()
  await press(JOY_BUTTON_X)
  check(menu.error_label.visible if cards.is_empty() else menu.mode in ["browser","volumes"],"X opens SD cards or explains missing card")
