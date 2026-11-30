@@ -1050,11 +1050,16 @@ func reach_changes() -> Array:
 func result_entry(rows: Array, item: Dictionary, section: String) -> void:
 	rows.append(entry(item, section))
 
+## Where Settings was opened from (Music, Videos, Home…) while a setting picked
+## from the Changed list is open: B goes back to the list, and leaving the list
+## goes back there.
+var changed_outer: Dictionary = {}
+
 func jump_to_setting(target: int, index: int, id: String) -> void:
 	end_drawer()
+	changed_outer = settings_origin.duplicate()
 	mode = "settings"; category = target; subsection = index; sections[target] = index
-	settings_origin = changed_origin.duplicate()
-	if settings_origin.get("mode", "") == "settings": settings_origin = {}
+	settings_origin = {"mode": "changed", "category": changed_origin.get("category", category), "subsection": changed_origin.get("subsection", subsection)}
 	memory[state_key()] = {"id":id, "scroll":0}
 	clear_input(); render()
 
@@ -1172,7 +1177,11 @@ func back() -> void:
 		"sources": sources.back()
 		"radio_url": restore(music.radio_origin if not music.radio_origin.is_empty() else {"mode":"music_browser","category":category,"subsection":subsection})
 		"help": restore(help_origin)
-		"changed": restore(changed_origin if not changed_origin.is_empty() else {"mode":"settings","category":category,"subsection":subsection})
+		"changed":
+			if not changed_outer.is_empty():
+				settings_origin = changed_outer
+				changed_outer = {}
+			restore(changed_origin if not changed_origin.is_empty() else {"mode":"settings","category":category,"subsection":subsection})
 		"confirm": restore(return_state)
 		"welcome": welcome.back()
 
@@ -1868,7 +1877,9 @@ func _render(incremental: bool) -> void:
 			if row.item.get("layout","")=="game": preferred=row.item.id; break
 	selected_id = ""
 	for row in rows:
-		if not row.disabled and (selected_id.is_empty() or row.item.id==preferred):
+		# The remembered row may be a greyed one Settings lets you rest on (for its
+		# help); otherwise the first enabled row.
+		if (row.item.id==preferred and selectable(row)) or (selected_id.is_empty() and not row.disabled):
 			selected_id = row.item.id
 			if row.item.id==preferred: break
 	rendering = false

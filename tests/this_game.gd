@@ -65,6 +65,13 @@ func run():
 	var sections: Array = menu.items.map(func(row): return str(row.get("section", "")))
 	check(menu.mode == "changed" and sections[0] == "THIS GAME" and sections.has("ALL SNES GAMES"), "Start lists This game, then All SNES games: %s" % [sections.slice(0, 8)])
 	check(menu.items.any(func(row): return row.id == "changed.game.reset") and menu.items.any(func(row): return row.id == "changed.console.reset"), "Each group has its own reset")
+	# A setting opened from the list: B comes back to the list, then to Settings.
+	menu.jump_to_setting(1, 0, ""); await settle()
+	menu.back(); await settle()
+	var after_jump: String = menu.mode
+	menu.back(); await settle()
+	check(after_jump == "changed" and menu.mode == "settings", "B from a setting opened from the changed list goes back to the list, then Settings: %s, %s" % [after_jump, menu.mode])
+	menu.open_changed(); await settle()
 	check(menu.items.filter(func(row): return str(row.id).begins_with("changed.core.snes.%s." % hash)).is_empty(), "This game's options are not listed twice")
 	menu.this_game.reset_console("snes")
 	check(Options.read_value("snes", "", "snes9x_reduce_sprite_flicker") == "" and Options.read_value("snes", hash, "snes9x_region") == "pal", "Reset all SNES games clears what they share; this game keeps its own")

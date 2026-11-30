@@ -134,7 +134,7 @@ func library_tool_items() -> Array:
 		var games: int=menu.rom_index.total()
 		result.append(menu.entry(menu.catalog.action("library.default","Change ROM folder",browse_folders,"Pick a different main ROM folder. Your files stay where they are.",false,"›"),rom,"folder","",menu.short_path(h.default_rom_dir)+(" · "+menu.count_caption(games,"game") if games>0 else "")))
 		result.append(menu.entry(menu.catalog.action("library.refresh","Refresh library",refresh_library,"Rescans the ROM folder for added or removed games.",false,""),rom,"refresh"))
-		result.append(menu.entry(menu.catalog.action("library.clear","Forget ROM folder",func(): set_default(""),"Forget the folder without changing any files.",false,""),rom,"clear","danger"))
+		result.append(menu.entry(menu.catalog.action("library.clear","Forget ROM folder",func(): menu.ask("Forget your ROM folder?", "The Game Library empties until you choose a folder again, which rescans it. Your files aren't touched.", func(): set_default(""), "", "Forget", "Keep it"),"Forget the folder without changing any files.",false,""),rom,"clear","danger"))
 	# ROM source plugins (RomM): games sent to this device land in the ROM folder.
 	if h.plugin_host != null: result.append_array(menu.sources.rows("games", "FROM PLUGINS", "library"))
 	if menu.rom_index.total() > 0:

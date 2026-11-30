@@ -112,11 +112,13 @@ func run():
 	note[0].action.call()
 	var opened: Array = m.catalog.pages(1)[2].rows
 	check(not app.settings_advanced and opened.any(func(row): return row.id == "picture.phase_noise"), "More settings opens this tab's fine-tuning in place")
+	check(m.catalog.ADVANCED.has(str(m.selected_id)), "More settings puts focus on the first setting it shows: %s" % m.selected_id)
 	check(not m.catalog.pages(1)[1].rows.any(func(row): return row.id == "picture.beam_softness"), "Other tabs stay basic")
 	var fewer: Array = opened.filter(func(row): return str(row.id).begins_with("advanced.fewer"))
 	check(fewer.size() == 1, "Fewer settings closes it again")
 	fewer[0].action.call()
 	check(not m.catalog.pages(1)[2].rows.any(func(row): return row.id == "picture.phase_noise"), "Fewer settings hides them")
+	check(str(m.selected_id).begins_with("advanced.note"), "Fewer settings puts focus on More settings: %s" % m.selected_id)
 	app.settings_advanced = true
 	check(m.catalog.pages(1)[2].rows.any(func(row): return row.id == "picture.phase_noise"), "Show advanced settings still shows every setting")
 	check(m.catalog.pages(9)[0].rows.any(func(row): return row.id == "access.advanced"), "Show advanced settings is in Menu & access → Accessibility")

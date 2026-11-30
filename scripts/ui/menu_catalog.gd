@@ -194,15 +194,18 @@ func page(title: String, rows: Array, subtitle := "", scope := {}, hide_flat := 
 	if not bool(host.get("settings_advanced")) and more_tabs.has(tab_key):
 		var count := rows.filter(func(row): return row is Dictionary and str(row.get("id","")) in ADVANCED).size()
 		if count > 0:
-			rows.append(action("advanced.fewer." + tab_key, "Fewer settings", func(): more_tabs.erase(tab_key); menu.refresh(),
+			# Focus lands on More settings, where the hidden rows went.
+			rows.append(action("advanced.fewer." + tab_key, "Fewer settings", func(): more_tabs.erase(tab_key); menu.selected_id = "advanced.note." + tab_key; menu.refresh(),
 				"Hides this tab's %d fine-tuning %s again. Menu & access › Accessibility › Show advanced settings shows them everywhere." % [count, "setting" if count == 1 else "settings"], false, "Hide"))
 	elif not bool(host.get("settings_advanced")):
 		var shown: Array = []
 		var hidden_count := 0
+		var first_hidden := ""
 		var carried := ""
 		for row in rows:
 			if row is Dictionary and str(row.get("id","")) in ADVANCED:
 				hidden_count += 1
+				if first_hidden.is_empty(): first_hidden = str(row.id)
 				if row.has("section"): carried = str(row.section)
 				continue
 			if not carried.is_empty() and row is Dictionary:
@@ -211,7 +214,8 @@ func page(title: String, rows: Array, subtitle := "", scope := {}, hide_flat := 
 			shown.append(row)
 		if hidden_count > 0:
 			# Opens this tab's fine-tuning in place; the global switch is in Menu & access.
-			shown.append(action("advanced.note." + tab_key, "More settings", func(): more_tabs[tab_key] = true; menu.refresh(),
+			# Focus lands on the first setting it shows.
+			shown.append(action("advanced.note." + tab_key, "More settings", func(): more_tabs[tab_key] = true; menu.selected_id = first_hidden; menu.refresh(),
 				"%d fine-tuning %s most people never need, on this tab. Menu & access › Accessibility › Show advanced settings shows them everywhere." % [hidden_count, "setting" if hidden_count == 1 else "settings"], false, "%d ›" % hidden_count))
 		rows = shown
 	for row in rows:
