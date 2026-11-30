@@ -6,6 +6,10 @@ var warning := ""
 func read(path: String, defaults: ConfigFile = null) -> ConfigFile:
 	var config := ConfigFile.new()
 	var error := config.load(path)
+	# The app's settings are never empty: an empty file (power lost mid-save)
+	# loads without error, so treat it as unreadable and use the backup rather
+	# than every default. (Other stores, like core options, may be empty.)
+	if error == OK and path == "user://settings.cfg" and config.get_sections().is_empty(): error = ERR_FILE_CORRUPT
 	if error != OK:
 		var backup := ConfigFile.new()
 		if backup.load(path + ".bak") == OK:
@@ -47,7 +51,9 @@ static func write(path: String, config: ConfigFile) -> Error:
 	var error := DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
 	if error != OK: return error
 	var previous := ConfigFile.new()
-	var has_previous := previous.load(path) == OK
+	# An unreadable file, or the app's settings left empty, isn't a previous
+	# version: it mustn't replace the backup.
+	var has_previous := previous.load(path) == OK and not (path == "user://settings.cfg" and previous.get_sections().is_empty())
 	if has_previous and previous.encode_to_text() == config.encode_to_text(): return OK
 	error = config.save(path + ".tmp")
 	if error != OK: return error
