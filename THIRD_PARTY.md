@@ -172,6 +172,16 @@ Their source generators, `tests/make_probe_rom.py` and
 `tests/make_multicore_probes.py`, are provided under CC0-1.0.
 They are generated under ignored `build/` and are not automatically included in exports.
 
+## RetroAchievements (rcheevos)
+
+* rcheevos v12.5.0, MIT licence, Copyright (c) 2018 RetroAchievements.org.
+  Compiled into CRT XR's native extension to identify games, evaluate
+  achievements and build requests to retroachievements.org. Source:
+  https://github.com/RetroAchievements/rcheevos/tree/v12.5.0, vendored in
+  `native/emulation/third_party/rcheevos/` with its `LICENSE`. Achievement
+  definitions, titles and badges come from retroachievements.org when you sign
+  in, and are not shipped with CRT XR.
+
 ## Game names
 
 The library names games whose file names say little by what they contain. The

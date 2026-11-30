@@ -153,7 +153,7 @@ static func section_text(list: Array, _game: Dictionary) -> String:
 	var lines := PackedStringArray(["%d of %d unlocked · %d of %d points" % [have, list.size(), earned, points], ""])
 	var ordered := list.filter(func(entry): return entry.get("unlocked", false)) + list.filter(func(entry): return not entry.get("unlocked", false))
 	for entry in ordered:
-		var mark := "■" if entry.get("unlocked", false) else "□"
+		var mark := "★" if entry.get("unlocked", false) else "☆"
 		var progress := str(entry.get("progress", ""))
 		lines.append("%s %s (%d)%s" % [mark, str(entry.get("title", "")), int(entry.get("points", 0)), (" · " + progress) if not progress.is_empty() else ""])
 		var description := str(entry.get("description", ""))

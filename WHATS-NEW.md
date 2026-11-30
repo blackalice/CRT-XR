@@ -1,4 +1,11 @@
 @@ logo
+## RetroAchievements
+- Earn achievements in your games with a free RetroAchievements account. Sign in once with the controller in Settings › Games › RetroAchievements: your password is sent to sign in and never kept, only the sign-in token that comes back.
+- For SNES, Game Boy and Game Boy Color, Game Boy Advance, Mega Drive, Master System, Game Gear, PC Engine, Atari 2600, Atari Lynx, Neo Geo Pocket and Vectrex games, zipped or not.
+- An unlock appears on the TV itself, as a 90s on-screen display with its badge, its points and a chime, curved and scanlined with the picture. A game starts with a note of how many you have.
+- A game's page (Y) lists its achievements and marks the ones you have.
+- No connection? Unlocks are written down and sent when RetroAchievements can be reached again, even after a restart, and a game you've played online keeps its achievements offline.
+- Casual mode: save states, rewind and Continue all work, and each state remembers how far through an achievement you were. Hardcore needs RetroAchievements to approve CRT XR first.
 ## Arcade games
 - A new Arcade plugin plays arcade romsets with FinalBurn Neo: Capcom's CPS-1, CPS-2 and CPS-3, SNK's Neo Geo, and thousands more. Put them in folders named cps1, cps2, cps3, neogeo or arcade. They're named properly, and open on the arcade cabinet.
 - A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.
