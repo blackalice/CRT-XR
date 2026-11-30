@@ -49,7 +49,9 @@ func run() -> void:
 	var menu = app.menu
 	var row: Dictionary = menu.games.game_item(soup, "Super Soup World")
 	check(row.get("thumbnail_path", "") == soup and row.get("thumbnail") != null, "Game rows carry their box art")
-	check(not menu.games.game_item(roms.path_join("snes/Plain Game.sfc"), "Plain Game").has("thumbnail_path"), "Rows without art keep their plain layout")
+	# Rows without art keep the same cover slot, showing their console, so titles line up.
+	var plain: Dictionary = menu.games.game_item(roms.path_join("snes/Plain Game.sfc"), "Plain Game")
+	check(plain.get("thumbnail") == null and plain.has("thumbnail_path") and not str(plain.get("thumbnail_console", "")).is_empty(), "Rows without art show their console in the cover slot")
 
 	# The header: time, and the battery where there is one.
 	var status = menu.status_line
