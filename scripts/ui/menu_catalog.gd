@@ -1022,7 +1022,7 @@ func category_pages(category: int) -> Array:
 			var tv_names: Array = ["Standard","Wide","Arcade"].slice(0, screen_choices().size())
 			quick.append({"id":"quick.tv","label":"TV","kind":"choice","choices":tv_names,"visual":false,
 				"getter":func(): return maxi(0, prefs.SCREENS.find(prefs.screen_id())),
-				"setter":func(value): prefs.choose_tv(prefs.SCREENS[int(value)]); menu.refresh(),
+				"setter":func(value): h.transition.around(func(): prefs.choose_tv(prefs.SCREENS[int(value)]); menu.refresh()),
 				"help":"The TV for this game or video: the standard TV, the wide TV or the arcade cabinet. Each shows any picture shape; Fit decides how it fills the screen."})
 			quick.append({"id":"quick.fit","label":"Fit","kind":"choice","choices":["Fit","Fill","Stretch"],"visual":false,
 				"getter":func(): return prefs.current_fit(),

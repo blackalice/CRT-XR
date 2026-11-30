@@ -217,9 +217,15 @@ func run() -> void:
 	check(m.hints.text.contains("Flat view"), "The footer offers Y Flat view: %s" % m.hints.text)
 	var y := InputEventJoypadButton.new(); y.button_index = JOY_BUTTON_Y; y.pressed = true; y.device = 0
 	m.handle(y); y = y.duplicate(); y.pressed = false; m.handle(y)
+	# With a window the switch happens in the dark (scene_transition.gd): wait for it.
+	await settle()
+	while app.transition.busy: await process_frame
 	await settle()
 	check(app.flat_screen and m.flat_footer.text == "Flat view" and m.hints.text.contains("Room view"), "Y turns Flat view on; the chip and footer say so")
+	check(is_zero_approx(app.transition.darkness), "And the view fades back up")
 	y = y.duplicate(); y.pressed = true; m.handle(y); y = y.duplicate(); y.pressed = false; m.handle(y)
+	await settle()
+	while app.transition.busy: await process_frame
 	await settle()
 	check(not app.flat_screen and m.flat_footer.text == "Room view", "Y again goes back to the room")
 	m.select(m.rows[-1].item.id, false)
@@ -235,7 +241,27 @@ func run() -> void:
 	check(not m.preview, "X on an ordinary row does not jump to the TV distance preview")
 	m.flat_footer.pressed.emit()
 	await settle()
+	while app.transition.busy: await process_frame
 	check(app.flat_screen, "Clicking Flat view toggles it too")
+	# Changes of scene happen in the dark (scene_transition.gd), with a window.
+	app.set_flat_screen(false)
+	await settle()
+	var tv_before: String = app.world.cabinet
+	var other: String = "wide" if tv_before != "wide" else "standard"
+	app.set_cabinet(other)
+	await process_frame
+	check(app.world.cabinet == tv_before and app.transition.busy, "A new TV waits for the room to go dark")
+	var darkest := 0.0
+	while app.transition.busy:
+		darkest = maxf(darkest, app.transition.darkness)
+		await process_frame
+	check(app.world.cabinet == other and darkest > 0.99 and is_zero_approx(app.transition.darkness), "It changes in the dark, then the room comes back (darkest %.2f)" % darkest)
+	await app.transition.power_down()
+	check(is_equal_approx(app.transition.darkness, 1.0) and float(app.world.screen_material.get_shader_parameter("power_off")) > 0.0, "A game starting on another screen: the old tube powers off as the room dims")
+	await app.transition.power_up()
+	check(is_zero_approx(app.transition.darkness) and is_zero_approx(float(app.world.screen_material.get_shader_parameter("power_off"))) and not app.transition.busy, "The new screen powers on as the room comes back")
+	app.set_cabinet(tv_before)
+	while app.transition.busy: await process_frame
 	app.set_flat_screen(false)
 	print("FLAT SCREEN CHECKS: ", "failed " + str(failures) if failures else "all passed")
 	quit(1 if failures else 0)

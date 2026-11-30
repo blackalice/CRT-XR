@@ -167,6 +167,8 @@ var music: Node
 var power_on: Node
 ## Channel changes, degauss and power-off (scripts/rendering/tv_effects.gd).
 var tv_effects: Node
+## Changes of scene in the dark (scripts/rendering/scene_transition.gd).
+var transition := preload("res://scripts/rendering/scene_transition.gd").new()
 var exiting := false
 var signal_view: SubViewport
 ## The loading card as the tube shows it: its 256x240 graphics three times over
@@ -581,6 +583,9 @@ func start_application() -> void:
 	add_child(tv_effects)
 	tv_effects.setup(world.screen_material,world.screen_light,emulator.tv_audio)
 	tv_effects.power_on=power_on
+	transition.name = "SceneTransition"
+	transition.host = self
+	add_child(transition)
 	Input.joy_connection_changed.connect(func(device, connected):
 		if not connected:
 			emulator.gamepad.disconnect_device(device)
@@ -1146,8 +1151,9 @@ func _input(event: InputEvent) -> void:
 				if not emulator.loaded: toggle_settings()
 			KEY_F2: set_stereo(not stereo)
 			KEY_F3:
-				set_flat_screen(not flat_screen)
-				show_notice("Flat screen on" if flat_screen else "Flat screen off · back in the room")
+				transition.around(func():
+					set_flat_screen(not flat_screen)
+					show_notice("Flat screen on" if flat_screen else "Flat screen off · back in the room"))
 			KEY_F11: toggle_fullscreen()
 			KEY_SPACE:
 				if emulator.loaded: emulator.set_paused(not emulator.paused)
@@ -1852,7 +1858,10 @@ func set_widescreen(enabled: bool) -> void:
 ## Chooses the standard TV, the wide TV or the arcade cabinet ("candy") for
 ## what's playing, at the scope being edited (display_preferences.gd).
 func set_cabinet(id: String) -> void:
-	display_settings.choose_screen(id)
+	if world.cabinet == id or not transition.enabled():
+		display_settings.choose_screen(id)
+		return
+	transition.around(func(): display_settings.choose_screen(id); menu.refresh())
 
 func _switch_cabinet(id: String) -> void:
 	if id not in world.CABINETS or (id == world.CandyCabinet.ID and not world.CandyCabinet.available()): id = "standard"

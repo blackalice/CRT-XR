@@ -2268,10 +2268,11 @@ func flat_shortcut_available() -> bool:
 ## footer chip (with a pointer); the chip shows which view is in use.
 func toggle_flat_view() -> void:
 	var keep := exit_selected and footer_flat
-	host.set_flat_screen(not host.flat_screen)
 	play_menu_sound(true)
-	notify("Flat view on · the room is off" if host.flat_screen else "Flat view off · back in the room")
-	if keep: reselect_flat_view.call_deferred()
+	host.transition.around(func():
+		host.set_flat_screen(not host.flat_screen)
+		notify("Flat view on · the room is off" if host.flat_screen else "Flat view off · back in the room")
+		if keep: reselect_flat_view.call_deferred())
 
 func reselect_flat_view() -> void:
 	if mode != "pause" or not flat_footer.visible: return

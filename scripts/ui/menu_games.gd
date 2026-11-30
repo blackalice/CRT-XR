@@ -377,9 +377,24 @@ func launch_game(path: String, continuing: bool, slot := -1) -> void:
 	launch_generation += 1
 	var generation := launch_generation
 	host.launch_screen = host.screen_for_game(path)
+	# Another screen: the old tube powers off as the room dims, the change
+	# happens in the dark, and the new screen powers on with the game.
+	var cycle: bool = not host.launch_screen.is_empty() and host.launch_screen != host.world.cabinet and host.transition.enabled()
+	if cycle:
+		await host.transition.power_down()
+		power_up_pending = true
 	await _launch_game(path, continuing, slot, generation)
+	reveal()
 	# A later launch holds its own screen.
 	if generation == launch_generation: host.launch_screen = ""
+
+## The new screen powers on: as soon as the old game has stopped and the screen
+## changed (a disc's loading card is on it), or when the launch ends.
+var power_up_pending := false
+func reveal() -> void:
+	if not power_up_pending: return
+	power_up_pending = false
+	host.transition.power_up()
 
 func _launch_game(path: String, continuing: bool, slot: int, generation: int) -> void:
 	# A zipped disc is hundreds of megabytes: unpack it in the background while
@@ -403,6 +418,7 @@ func _launch_game(path: String, continuing: bool, slot: int, generation: int) ->
 		while host.loading_game or host.emulator.get("transition_busy") == true: await host.get_tree().process_frame
 		if generation != launch_generation or host.loading_path != path: return
 		var stopped: bool = await host.stop_for_disc(path, true)
+		reveal()
 		if generation != launch_generation: return
 		if not stopped:
 			host.end_loading()
@@ -442,7 +458,9 @@ func unpack_then_launch(path: String, continuing: bool) -> void:
 	host.show_loading(path, 0.0)
 	host.was_paused_before_menu = true
 	if not host.close_settings(): host.end_loading(); return
-	if not await host.stop_for_disc(path, true): menu.show_error(emulator.status); return
+	var stopped: bool = await host.stop_for_disc(path, true)
+	reveal()
+	if not stopped: menu.show_error(emulator.status); return
 	if host.loading_path != path: return
 	emulator.unpack_disc(path)
 	if not emulator.unpack_progress.is_connected(show_unpack_progress): emulator.unpack_progress.connect(show_unpack_progress)

@@ -423,3 +423,17 @@ The table and floor now use static contact AO, and the floor uses a filtered
 CC0 carpet surface. Room and screen lighting remain adjustable. See
 [room-contact-bake.md](room-contact-bake.md) for the repeatable Blender bake,
 receiver setup, export details and when added props require a rebake.
+
+## Changing scene
+
+Rebuilding the room for another TV takes a frame or two, which in glasses
+shows as a jerk, so changes of scene happen in the dark
+(`scripts/rendering/scene_transition.gd`). A switch you make yourself (the TV
+tile, Fit & TV, Flat view) fades everything to black (0.25 s), swaps, lets two
+frames pass, and fades back (0.35 s): in glasses the room dissolves into your
+own and returns. A game that starts on a different screen powers the old tube
+off as the room dims, switches in the dark, and the new screen powers on as
+the room comes back (a disc's loading card is already on it). The darkness
+multiplies each eye's image in the copy that already happens
+(`shaders/eye_fade.gdshader`), so it costs nothing. Reduced animation, and
+headless runs, switch at once.

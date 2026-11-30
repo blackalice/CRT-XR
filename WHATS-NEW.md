@@ -4,6 +4,7 @@
 - A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.
 - Vertical games (most shoot-'em-ups) stand upright on the screen, scanlines and all, like a monitor turned on its side.
 - The arcade cabinet's buttons and stick move as you play.
+- Softer changes of scene. Switching TV (the TV tile, Fit & TV) or Flat view fades to black and back, so the room dissolves into your own and returns changed; in glasses black is see-through. A game that starts on a different screen powers the old TV off as the room dims and the new one on with the game. Reduced animation switches at once.
 - Vertical arcade games fill the screen's height in their own tall shape instead of being squashed into a wide one, and a game started from the menu on the TV keeps its shape (wide PS2 games too).
 - Pause has Close: it saves a resume point and takes you Home, so Continue brings you back. Downloads held for the game carry on, and the "waits for the game to close" row closes it for you.
 - An arcade set under an old name (MAME's megamn2a for megaman2a) is recognised by its ROMs: CRT XR says what it is, what to rename it to and which parent set it needs.
