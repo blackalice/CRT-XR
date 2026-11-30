@@ -225,15 +225,35 @@ func box_art_candidates(include_missing := false) -> Array:
 	for system in menu.library.Registry.SYSTEMS:
 		for game in menu.rom_index.games.get(system, []):
 			var path := str(game.path)
-			if not host.box_art.find(path).is_empty(): continue
+			var arcade: bool = menu.library.Registry.detects(system, "arcade_romset")
+			# An arcade game wants its logo for the cabinet's marquee as well.
+			if not host.box_art.find(path).is_empty() and (not arcade or not host.box_art.find(path, host.box_art.MARQUEE_TYPES, host.box_art.MARQUEE_BESIDE).is_empty()): continue
 			if not include_missing and box_art_fetcher().known_missing(path): continue
-			var identified: String = menu.rom_index.identity.name_for(system, path) if game.get("identified", false) else ""
-			var names: Array = box_art_fetcher().names_for(path.get_file(), identified)
-			# A name with no region is unlikely to be in the collection.
-			names = names.filter(func(name): return str(name).contains("("))
+			var names: Array
+			if arcade:
+				# By FinalBurn Neo's title, then its parent's (a clone's art is often filed there).
+				names = arcade_titles(system, path)
+			else:
+				var identified: String = menu.rom_index.identity.name_for(system, path) if game.get("identified", false) else ""
+				names = box_art_fetcher().names_for(path.get_file(), identified)
+				# A name with no region is unlikely to be in the collection.
+				names = names.filter(func(name): return str(name).contains("("))
 			if names.is_empty(): continue
 			games.append([system, path, names, host.box_art.console_folder(path)])
 	return games
+
+## An arcade set's titles in FinalBurn Neo's list: its own, then its parent's.
+func arcade_titles(system: String, path: String) -> Array:
+	var Registry = menu.library.Registry
+	var Sets = Registry.ArcadeSets
+	Sets.load_table(Registry.game_db_path(system))
+	var names: Array = []
+	var known: Dictionary = Sets.info(path)
+	if known.is_empty(): return names
+	names.append(str(known.title))
+	var parent: String = known.parent
+	if not parent.is_empty() and Sets.sets.has(parent): names.append(str(Sets.sets[parent].title))
+	return names
 
 ## The running box art download's job (jobs.gd), or null.
 var box_art_job = null

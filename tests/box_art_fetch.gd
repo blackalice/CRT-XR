@@ -16,6 +16,16 @@ func run():
 	check(Fetch.playlist("gameboy", "x/Tetris DX (World).gbc") == "Nintendo - Game Boy Color", "Game Boy Color games use their own collection")
 	check(Fetch.playlist("gameboy", "x/Tetris (World).gb") == "Nintendo - Game Boy", "Game Boy games use the Game Boy collection")
 	check(Fetch.url_for("unknown", "x.bin", "X").is_empty(), "Unknown consoles are skipped")
+	# libretro's server down: the same list from its GitHub repository.
+	var mirror: String = Fetch.address("Nintendo - Super Nintendo Entertainment System", "Named_Boxarts", "Super Mario World (USA)", true)
+	check(mirror == "https://raw.githubusercontent.com/libretro-thumbnails/Nintendo_-_Super_Nintendo_Entertainment_System/master/Named_Boxarts/Super%20Mario%20World%20%28USA%29.png", "The GitHub fallback reads the list's own repository: " + mirror)
+	# Arcade games: a flyer from FinalBurn Neo's list and a logo for the cabinet's marquee from MAME's.
+	check(Fetch.playlist("neogeo", "x/mslug.zip") == "FBNeo - Arcade Games" and Fetch.logo_list("neogeo") == "MAME" and Fetch.logo_list("snes").is_empty(), "Arcade games use FinalBurn Neo's list for art and MAME's for logos")
+	var planner = Fetch.new()
+	var arcade_jobs: Array = planner.plan([["neogeo", "/roms/neogeo/mslug.zip", ["Metal Slug - Super Vehicle-001"], "neogeo"]], true)
+	check(arcade_jobs.size() == 2 and arcade_jobs[1][0][0] == ["MAME", "Named_Logos", "Metal Slug - Super Vehicle-001"] and str(arcade_jobs[1][1]).ends_with("neogeo/marquees/mslug.png"), "An arcade game queues its box art and its logo: %s" % [arcade_jobs])
+	check(planner.plan([["snes", "/roms/snes/Game (USA).sfc", ["Game (USA)"], "snes"]], true).size() == 1, "Other games queue only their box art")
+	planner.free()
 	# A downloaded cover is found by the ordinary lookup.
 	var art = BoxArt.new()
 	var roms := ProjectSettings.globalize_path("user://fetch-roms")
@@ -29,6 +39,13 @@ func run():
 	art.refresh()
 	check(art.find(rom) == target, "Downloaded art is found for its game")
 	check(art.find(rom, BoxArt.COVER_TYPES, BoxArt.COVER_BESIDE) == target, "and printed on the box on the table")
+	# A downloaded logo is the arcade game's marquee (not its box art).
+	var arcade_rom := roms.path_join("neogeo/mslug.zip")
+	var logo := Fetch.logo_path("neogeo", arcade_rom)
+	DirAccess.make_dir_recursive_absolute(logo.get_base_dir())
+	image.save_png(logo)
+	art.refresh()
+	check(art.find(arcade_rom, BoxArt.MARQUEE_TYPES, BoxArt.MARQUEE_BESIDE) == logo and art.find(arcade_rom).is_empty(), "A downloaded logo lights the cabinet's marquee, and isn't taken for box art")
 	var fetch = Fetch.new()
 	check(fetch.start([["snes", rom, ["Super Mario World (USA)"], "snes"]]) == 0, "Games that already have downloaded art are not fetched again")
 	# The download is a .part file: its format comes from its bytes, not its name.

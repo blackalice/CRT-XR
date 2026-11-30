@@ -95,7 +95,8 @@ stands a cabinet either side glowing in attract mode: the same cabinet,
 simplified to one plain-coloured surface (about 24,000 triangles), with its
 screen and marquee set in it (two draws each). The
 topper card shows the playing game's title, maker and year, and the lit badge
-shows the game's marquee from your scrapes (ES-DE `marquees`). Your own topper
+shows the game's marquee from your scrapes (ES-DE `marquees`), or the game's
+logo from Get box art (libretro's MAME logos), set on a dark backlit panel. Your own topper
 or badge print is left alone.
 
 Its **Cabinet finish** is the original cream or black (Room › Furniture & props,

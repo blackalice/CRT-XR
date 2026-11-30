@@ -8,6 +8,15 @@ extends Node
 ## folder>/<ROM name>.png), never beside your ROMs. Games the collection
 ## doesn't have are remembered, so they aren't asked for again every time.
 ##
+## When libretro's server doesn't answer for a file it certainly has (checked
+## once per session, before the first request), the same collection is read
+## from libretro's GitHub repositories instead (one per list, spaces as "_").
+##
+## Arcade games also get a logo for the arcade cabinet's lit marquee, from the
+## MAME list's Named_Logos ("metadata": {"logos"}), matched by the game's title
+## from FinalBurn Neo's list, then its parent's. Saved under
+## user://boxart/<console folder>/marquees/.
+##
 ## Politeness towards libretro's server: one request at a time with a short
 ## gap between them, a User-Agent naming CRT XR, the server's Retry-After obeyed
 ## on 429 or 503 (and the run stopped if it keeps asking), no other spellings
@@ -20,15 +29,21 @@ signal finished(found: int, missing: int)
 signal paused(waiting: bool)
 
 const BASE_URL := "https://thumbnails.libretro.com"
+const GITHUB_URL := "https://raw.githubusercontent.com/libretro-thumbnails"
+## A file the collection has had for years: if the server won't give it, it's down.
+const PROBE := ["Nintendo - Super Nintendo Entertainment System", "Named_Boxarts", "Super Mario World (USA)"]
 const FOLDER := "user://boxart"
-const MISSES := "user://boxart/not-found.cfg"
+## A fresh list: the server's outage in November 2026 marked everything missing.
+const MISSES := "user://boxart/not-found-2.cfg"
+## Where the server stands this session: "" unchecked, "server" or "github".
+static var source := ""
 const Registry = preload("res://scripts/emulation/core_registry.gd")
 ## GoodTools region codes, as No-Intro writes them.
 const GOOD_REGIONS := {"U": "USA", "E": "Europe", "J": "Japan", "W": "World", "UE": "USA, Europe", "JU": "Japan, USA",
 	"JUE": "Japan, USA", "EU": "USA, Europe", "UK": "UK", "F": "France", "G": "Germany", "S": "Spain", "I": "Italy",
 	"A": "Australia", "B": "Brazil", "K": "Korea", "C": "China"}
 
-var queue: Array = [] # [[url, …], target, miss key]
+var queue: Array = [] # [[[list, kind, name], …], target, miss key]
 var total := 0
 var done := 0
 var found := 0
@@ -69,7 +84,22 @@ static func thumbnail_name(name: String) -> String:
 static func url_for(system: String, rom_path: String, name: String) -> String:
 	var list := playlist(system, rom_path)
 	if list.is_empty() or name.is_empty(): return ""
-	return "%s/%s/Named_Boxarts/%s.png" % [BASE_URL, list.uri_encode(), thumbnail_name(name).uri_encode()]
+	return address(list, "Named_Boxarts", name)
+
+## A file's address in the collection: on libretro's server, or in its GitHub
+## repository for that list.
+static func address(list: String, kind: String, name: String, github := false) -> String:
+	var file := thumbnail_name(name).uri_encode()
+	if github: return "%s/%s/master/%s/%s.png" % [GITHUB_URL, list.replace(" ", "_").uri_encode(), kind, file]
+	return "%s/%s/%s/%s.png" % [BASE_URL, list.uri_encode(), kind, file]
+
+## The list holding a console's game logos ("metadata": {"logos"}), or "".
+static func logo_list(system: String) -> String:
+	return str(Registry.BASE.get(system, {}).get("metadata", {}).get("logos", ""))
+
+## Where a downloaded logo for a ROM is kept (box_art.gd finds it as a marquee).
+static func logo_path(folder_name: String, rom_path: String) -> String:
+	return ProjectSettings.globalize_path(FOLDER).path_join(folder_name).path_join("marquees").path_join(rom_path.get_file().get_basename() + ".png")
 
 ## A GoodTools name ("Kirby's Dream Land (UE) [!]") as No-Intro writes it
 ## ("Kirby's Dream Land (USA, Europe)"); "" when it has no GoodTools region.
@@ -109,33 +139,43 @@ func load_misses() -> void:
 	misses_loaded = true
 	misses.load(MISSES)
 
-## True when the collection had nothing for this ROM last time.
+## True when the collection had nothing for this ROM last time (its logo,
+## for an arcade game, too).
 func known_missing(rom_path: String) -> bool:
 	load_misses()
-	return misses.has_section_key("missing", rom_path.md5_text())
+	if not misses.has_section_key("missing", rom_path.md5_text()): return false
+	return logo_list(Registry.identify(rom_path)).is_empty() or misses.has_section_key("missing", (rom_path + "|logo").md5_text())
 
 func forget_misses() -> void:
 	load_misses()
 	misses.clear()
 	misses.save(MISSES)
 
+## The downloads for these games: box art, and a logo for an arcade game,
+## each skipped when it's already here or the collection didn't have it.
+## Each: [[[list, kind, name], …], target, miss key].
+func plan(games: Array, retry := false) -> Array:
+	load_misses()
+	var jobs: Array = []
+	for game in games:
+		var list := playlist(game[0], game[1])
+		var logos := logo_list(game[0])
+		for want in [[list, "Named_Boxarts", save_path(game[3], game[1]), str(game[1]).md5_text()],
+				[logos, "Named_Logos", logo_path(game[3], game[1]), (str(game[1]) + "|logo").md5_text()]]:
+			if str(want[0]).is_empty() or FileAccess.file_exists(str(want[2])): continue
+			if not retry and misses.has_section_key("missing", str(want[3])): continue
+			var tries: Array = []
+			for name in game[2]:
+				var entry := [want[0], want[1], str(name)]
+				if not str(name).is_empty() and not entry in tries: tries.append(entry)
+			if not tries.is_empty(): jobs.append([tries, want[2], want[3]])
+	return jobs
+
 ## Queues the games that have no art yet. `games` holds [system, rom_path,
 ## [names…], console folder name]. Known misses are skipped unless `retry`.
 func start(games: Array, retry := false) -> int:
 	if running: return 0
-	load_misses()
-	queue.clear()
-	for game in games:
-		var urls: Array = []
-		for name in game[2]:
-			var url := url_for(game[0], game[1], str(name))
-			if not url.is_empty() and not url in urls: urls.append(url)
-		if urls.is_empty(): continue
-		var target := save_path(game[3], game[1])
-		if FileAccess.file_exists(target): continue
-		var key := str(game[1]).md5_text()
-		if not retry and misses.has_section_key("missing", key): continue
-		queue.append([urls, target, key])
+	queue = plan(games, retry)
 	total = queue.size(); done = 0; found = 0; throttles = 0; stopped = ""; wait_before = 0.0
 	if total == 0:
 		finished.emit(0, 0)
@@ -150,8 +190,23 @@ func start(games: Array, retry := false) -> int:
 		request.timeout = 20.0
 		add_child(request)
 		request.request_completed.connect(_on_completed)
-	_next()
+	if source.is_empty(): _check_server()
+	else: _next()
 	return total
+
+## Once a session, before the first request: does libretro's server give a
+## file it has had for years? If not, this session reads GitHub instead.
+func _check_server() -> void:
+	var probe := HTTPRequest.new()
+	probe.timeout = 15.0
+	add_child(probe)
+	session_requests += 1
+	var answer: Array = [HTTPRequest.RESULT_CANT_CONNECT, 0]
+	if probe.request(address(PROBE[0], PROBE[1], PROBE[2]), PackedStringArray(["User-Agent: " + user_agent()])) == OK:
+		answer = await probe.request_completed
+	probe.queue_free()
+	source = "server" if answer[0] == HTTPRequest.RESULT_SUCCESS and answer[1] == 200 else "github"
+	if running: _next()
 
 func cancel() -> void:
 	if request != null: request.cancel_request()
@@ -183,7 +238,8 @@ func _next() -> void:
 	DirAccess.make_dir_recursive_absolute(str(job[1]).get_base_dir())
 	request.download_file = str(job[1]) + ".part"
 	session_requests += 1
-	if request.request(str(job[0][0]), PackedStringArray(["User-Agent: " + user_agent()])) != OK:
+	var entry: Array = job[0][0]
+	if request.request(address(entry[0], entry[1], entry[2], source == "github"), PackedStringArray(["User-Agent: " + user_agent()])) != OK:
 		_finish_job(false)
 
 func _stop() -> void:

@@ -23,8 +23,8 @@ extends SceneTree
 ##   (cab_solid), in vertex colour for the body and other larger surfaces.
 ## - Writes neighbour.res: the whole cabinet as one simplified plain-coloured
 ##   mesh (occlusion included) for the cabinets either side at the arcade.
-## - Nudges screws, seam strips and trim 0.6 mm off the shell they're fixed to,
-##   so they don't flicker against it.
+## - Nudges the chrome screws 0.6 mm off the shell they're fixed to, so they
+##   don't flicker against it.
 ## - Textures get mipmaps and BC7 compression.
 ## - Tags the control panel's moving parts (button domes and plungers, stick
 ##   shafts and balls) with an ID in vertex colour alpha, and records the press
@@ -40,8 +40,10 @@ const DROP := ["ACCharVinylBubBob", "ACCharVinylLockNChase", "ACCharVinylMKII", 
 	"ACCharVinylTerraCresta", "ACCharVinylRyu", "ACRearDecalAtlas", "ACCRTScreenPlay", "ACCRTGlassShield"]
 const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 const SOLID := "solid"
-## Small parts fixed to the shell, nudged off it (metres).
-const NUDGED := ["ACChromeHardware", "ACDarkSeamShadow", "ACBrushedSteel", "ACBlackRubber"]
+## Small parts fixed to the shell, nudged off it (metres): the chrome screws
+## (the speaker panels' flickered). Not plates or seams: a thin backing plate
+## pushed along its averaged normals came out in front of the marquee badge.
+const NUDGED := ["ACChromeHardware"]
 const NUDGE := 0.0006
 ## Plain-part materials painted the body's colour.
 const BODY_PAINT := ["ACWhiteDoorSteel"]
@@ -113,8 +115,8 @@ func run() -> void:
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var uvs = arrays[Mesh.ARRAY_TEX_UV]
 			var basis := transform.basis.inverse().transposed()
-			# Screws, seam strips and trim sit within a hair of the shell (some
-			# sunk into it), which the depth buffer can't separate: they flicker.
+			# Screws sit within a hair of the shell (some sunk into it), which the
+			# depth buffer can't separate: they flicker.
 			# Push them out along their position-averaged normals (no cracks).
 			var nudge := NUDGE if material and material.resource_name in NUDGED else 0.0
 			var pushed := {}

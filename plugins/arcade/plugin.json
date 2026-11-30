@@ -21,7 +21,7 @@
 			"folders": ["cps1", "cps-1", "capcomcps1"],
 			"badge": ["CAPCOM · ARCADE", "e8a25a"],
 			"other_names": ["CP System", "CPS1"],
-			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz"}
+			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz", "no_intro": "FBNeo - Arcade Games", "logos": "MAME"}
 		},
 		"cps2": {
 			"name": "CPS-2",
@@ -38,7 +38,7 @@
 			"folders": ["cps2", "cps-2", "capcomcps2"],
 			"badge": ["CAPCOM · ARCADE", "e8a25a"],
 			"other_names": ["CP System II", "CPS2"],
-			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz"}
+			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz", "no_intro": "FBNeo - Arcade Games", "logos": "MAME"}
 		},
 		"cps3": {
 			"name": "CPS-3",
@@ -55,7 +55,7 @@
 			"folders": ["cps3", "cps-3", "capcomcps3"],
 			"badge": ["CAPCOM · ARCADE", "e8a25a"],
 			"other_names": ["CP System III", "CPS3"],
-			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz"}
+			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz", "no_intro": "FBNeo - Arcade Games", "logos": "MAME"}
 		},
 		"neogeo": {
 			"name": "Neo Geo",
@@ -73,7 +73,7 @@
 			"badge": ["SNK · ARCADE", "7fb6dd"],
 			"other_names": ["Neo Geo MVS", "Neo-Geo"],
 			"bios_note": "Neo Geo games need neogeo.zip (the BIOS set) in the same folder as the games.",
-			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz"}
+			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz", "no_intro": "FBNeo - Arcade Games", "logos": "MAME"}
 		},
 		"arcade": {
 			"name": "Arcade",
@@ -90,7 +90,7 @@
 			"folders": ["arcade", "fbneo", "fba", "fbn", "finalburn"],
 			"badge": ["ARCADE", "d97aa6"],
 			"other_names": ["Arcade", "FinalBurn Neo"],
-			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz"}
+			"metadata": {"names": "arcade_dat", "game_db": "arcade.tsv.gz", "no_intro": "FBNeo - Arcade Games", "logos": "MAME"}
 		}
 	},
 	"cores": {

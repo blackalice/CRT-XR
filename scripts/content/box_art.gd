@@ -103,6 +103,9 @@ func find(rom_path: String, kinds: Array = MEDIA_TYPES, beside_folders: Array = 
 	if result.is_empty() and kinds != MARQUEE_TYPES:
 		# Art downloaded on request is a flat front cover, fine for both uses (not a marquee).
 		result = match_in(ProjectSettings.globalize_path("user://boxart").path_join(system), base)
+	elif result.is_empty():
+		# A downloaded logo (arcade games) lights the cabinet's marquee.
+		result = match_in(ProjectSettings.globalize_path("user://boxart").path_join(system).path_join("marquees"), base)
 	if result.is_empty():
 		for beside in beside_folders:
 			result = match_in(folder.path_join(beside), base)

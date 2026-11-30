@@ -4,6 +4,8 @@
 - A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.
 - Vertical games (most shoot-'em-ups) stand upright on the screen, scanlines and all, like a monitor turned on its side.
 - The arcade cabinet's buttons and stick move as you play.
+- Get box art covers arcade games: flyers from libretro's FinalBurn Neo list, and each game's logo from its MAME list, which lights the arcade cabinet's marquee.
+- Box art downloads keep working when libretro's thumbnail server is down: they read the same collection from libretro's GitHub repositories.
 - The arcade cabinet comes in black too: Room › Furniture & props › Cabinet finish.
 - Menus show what applies to the screen you're at: the arcade's lights, finish and art at the cabinet; the bedroom's lamp, window and table props at a TV. The quick Room tile is Arcade lights at the cabinet.
 - The arcade has its own lighting: Room › Lighting › Arcade lights (Dark, Dim, Lit) instead of the bedroom's lamp, window and time of day. Your screen is the main light, a soft overhead light shapes the cabinets, and the plastics have shadow in their creases and soft reflections, instead of glowing white. The cabinets either side are real cabinets now, not flat shapes.

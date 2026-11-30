@@ -167,7 +167,7 @@ static func validate_traits(spec: Dictionary) -> String:
 		if not metadata is Dictionary: return "“metadata” must be an object"
 		if metadata.has("game_db") and not (metadata.game_db is String and str(metadata.game_db).is_valid_filename()): return "“metadata.game_db” must be a file in the plugin folder"
 		if metadata.has("names") and not str(metadata.names) in NAME_SOURCES: return "“metadata.names” must be one of " + ", ".join(NAME_SOURCES)
-		for key in ["no_intro"]:
+		for key in ["no_intro", "logos"]:
 			if metadata.has(key) and not metadata[key] is String: return "“metadata.%s” must be text" % key
 		if metadata.has("no_intro_by_extension") and not (metadata.no_intro_by_extension is Dictionary and metadata.no_intro_by_extension.values().all(is_text)): return "“metadata.no_intro_by_extension” must map extensions to names"
 	return ""
