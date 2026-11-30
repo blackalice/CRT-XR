@@ -32,6 +32,8 @@ companies' logos or game art in anything you share.
 
 ## Changing CRT XR's own art
 
-The defaults are drawn by `scripts/make-candy-cab-art.py` (CC0). After
-changing it, run it, open the project once so Godot imports the PNGs, then
+The marquee badge and strip, the control panel and the instruction strip are
+drawn by hand: replace those PNGs directly. The rest are drawn by
+`scripts/make-candy-cab-art.py` (CC0), which leaves the hand-drawn ones alone.
+After changing a file or the script (then run it), open the project once so Godot imports the PNGs, then
 re-run `scripts/prepare-candy-cab.gd` to refresh the guides.

@@ -267,8 +267,10 @@ https://creativecommons.org/licenses/by/4.0/ . Listing checked on 29 November
 2026; see `docs/license-evidence/candy-cab.json`.
 Changes: removed every third-party logo, character print, serial plate and the
 screen image; replaced the marquee, side stripes, control panel overlay, topper,
-instruction strip and caution seal with CRT XR's own art (`artwork/candy-cab/`,
-CC0); removed the underside screws and the model's screen and glass; merged
+instruction strip and caution seal with CRT XR's own art (`artwork/candy-cab/`:
+the side stripes, topper and caution seal CC0, drawn by
+`scripts/make-candy-cab-art.py`; the marquee, control panel and instruction
+strip drawn by hand for CRT XR); removed the underside screws and the model's screen and glass; merged
 meshes by material; rebuilt smooth normals on the plain parts; baked ambient
 occlusion; made a simplified copy for the cabinets beside it; compressed
 textures; scaled to the app's TV. Preparation:

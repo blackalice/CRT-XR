@@ -14,6 +14,9 @@ turns the model's UVs to match). Guides showing where each face lands are in
 artwork/candy-cab/guides/; see artwork/candy-cab/README.md.
 Deterministic; CC0-1.0, like the other generated assets.
 
+The marquee badge and strip, the control panel overlay and the instruction
+strip are now drawn by hand (HAND_DRAWN): this leaves those files alone.
+
     python scripts/make-candy-cab-art.py
 """
 from pathlib import Path
@@ -30,6 +33,8 @@ TEAL = (38, 170, 168)
 SUN = (246, 192, 64)
 INK = (24, 26, 32)
 SILVER = (172, 176, 184)
+## Drawn by hand since; never overwritten here.
+HAND_DRAWN = {"marquee_badge.png", "marquee_upper.png", "control_panel.png", "instruction.png"}
 
 
 def font(size: int) -> ImageFont.FreeTypeFont:
@@ -37,6 +42,8 @@ def font(size: int) -> ImageFont.FreeTypeFont:
 
 
 def save(image: Image.Image, name: str) -> None:
+    if name in HAND_DRAWN:
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     image.save(OUT / name, optimize=True)
 

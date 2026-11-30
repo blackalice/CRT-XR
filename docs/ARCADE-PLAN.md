@@ -22,10 +22,10 @@ ASTRO CITY logos, Capcom, Konami, Taito, Midway and other publishers' logos,
 character art (Ryu, Bubble Bobble, Mortal Kombat II, Gauntlet, Lock 'n' Chase,
 Terra Cresta) and a Street Fighter II screenshot. None of it ships.
 
-- `scripts/make-candy-cab-art.py` draws CRT XR's own marquee, side stripes,
-  control panel overlay, topper card, instruction strip and caution seal
-  (`artwork/candy-cab/`, CC0). Only the control panel's plate outline comes
-  from the source, so the black panels still sit under the buttons.
+- CRT XR's own art in `artwork/candy-cab/`: the marquee, control panel
+  overlay and instruction strip are drawn by hand; `scripts/make-candy-cab-art.py`
+  draws the side stripes, topper card and caution seal (CC0). The control
+  panel follows the source's plate outline, so its panels sit under the buttons.
 - `scripts/prepare-candy-cab.gd` drops the character vinyls, rear serial
   plates, the screenshot and the model's own glass, swaps in the new art,
   removes the underside screws, merges 310 meshes into 17 surfaces (plain
