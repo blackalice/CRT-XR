@@ -1,5 +1,6 @@
 #pragma once
 #include "libretro_host.h"
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <godot_cpp/classes/ref_counted.hpp>
@@ -64,7 +65,12 @@ class RetroCore : public godot::RefCounted {
     std::vector<std::uint8_t> preview_state; // reused every frame
 protected:
     static void _bind_methods();
+    static std::atomic<bool> quit_flag;
 public:
+    // Asked to quit by the system (SIGTERM, set from the signal handler); the
+    // app polls it and saves before quitting.
+    static void request_quit() { quit_flag.store(true); }
+    static bool quit_requested() { return quit_flag.load(); }
     ~RetroCore();
     bool begin_frame(int buttons, int frames = 1);
     int poll_frame(); // 0 running, 1 completed, -1 failed, -2 no request

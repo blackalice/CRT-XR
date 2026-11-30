@@ -25,7 +25,10 @@ PackedByteArray pack(const std::vector<std::uint8_t>& bytes) {
     return output;
 }
 }
+std::atomic<bool> RetroCore::quit_flag{false};
+
 void RetroCore::_bind_methods() {
+    ClassDB::bind_static_method("RetroCore", D_METHOD("quit_requested"), &RetroCore::quit_requested);
     ClassDB::bind_method(D_METHOD("load_core", "path"), &RetroCore::load_core);
     ClassDB::bind_method(D_METHOD("load_game", "path", "saves"), &RetroCore::load_game);
     ClassDB::bind_method(D_METHOD("set_option", "key", "value"), &RetroCore::set_option);

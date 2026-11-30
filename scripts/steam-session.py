@@ -156,8 +156,10 @@ def main():
         finally:
             signal.signal(signal.SIGTERM, old_handler)
             if child is not None and child.poll() is None:
+                # SIGTERM asks the app to save its resume point and quit: give
+                # it time to (a PS2 or GameCube state is large) before forcing it.
                 child.terminate()
-                try: child.wait(timeout=3)
+                try: child.wait(timeout=8)
                 except subprocess.TimeoutExpired: child.kill(); child.wait()
             if auto is not None: auto.restore()
             watcher.terminate()

@@ -918,7 +918,14 @@ func apply_settings(config: ConfigFile) -> void:
 	world.glass_material.set_shader_parameter("reflection_strength", glass_reflections)
 	world.set_curvature(screen_curvature)
 
+## Whether the native module can say the system asked the app to quit (Linux:
+## SIGTERM, as Steam's Exit Game sends); checked once.
+var quit_signal_supported := ClassDB.class_exists("RetroCore") and ClassDB.class_has_method("RetroCore", "quit_requested")
+
 func _process(delta: float) -> void:
+	if quit_signal_supported and not exiting and bool(ClassDB.class_call_static("RetroCore", "quit_requested")):
+		quit_when_asked()
+		return
 	notice_time = maxf(0.0, notice_time - delta)
 	if sleep_left > 0.0 and not tv_asleep:
 		var before := sleep_left
@@ -1180,6 +1187,12 @@ func _notification(what: int) -> void:
 		emulator.gamepad.clear()
 		clear_menu_gamepad()
 		if is_instance_valid(music): music.save_resume()
+		# The Steam button, its overlay or sleep may be followed by Exit Game,
+		# which can end the app outright: keep settings and the game's own save
+		# (both cheap; unchanged ones aren't rewritten). A resume point is too
+		# big to write on every overlay; it's written when asked to quit.
+		if is_instance_valid(settings_panel): save_settings()
+		emulator.flush_sram()
 
 func recenter() -> void:
 	if not provider.valid:
@@ -1260,6 +1273,22 @@ func request_exit() -> void:
 		add_child(layer)
 		layer.add_child(note)
 		return
+	get_tree().quit()
+
+## Asked to quit by the system (Steam's Exit Game): save the game's resume point
+## and battery save, settings and positions, then quit at once. No switch-off
+## effect and no glasses note: the launcher restores the display itself, and it
+## force-quits after a few seconds.
+func quit_when_asked() -> void:
+	exiting = true
+	print("CRT XR: asked to quit by the system; saving")
+	save_play_clock()
+	remember_video_position()
+	if is_instance_valid(emulator):
+		emulator.flush_sram()
+		emulator.save_auto()
+	save_settings()
+	if is_instance_valid(music): music.save_resume()
 	get_tree().quit()
 
 func _exit_tree() -> void:

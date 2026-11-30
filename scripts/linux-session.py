@@ -50,9 +50,10 @@ def run_child(command, here, env):
         for number, handler in previous.items():
             signal.signal(number, handler)
         if child is not None and child.poll() is None:
+            # SIGTERM asks the app to save its resume point and quit: give it time.
             child.terminate()
             try:
-                child.wait(timeout=5)
+                child.wait(timeout=8)
             except subprocess.TimeoutExpired:
                 child.kill()
                 child.wait()

@@ -155,6 +155,8 @@ func run():
     check(m.mode=="confirm" and m.selected_id=="cancel","Reset-all confirmation defaults to Cancel")
     await button(JOY_BUTTON_B)
     check(m.mode=="settings" and m.selected_id=="system.reset","Cancelling reset restores selection")
+    # Something to save (settings already saved on focus loss above), then a blocked write.
+    app.menu_sounds = not app.menu_sounds
     DirAccess.make_dir_absolute(ProjectSettings.globalize_path("user://settings.cfg.tmp"));app.close_settings()
     check(m.visible and m.error_label.visible,"Failed save keeps the menu open and error visible")
     DirAccess.remove_absolute(ProjectSettings.globalize_path("user://settings.cfg.tmp"));app.close_settings()
