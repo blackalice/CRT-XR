@@ -384,7 +384,11 @@ func launch_game(path: String, continuing: bool, slot := -1) -> void:
 	if not opened: menu.show_error(host.startup_message); return
 	if continuing:
 		host.loading_game = true
-		var resumed: bool = await (host.emulator.load_state_async(slot) if slot >= 0 else host.emulator.load_auto_async())
+		# Each call awaited on its own: GDScript does not await a coroutine picked by
+		# a ternary, and errors instead.
+		var resumed: bool
+		if slot >= 0: resumed = await host.emulator.load_state_async(slot)
+		else: resumed = await host.emulator.load_auto_async()
 		host.loading_game = false
 		if generation != launch_generation: return
 		if not resumed:
