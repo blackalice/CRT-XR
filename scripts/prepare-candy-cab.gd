@@ -40,11 +40,17 @@ const DROP := ["ACCharVinylBubBob", "ACCharVinylLockNChase", "ACCharVinylMKII", 
 	"ACCharVinylTerraCresta", "ACCharVinylRyu", "ACRearDecalAtlas", "ACCRTScreenPlay", "ACCRTGlassShield"]
 const CandyCabinet = preload("res://scripts/rendering/candy_cabinet.gd")
 const SOLID := "solid"
-## Small parts fixed to the shell, nudged off it (metres): the chrome screws
-## (the speaker panels' flickered). Not plates or seams: a thin backing plate
-## pushed along its averaged normals came out in front of the marquee badge.
-const NUDGED := ["ACChromeHardware"]
-const NUDGE := 0.0006
+## Parts that share a plane with another, moved along their normals (metres)
+## so the depth buffer can tell them apart. The chrome screws come off the shell
+## (the speaker panels' flickered). The control panel's instruction card lay
+## exactly in the underside of its acrylic cover, a quarter of a millimetre above
+## the tray: it rises 0.5 mm into the cover, and the acrylic stops writing depth
+## (SEE_THROUGH) so the card shows through it. Not plates or seams: a thin backing plate pushed
+## along its averaged normals came out in front of the marquee badge.
+const NUDGED := {"ACChromeHardware": 0.0006, "ACInstrSpaceArt": 0.0005}
+## Clear covers drawn without a depth pre-pass: with one, they hide whatever
+## lies beneath them (the instruction and topper cards).
+const SEE_THROUGH := ["ACClearAcrylic"]
 ## Plain-part materials painted the body's colour.
 const BODY_PAINT := ["ACWhiteDoorSteel"]
 ## Moving control parts: 1-6 player 1's buttons, 7-12 player 2's, 13-14 the
@@ -115,12 +121,12 @@ func run() -> void:
 			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 			var uvs = arrays[Mesh.ARRAY_TEX_UV]
 			var basis := transform.basis.inverse().transposed()
-			# Screws sit within a hair of the shell (some sunk into it), which the
-			# depth buffer can't separate: they flicker.
-			# Push them out along their position-averaged normals (no cracks).
-			var nudge := NUDGE if material and material.resource_name in NUDGED else 0.0
+			# Screws sit within a hair of the shell (some sunk into it), and the
+			# instruction card in its acrylic, which the depth buffer can't separate:
+			# they flicker. Move them along their position-averaged normals (no cracks).
+			var nudge: float = NUDGED.get(material.resource_name, 0.0) if material else 0.0
 			var pushed := {}
-			if nudge > 0.0:
+			if nudge != 0.0:
 				for i in vertices.size():
 					var cell := Vector3i((vertices[i] * 20000.0).round())
 					pushed[cell] = pushed.get(cell, Vector3.ZERO) + normals[i]
@@ -132,7 +138,7 @@ func run() -> void:
 			var finish := Vector2(material.roughness, material.metallic) if material else Vector2(0.8, 0.0)
 			for i in vertices.size():
 				var at := vertices[i]
-				if nudge > 0.0: at += (pushed[Vector3i((at * 20000.0).round())] as Vector3).normalized() * nudge / maxf(transform.basis.get_scale().x, 0.0001)
+				if nudge != 0.0: at += (pushed[Vector3i((at * 20000.0).round())] as Vector3).normalized() * nudge / maxf(transform.basis.get_scale().x, 0.0001)
 				group.vertices.append(transform * at)
 				group.normals.append((basis * normals[i]).normalized())
 				group.uvs.append(uvs[i] if uvs != null else Vector2.ZERO)
@@ -175,6 +181,7 @@ func run() -> void:
 			var solid := ShaderMaterial.new(); solid.shader = solid_shader; material = solid
 		else:
 			var standard: StandardMaterial3D = (group.material as StandardMaterial3D).duplicate()
+			if key in SEE_THROUGH: standard.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			if CandyCabinet.ART.has(key):
 				# Applied at runtime from artwork/candy-cab (or the player's own copy).
 				standard.albedo_texture = null; standard.emission_texture = null
