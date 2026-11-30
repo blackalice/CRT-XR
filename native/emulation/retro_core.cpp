@@ -40,7 +40,9 @@ void RetroCore::_bind_methods() {
     ClassDB::bind_method(D_METHOD("set_analog", "left_x", "left_y", "right_x", "right_y"), &RetroCore::set_analog);
     ClassDB::bind_method(D_METHOD("disc_info"), &RetroCore::disc_info);
     ClassDB::bind_method(D_METHOD("change_disc", "index"), &RetroCore::change_disc);
-    ClassDB::bind_method(D_METHOD("run_frame", "buttons"), &RetroCore::run_frame);
+    ClassDB::bind_method(D_METHOD("run_frame", "buttons", "counted"), &RetroCore::run_frame, DEFVAL(false));
+    ClassDB::bind_method(D_METHOD("attach_achievements", "achievements", "console_id"), &RetroCore::attach_achievements);
+    ClassDB::bind_method(D_METHOD("detach_achievements"), &RetroCore::detach_achievements);
     ClassDB::bind_method(D_METHOD("begin_frame", "buttons", "frames"), &RetroCore::begin_frame, DEFVAL(1));
     ClassDB::bind_method(D_METHOD("poll_frame"), &RetroCore::poll_frame);
     ClassDB::bind_method(D_METHOD("reset"), &RetroCore::reset);
@@ -171,6 +173,7 @@ void RetroCore::stream_loop() {
         poll_read = deferred; // a read of this frame may now be in flight
         std::vector<std::uint8_t> vmu;
         if (ok && s.want_vmu) vmu = host.vmu_lcd(0);
+        if (ok && cheevos) cheevos->do_frame();
         std::lock_guard<std::mutex> lock(s.mutex);
         if (!ok) { s.failed = true; s.error = host.error; return; }
         ++s.frames_run;
@@ -336,7 +339,7 @@ PackedByteArray RetroCore::stream_vmu_lcd() {
 }
 // The dispatch thread only calls the native host. Godot objects, audio and
 // textures stay on the caller. The host still owns its persistent GL thread.
-RetroCore::~RetroCore() { wait_frame(); close_preview(); }
+RetroCore::~RetroCore() { wait_frame(); release_achievements(); close_preview(); }
 void RetroCore::wait_frame() const {
     if (streaming) {
         {
@@ -361,6 +364,7 @@ bool RetroCore::begin_frame(int buttons, int frames) {
         for (int i = 0; i < std::clamp(frames, 1, 4); ++i) {
             const auto start = std::chrono::steady_clock::now();
             if (!host.step(static_cast<std::uint16_t>(buttons))) { frame_ok = false; break; }
+            if (cheevos) cheevos->do_frame();
             const auto wall = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - start).count();
             frame_timings.push_back({static_cast<std::uint64_t>(wall), host.step_usec, host.readback_usec, host.pcm.size() / 2, host.video_changed});
             audio.insert(audio.end(), host.pcm.begin(), host.pcm.end());
@@ -377,8 +381,8 @@ int RetroCore::poll_frame() {
     frame_pending = false;
     return frame_ok ? 1 : -1;
 }
-bool RetroCore::load_core(const String& path) { wait_frame(); frame_pending = false; return host.load_core(path.utf8().get_data()); }
-bool RetroCore::load_game(const String& path, const String& saves) { wait_frame(); frame_pending = false; discard_stream_output(); return host.load_game(path.utf8().get_data(), saves.utf8().get_data()); }
+bool RetroCore::load_core(const String& path) { wait_frame(); frame_pending = false; release_achievements(); return host.load_core(path.utf8().get_data()); }
+bool RetroCore::load_game(const String& path, const String& saves) { wait_frame(); frame_pending = false; discard_stream_output(); release_achievements(); return host.load_game(path.utf8().get_data(), saves.utf8().get_data()); }
 void RetroCore::set_option(const String& key, const String& value) { wait_frame(); host.set_option(key.utf8().get_data(), value.utf8().get_data()); }
 void RetroCore::set_controller(int device) { wait_frame(); host.port_device = static_cast<unsigned>(device); }
 // Before load_core: the core then runs on its own thread with a hidden OpenGL context.
@@ -403,7 +407,26 @@ Dictionary RetroCore::disc_info() const { wait_frame();
     return result;
 }
 bool RetroCore::change_disc(int index) { wait_frame(); return index >= 0 && host.change_disc(static_cast<unsigned>(index)); }
-bool RetroCore::run_frame(int buttons) { wait_frame(); return host.step(static_cast<std::uint16_t>(buttons)); }
+bool RetroCore::run_frame(int buttons, bool counted) { wait_frame();
+    const bool ok = host.step(static_cast<std::uint16_t>(buttons));
+    if (ok && counted && cheevos) cheevos->do_frame();
+    return ok;
+}
+void RetroCore::attach_achievements(const Ref<RetroAchievements>& source, int console_id) { wait_frame();
+    release_achievements();
+    if (source.is_null() || !host.loaded || console_id <= 0) return;
+    achievements = source;
+    cheevos = &achievements->engine();
+    cheevos->attach(&host, static_cast<std::uint32_t>(console_id));
+}
+void RetroCore::detach_achievements() { wait_frame(); release_achievements(); }
+// Unloads the game from RetroAchievements first: nothing may read this core's
+// memory once it closes.
+void RetroCore::release_achievements() {
+    if (cheevos) cheevos->detach();
+    cheevos = nullptr;
+    achievements.unref();
+}
 PackedByteArray RetroCore::vmu_lcd(int index) const { wait_frame(); return index >= 0 ? pack(host.vmu_lcd(static_cast<unsigned>(index))) : PackedByteArray(); }
 bool RetroCore::reset() { wait_frame(); frame_pending = false; discard_stream_output(); return host.reset(); }
 PackedByteArray RetroCore::frame() const { wait_frame(); return pack(host.rgba); }
@@ -449,8 +472,8 @@ PackedByteArray RetroCore::save_state() { wait_frame(); return pack(host.seriali
 bool RetroCore::load_state(const PackedByteArray& state) { wait_frame(); frame_pending = false; discard_stream_output(); return host.unserialize(state.ptr(), static_cast<std::size_t>(state.size())); }
 PackedByteArray RetroCore::save_ram() const { wait_frame(); return pack(host.save_ram()); }
 bool RetroCore::load_ram(const PackedByteArray& ram) { wait_frame(); return host.set_save_ram(ram.ptr(), static_cast<std::size_t>(ram.size())); }
-void RetroCore::close_game() { wait_frame(); frame_pending = false; discard_stream_output(); close_preview(); host.close_game(); }
-void RetroCore::close() { wait_frame(); frame_pending = false; discard_stream_output(); close_preview(); host.close(); }
+void RetroCore::close_game() { wait_frame(); frame_pending = false; discard_stream_output(); release_achievements(); close_preview(); host.close_game(); }
+void RetroCore::close() { wait_frame(); frame_pending = false; discard_stream_output(); release_achievements(); close_preview(); host.close(); }
 bool RetroCore::load_preview(const String& core_path, const String& game_path, const String& directory) { wait_frame();
     close_preview();
     // Loading the same library path again would share the playing core's globals;

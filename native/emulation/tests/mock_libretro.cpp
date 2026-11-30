@@ -15,6 +15,9 @@ retro_input_poll_t poll;
 retro_input_state_t input;
 std::uint64_t counter;
 std::uint8_t ram[16];
+// Work RAM for RetroAchievements: SYSTEM_RAM, and with CRT_XR_TEST_MEMORY_MAP
+// also a published memory map at the SNES's work RAM address. X sets byte 0x10.
+std::uint8_t wram[256];
 // A two-disc tray: the host must open it, choose and close it again.
 bool tray_open;
 unsigned disc;
@@ -111,6 +114,17 @@ RETRO_API bool retro_load_game(const retro_game_info* game) {
 #else
     const bool supplied = game && game->data;
 #endif
+    std::memset(wram, 0, sizeof(wram));
+    if (std::getenv("CRT_XR_TEST_MEMORY_MAP")) {
+        retro_memory_descriptor descriptor{};
+        descriptor.flags = RETRO_MEMDESC_SYSTEM_RAM;
+        descriptor.ptr = wram;
+        descriptor.start = 0x7E0000;
+        descriptor.len = sizeof(wram);
+        descriptor.addrspace = "WRAM";
+        retro_memory_map map{&descriptor, 1};
+        environment(RETRO_ENVIRONMENT_SET_MEMORY_MAPS, &map);
+    }
     retro_variable option{"fixture_option", nullptr};
     return supplied && environment(RETRO_ENVIRONMENT_GET_VARIABLE, &option) && std::strcmp(option.value, "default") == 0;
 }
@@ -164,6 +178,7 @@ RETRO_API void retro_run() {
     std::thread mixer([] { audio(250, -250); });
     mixer.join();
     ram[0] = static_cast<std::uint8_t>(counter);
+    if (input(0, RETRO_DEVICE_JOYPAD, 0, RETRO_DEVICE_ID_JOYPAD_X)) wram[0x10] = 1;
     // Exposed for the host test: the left stick, an analog trigger, the disc and an option.
     ram[1] = static_cast<std::uint8_t>(input(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_LEFT, RETRO_DEVICE_ID_ANALOG_X) >> 8);
     ram[2] = input(0, RETRO_DEVICE_ANALOG, RETRO_DEVICE_INDEX_ANALOG_BUTTON, RETRO_DEVICE_ID_JOYPAD_L2) == 0x7FFF;
@@ -176,8 +191,8 @@ RETRO_API void retro_run() {
 RETRO_API std::size_t retro_serialize_size() { return sizeof(counter); }
 RETRO_API bool retro_serialize(void* data, std::size_t size) { if (size != sizeof(counter)) return false; std::memcpy(data, &counter, size); return true; }
 RETRO_API bool retro_unserialize(const void* data, std::size_t size) { if (size != sizeof(counter)) return false; std::memcpy(&counter, data, size); return true; }
-RETRO_API void* retro_get_memory_data(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? ram : nullptr; }
-RETRO_API std::size_t retro_get_memory_size(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? sizeof(ram) : 0; }
+RETRO_API void* retro_get_memory_data(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? ram : id == RETRO_MEMORY_SYSTEM_RAM ? wram : nullptr; }
+RETRO_API std::size_t retro_get_memory_size(unsigned id) { return id == RETRO_MEMORY_SAVE_RAM ? sizeof(ram) : id == RETRO_MEMORY_SYSTEM_RAM ? sizeof(wram) : 0; }
 RETRO_API bool retro_crt_xr_vmu_lcd(unsigned index, std::uint8_t* pixels, std::size_t size) {
     if (index != 0 || !pixels || size != 48 * 32 || counter == 0) return false;
     for (std::size_t i = 0; i < size; ++i) pixels[i] = i % 48 == 0 ? 255 : 0;

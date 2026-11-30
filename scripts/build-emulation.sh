@@ -31,6 +31,7 @@ for platform in linux windows; do
     python3 "$root/tests/make_probe_rom.py" "$root/build/crt-xr-probe.sfc"
     if [[ "$platform" == linux ]]; then
         "$root/build/emulation-linux/crt-xr-host-test" "$root/build/emulation-linux/libcrt_xr_mock_core.so" "$core" "$root/build/crt-xr-probe.sfc" "$root/build" "$root/build/emulation-linux/libcrt_xr_mock_fullpath_core.so"
+        "$root/build/emulation-linux/crt-xr-achievements-test" "$root/build/emulation-linux/libcrt_xr_mock_core.so" "$root/build/crt-xr-probe.sfc" "$root/build"
     fi
 done
 cp "$root/tools/snes9x/LICENSE" "$root/cores/Snes9x-LICENSE.txt"

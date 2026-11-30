@@ -93,6 +93,17 @@ public:
     // turns counter-clockwise for display (vertical arcade games).
     std::atomic<int> rotation{0};
     std::string error, name;
+    // RETRO_ENVIRONMENT_SET_MEMORY_MAPS, copied because the core may free its
+    // array; the pointers inside stay the core's. Empty when the core publishes
+    // none (RetroAchievements then reads SYSTEM_RAM and SAVE_RAM instead).
+    const std::vector<retro_memory_descriptor>& memory_descriptors() const { return memory_map; }
+    // retro_get_memory_data/size, called on the core's thread.
+    void* memory_data(unsigned id) const;
+    std::size_t memory_size(unsigned id) const;
+    // The cartridge bytes given to the core (empty for cores that open the file).
+    const std::vector<std::uint8_t>& content() const { return rom; }
+    // RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS: the core's own statement.
+    bool supports_achievements = false;
     std::vector<std::uint8_t> rgba;
     std::vector<std::int16_t> pcm;
 private:
@@ -147,6 +158,8 @@ private:
     std::string system_dir, save_dir;
     std::map<std::string, std::string> options, overrides;
     std::vector<std::uint8_t> rom;
+    std::vector<retro_memory_descriptor> memory_map;
+    std::vector<std::unique_ptr<std::string>> memory_spaces; // addrspace names, stable addresses
     retro_disk_control_ext_callback disk{};
     int insert_countdown = 0; // frames until the opened tray closes; 0 = none pending
     std::unique_ptr<CoreThread> worker;

@@ -1,5 +1,6 @@
 #pragma once
 #include "libretro_host.h"
+#include "achievements.h"
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
@@ -12,6 +13,11 @@
 class RetroCore : public godot::RefCounted {
     GDCLASS(RetroCore, godot::RefCounted)
     crt_xr::LibretroHost host;
+    // RetroAchievements, borrowed while this game plays: evaluated after every
+    // real frame (never a preview frame), released before the core closes.
+    godot::Ref<RetroAchievements> achievements;
+    crt_xr::AchievementEngine* cheevos = nullptr;
+    void release_achievements();
     std::unique_ptr<crt_xr::CoreThread> frame_worker;
     bool frame_pending = false, frame_ok = false;
     struct FrameTiming { std::uint64_t wall, step, readback; std::size_t audio; bool video; std::uint64_t at = 0; };
@@ -98,7 +104,11 @@ public:
     void set_analog(int left_x, int left_y, int right_x, int right_y);
     godot::Dictionary disc_info() const;
     bool change_disc(int index);
-    bool run_frame(int buttons);
+    // counted: a real frame the player sees, so RetroAchievements checks it.
+    // Preview, rewind and restore frames leave it false.
+    bool run_frame(int buttons, bool counted = false);
+    void attach_achievements(const godot::Ref<RetroAchievements>& achievements, int console_id);
+    void detach_achievements();
     bool reset();
     godot::PackedByteArray vmu_lcd(int index = 0) const;
     godot::PackedByteArray frame() const;

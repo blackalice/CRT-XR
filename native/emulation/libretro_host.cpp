@@ -94,6 +94,7 @@ void LibretroHost::close_game() {
         hw = {};
         loaded = false;
         rom.clear(); rgba.clear(); pcm.clear();
+        memory_map.clear(); memory_spaces.clear(); supports_achievements = false;
         { std::lock_guard<std::mutex> lock(audio_mutex); pending_pcm.clear(); audio_overflow = false; }
         width = height = 0;
         video_changed = false;
@@ -303,6 +304,14 @@ std::vector<std::uint8_t> LibretroHost::vmu_lcd(unsigned index) const {
         return pixels;
     });
 }
+void* LibretroHost::memory_data(unsigned id) const {
+    if (!loaded || !fn_get_memory_data) return nullptr;
+    return on_core([&] { Use use(this); return fn_get_memory_data(id); });
+}
+std::size_t LibretroHost::memory_size(unsigned id) const {
+    if (!loaded || !fn_get_memory_size) return 0;
+    return on_core([&] { Use use(this); return fn_get_memory_size(id); });
+}
 bool LibretroHost::reset() {
     if (!loaded) { error = "No game loaded"; return false; }
     return on_core([&] {
@@ -415,6 +424,26 @@ bool LibretroHost::environment(unsigned command, void* data) {
         active->controller_ports = std::max(2u, count);
         return true;
     }
+    case RETRO_ENVIRONMENT_SET_MEMORY_MAPS: {
+        // Where the console's memory lives in the core (mGBA, Genesis Plus GX,
+        // Gambatte…), for RetroAchievements. A later call replaces the map.
+        if (!data) return false;
+        const auto& map = *static_cast<const retro_memory_map*>(data);
+        if (map.num_descriptors > 4096 || (map.num_descriptors && !map.descriptors)) return false;
+        active->memory_map.clear(); active->memory_spaces.clear();
+        for (unsigned i = 0; i < map.num_descriptors; ++i) {
+            retro_memory_descriptor descriptor = map.descriptors[i];
+            if (descriptor.addrspace) {
+                active->memory_spaces.push_back(std::make_unique<std::string>(descriptor.addrspace));
+                descriptor.addrspace = active->memory_spaces.back()->c_str();
+            }
+            active->memory_map.push_back(descriptor);
+        }
+        return true;
+    }
+    case RETRO_ENVIRONMENT_SET_SUPPORT_ACHIEVEMENTS:
+        active->supports_achievements = data && *static_cast<const bool*>(data);
+        return true;
     case RETRO_ENVIRONMENT_SET_INPUT_DESCRIPTORS:
     case RETRO_ENVIRONMENT_SET_SUPPORT_NO_GAME:
     case RETRO_ENVIRONMENT_SET_SUBSYSTEM_INFO: return true;

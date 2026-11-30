@@ -1,4 +1,5 @@
 #include "retro_core.h"
+#include "achievements.h"
 #include "music_visualizer.h"
 #include "radio_mp3.h"
 #include "video_decoder.h"
@@ -18,7 +19,7 @@ static void on_terminate(int) { RetroCore::request_quit(); }
 #endif
 void initialize_crt_xr(ModuleInitializationLevel level) {
     if (level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-        ClassDB::register_class<MusicVisualizer>(); ClassDB::register_class<RetroCore>(); ClassDB::register_class<RadioMP3Decoder>(); ClassDB::register_class<VideoDecoder>();
+        ClassDB::register_class<MusicVisualizer>(); ClassDB::register_class<RetroCore>(); ClassDB::register_class<RetroAchievements>(); ClassDB::register_class<RadioMP3Decoder>(); ClassDB::register_class<VideoDecoder>();
 #ifndef _WIN32
         struct sigaction action {};
         action.sa_handler = on_terminate;
