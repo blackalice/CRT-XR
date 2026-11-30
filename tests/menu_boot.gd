@@ -15,6 +15,14 @@ func sample(seconds: float, title: String) -> void:
 		await RenderingServer.frame_post_draw
 		DirAccess.make_dir_recursive_absolute("res://build/boot-review")
 		app.menu_view.get_texture().get_image().save_png("res://build/boot-review/" + title + ".png")
+## How opaque a control is on screen: its own modulate and every ancestor's, up
+## to the menu.
+func shown_alpha(node: Node) -> float:
+	var alpha := 1.0
+	while node is CanvasItem and node != app.menu:
+		alpha *= node.modulate.a
+		node = node.get_parent()
+	return alpha
 func run() -> void:
 	app = load("res://scenes/main.tscn").instantiate()
 	root.add_child(app)
@@ -83,12 +91,13 @@ func run() -> void:
 	app.emulator.stop()
 	menu.games.select_file(rom)
 	await settle()
-	var preview = menu.column.find_children("*", "PanelContainer", true, false).filter(func(p): return p.get("thumbnail") != null)[0]
+	# Welcome back's picked save: the large frame tagged "Resume · <when>".
+	var preview = menu.column.find_children("*", "Panel", true, false).filter(func(p): return p.get_children().any(func(c): return c is Label and c.text.begins_with("Resume · ")))[0]
 	menu.begin_boot(); menu.boot.set_process(false)
 	await sample(0.7, "05-resume-logo")
-	check(menu.mode == "launch" and menu.selected_id == "launch.continue" and preview.modulate.a == 0.0, "Resume card stays hidden behind the boot logo; Continue stays selected")
+	check(menu.mode == "launch" and menu.selected_id == "launch.continue" and shown_alpha(preview) == 0.0, "Resume card stays hidden behind the boot logo; Continue stays selected")
 	await sample(3.40, "06-resume-build")
-	check(preview.modulate.a == 1.0 and menu.rows[0].modulate.a == 1.0, "Resume preview and its first action join the row reveal")
+	check(shown_alpha(preview) == 1.0 and menu.rows[0].modulate.a == 1.0, "Resume preview and its first action join the row reveal")
 	await sample(3.80, "07-resume-ready")
 	check(menu.mode == "launch" and menu.selected_id == "launch.continue" and not app.emulator.loaded, "Boot completion preserves the resume choice without launching it")
 	menu.select("launch.cancel", false); menu.activate(); await settle()
