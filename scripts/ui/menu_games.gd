@@ -394,7 +394,7 @@ func launch_game(path: String, continuing: bool, slot := -1) -> void:
 		if not resumed:
 			host.end_loading()
 			if not menu.visible: host.toggle_settings()
-			menu.show_error(host.emulator.status + " Choose Start from a fresh boot to play without this resume point.")
+			menu.show_error(host.emulator.status + " Choose Fresh boot to play without this resume point.")
 			return
 		host.resume_ready(path)
 	var feedback: String = host.emulator.status
