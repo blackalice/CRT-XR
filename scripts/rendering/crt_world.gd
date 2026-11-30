@@ -290,6 +290,8 @@ func reload_cabinet() -> void:
 var now_playing := ["", ""]
 var game_marquee: Texture2D
 var topper_rendering := false
+## A title arrived while one was rendering: render again when it ends.
+var topper_pending := false
 
 ## The topper card says what's playing (its title, then maker and year).
 func set_now_playing(title: String, detail := "") -> void:
@@ -319,7 +321,11 @@ func _show_marquee() -> void:
 ## viewport left running). The player's own topper print is left as it is.
 func _show_now_playing() -> void:
 	var cab := _candy_mesh()
-	if cab == null or topper_rendering or CandyCabinet.own_art("topper.png"): return
+	if cab == null or CandyCabinet.own_art("topper.png"): return
+	# A title asked for mid-render is drawn once that render ends, never dropped.
+	if topper_rendering:
+		topper_pending = true
+		return
 	var material := CandyCabinet.art_material(cab, "ACTopperHeaderCard")
 	if material == null: return
 	var base := CandyCabinet.art_texture("topper.png")
@@ -327,6 +333,8 @@ func _show_now_playing() -> void:
 		material.albedo_texture = base
 		return
 	topper_rendering = true
+	topper_pending = false
+	var drawn: Array = now_playing.duplicate()
 	var view := SubViewport.new()
 	view.size = Vector2i(1024, 512)
 	view.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -337,7 +345,7 @@ func _show_now_playing() -> void:
 	# Only the card's upper half shows above the cabinet's hood: a small heading,
 	# the title (up to two lines), then maker and year.
 	# Each box is taller than its lines: a box shorter than one line draws nothing.
-	for line in [["NOW PLAYING", 38, Color(0.85, 0.24, 0.28), 14.0, 62.0], [now_playing[0], 52, Color(0.09, 0.1, 0.13), 74.0, 176.0], [now_playing[1], 40, Color(0.16, 0.17, 0.21), 250.0, 62.0]]:
+	for line in [["NOW PLAYING", 38, Color(0.85, 0.24, 0.28), 14.0, 62.0], [drawn[0], 52, Color(0.09, 0.1, 0.13), 74.0, 176.0], [drawn[1], 40, Color(0.16, 0.17, 0.21), 250.0, 62.0]]:
 		var label := Label.new()
 		label.text = str(line[0])
 		label.add_theme_font_override("font", font)
@@ -356,6 +364,11 @@ func _show_now_playing() -> void:
 	var image := view.get_texture().get_image()
 	view.queue_free()
 	topper_rendering = false
+	# The title changed while this one drew: draw the latest instead.
+	if topper_pending or now_playing != drawn:
+		topper_pending = false
+		_show_now_playing.call_deferred()
+		return
 	if not is_instance_valid(cab) or _candy_mesh() != cab or image == null or image.is_empty(): return
 	image.generate_mipmaps()
 	material.albedo_texture = ImageTexture.create_from_image(image)

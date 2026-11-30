@@ -58,6 +58,12 @@ func power_down() -> void:
 ## The new screen powers on as the room comes back.
 func power_up() -> void:
 	if not enabled():
+		# Switched off mid-launch (Reduced animation, say): never leave the room
+		# dark or the tube switched off.
+		if tween != null and tween.is_valid(): tween.kill(); fade_done.emit()
+		darkness = 0.0
+		_show()
+		if host != null and host.get("tv_effects") != null: host.tv_effects.clear()
 		busy = false
 		return
 	host.tv_effects.clear()
@@ -83,4 +89,6 @@ func _show() -> void:
 	var flat = host.get("flat")
 	if flat != null:
 		var shade := Color(1.0 - darkness, 1.0 - darkness, 1.0 - darkness)
-		for layer in flat.layers: layer.self_modulate = shade
+		# modulate, not self_modulate: the picture is the layer's child, and
+		# self_modulate would dim only the black backing behind it.
+		for layer in flat.layers: layer.modulate = shade
