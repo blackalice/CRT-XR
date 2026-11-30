@@ -43,6 +43,8 @@ func setup(plugin_api) -> void:
 	Feed = api.load_script("feed_parser.gd")
 	YtDlp = api.load_script("ytdlp.gd")
 	ytdlp = YtDlp.new(api.data_dir())
+	# Leftovers from downloads cancelled last time go now, not only after the next one finishes.
+	if DirAccess.dir_exists_absolute(cache_dir()): prune_cache("")
 	var saved = read_json(data_path("subscriptions.json"))
 	if saved is Dictionary: channels = saved.get("channels", [])
 	var kept = read_json(data_path("saved.json"))
@@ -186,9 +188,16 @@ func pager(rows: Array, page_id: String, args: Dictionary, current: int, more: b
 
 # Subscriptions feed ----------------------------------------------------------
 
+## When the last refresh had every channel fail; and how long to wait after one.
+var feed_failed_at := 0
+const FEED_RETRY_SECONDS := 180
+
 func feed_page(current: int) -> Dictionary:
-	var stale := int(Time.get_unix_time_from_system()) - feed_time > FEED_MAX_AGE
-	if stale and not feed_state.loading: refresh_feed()
+	var now := int(Time.get_unix_time_from_system())
+	var stale := now - feed_time > FEED_MAX_AGE
+	# After a refresh where every channel failed (offline, or YouTube limiting),
+	# wait before asking again: the page redraws when it ends, and would ask at once.
+	if stale and not feed_state.loading and now - feed_failed_at >= FEED_RETRY_SECONDS: refresh_feed()
 	var start := current * PAGE_SIZE
 	var rows: Array = []
 	for index in range(start, mini(start + PAGE_SIZE, feed_items.size())): rows.append(video_row(feed_items[index], -1))
@@ -223,6 +232,7 @@ func feed_worker(mine: int, pending: Array, collected: Array) -> void:
 	feed_workers -= 1
 	if feed_workers == 0 and mine == generation:
 		feed_state.loading = false
+		if collected.is_empty() and feed_state.failed > 0: feed_failed_at = int(Time.get_unix_time_from_system())
 		if not collected.is_empty() or feed_state.failed == 0:
 			feed_items = merge_feed(collected)
 			feed_time = int(Time.get_unix_time_from_system())
@@ -450,11 +460,22 @@ func shutdown() -> void:
 func cancel() -> void:
 	if download != null: download.cancel()
 
+## Pieces a cancelled or failed download leaves behind: partial files and the
+## separate audio and video streams yt-dlp merges ("id.f135.mp4").
+static func leftover(name: String) -> bool:
+	return name.get_extension() in ["part", "ytdl", "m4a", "webm", "temp"] or RegEx.create_from_string(r"\.f\d+\.").search(name) != null
+
 func prune_cache(keep: String) -> void:
 	var files: Array = []
 	var total := 0
+	var day_ago := int(Time.get_unix_time_from_system()) - 86400
 	for name in DirAccess.get_files_at(cache_dir()):
 		var path := cache_dir().path_join(name)
+		# A day-old leftover is from a download that will never finish (a newer
+		# one may still be under way): delete it, don't count it.
+		if leftover(name):
+			if FileAccess.get_modified_time(path) < day_ago: DirAccess.remove_absolute(path)
+			continue
 		var size := file_size(path)
 		total += size
 		if path != keep and name.get_extension() in ["mp4", "srt"]: files.append({"path": path, "size": size, "time": FileAccess.get_modified_time(path)})

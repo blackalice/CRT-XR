@@ -26,6 +26,10 @@ const COVER_HEIGHT := 512
 var rom_root := ""
 var found: Dictionary = {}
 var textures: Dictionary = {}
+## Images kept in memory, oldest first: past MAX_TEXTURES the oldest are let go
+## (a list on screen still holds its own; scrolling back loads them again).
+var texture_order: Array = []
+const MAX_TEXTURES := 400
 var listings: Dictionary = {}
 ## Loads waiting for the thread: [cache key, ROM path, file, height].
 var queue: Array = []
@@ -35,6 +39,11 @@ var thread: Thread
 ## Forgets what was found, so newly downloaded art is picked up.
 func refresh() -> void:
 	found.clear(); listings.clear()
+	# Art downloaded since: games that had none are looked up again. (Pictures
+	# already shown stay, so lists don't flicker during a download.)
+	if queue.is_empty() and (thread == null or not thread.is_alive()):
+		for key in textures.keys():
+			if textures[key] == null: textures.erase(key); texture_order.erase(key)
 
 func set_root(path: String) -> void:
 	if path == rom_root: return
@@ -156,6 +165,8 @@ func _load(job: Array) -> void:
 func _loaded(job: Array, image: Image) -> void:
 	var art: Texture2D = ImageTexture.create_from_image(image) if image != null and not image.is_empty() else null
 	textures[job[0]] = art
+	texture_order.append(job[0])
+	while texture_order.size() > MAX_TEXTURES: textures.erase(texture_order.pop_front())
 	if str(job[0]).ends_with("|cover"): cover_ready.emit(job[1], art)
 	elif str(job[0]).ends_with("|marquee"): marquee_ready.emit(job[1], art)
 	else: art_ready.emit(job[1], art)

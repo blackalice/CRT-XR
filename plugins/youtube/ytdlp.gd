@@ -76,10 +76,25 @@ func run(args: Array) -> Job:
 	job.start(binary if not binary.is_empty() else executable_name(), PackedStringArray(args))
 	return job
 
+## A look for yt-dlp is under way; callers meanwhile wait for its answer
+## rather than being told it's missing.
+var locating := false
+signal located
+
 ## Finds a working yt-dlp and its version (awaitable; cached).
 func locate(force := false) -> bool:
+	if locating:
+		await located
+		return not binary.is_empty()
 	if checked and not force: return not binary.is_empty()
 	checked = true
+	locating = true
+	var found := await _find()
+	locating = false
+	located.emit()
+	return found
+
+func _find() -> bool:
 	binary = ""; version = ""
 	var candidates: Array = []
 	var override := OS.get_environment("CRT_XR_YTDLP")

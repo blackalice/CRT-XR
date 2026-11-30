@@ -174,18 +174,30 @@ func fetch_image(url: String) -> Texture2D:
 		image_active -= 1
 		pump_images()
 		if not result.ok: return null
+		# Only a real picture is kept (a captive portal answers with a web page),
+		# written beside then swapped in.
+		if decoded(result.body) == null: return null
 		DirAccess.make_dir_recursive_absolute(IMAGE_CACHE)
-		var file := FileAccess.open(cached, FileAccess.WRITE)
+		var file := FileAccess.open(cached + ".part", FileAccess.WRITE)
 		if file != null:
 			file.store_buffer(result.body)
 			file.close()
+			DirAccess.rename_absolute(cached + ".part", cached)
 			images_written += 1
 			var owner_host: Node = get_parent()
 			if images_written % PRUNE_EVERY == 0 and owner_host != null and owner_host.get("storage") != null: owner_host.storage.prune_later(IMAGE_CACHE, IMAGE_LIMIT)
-	var bytes := FileAccess.get_file_as_bytes(cached)
+	var image := decoded(FileAccess.get_file_as_bytes(cached))
+	if image == null:
+		# A file that won't decode (from before this check) is fetched again next time.
+		DirAccess.remove_absolute(cached)
+		return null
+	return ImageTexture.create_from_image(image)
+
+static func decoded(bytes: PackedByteArray) -> Image:
+	if bytes.is_empty(): return null
 	var image := Image.new()
 	if image.load_jpg_from_buffer(bytes) != OK and image.load_png_from_buffer(bytes) != OK and image.load_webp_from_buffer(bytes) != OK: return null
-	return ImageTexture.create_from_image(image)
+	return image
 
 class ImageRequest extends RefCounted:
 	signal go_or_drop(turn)
