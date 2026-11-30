@@ -7,7 +7,7 @@
 - Softer changes of scene. Switching TV (the TV tile, Fit & TV) or Flat view fades to black and back, so the room dissolves into your own and returns changed; in glasses black is see-through. A game that starts on a different screen powers the old TV off as the room dims and the new one on with the game. Reduced animation switches at once.
 - Vertical arcade games fill the screen's height in their own tall shape instead of being squashed into a wide one, and a game started from the menu on the TV keeps its shape (wide PS2 games too).
 - Pause has Close: it saves a resume point and takes you Home, so Continue brings you back. Downloads held for the game carry on, and the "waits for the game to close" row closes it for you.
-- An arcade set under an old name (MAME's megamn2a for megaman2a) is recognised by its ROMs: CRT XR says what it is, what to rename it to and which parent set it needs.
+- An arcade set under an old name (MAME's megamn2a for megaman2a) is recognised by its ROMs: CRT XR offers to rename it for you, then plays it or says which parent set it still needs.
 - A MAME plugin plays the arcade games FinalBurn Neo doesn't, on current MAME (0.289, arcade drivers only; Linux and the Steam Deck). Put sets in a folder named mame. Sets in the arcade folder that only MAME knows are played by MAME, and games that need a CHD disc say so.
 - Arcade games show their real names everywhere (Metal Slug, not mslug), and the CPS-1, CPS-2, CPS-3, Neo Geo, Arcade and Vectrex consoles have proper icons.
 - Get box art covers arcade games: flyers from libretro's FinalBurn Neo list, and each game's logo from its MAME list, which lights the arcade cabinet's marquee.

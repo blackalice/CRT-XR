@@ -158,6 +158,7 @@ static func merged_definitions() -> Dictionary:
 			if str(spec.get("metadata", {}).get("names", "")) == "arcade_dat" and not str(spec.get("game_db_path", "")) in ArcadeSets.default_tables: ArcadeSets.default_tables.append(str(spec.game_db_path))
 			merged[system] = spec
 	Folders.aliases = aliases
+	ArcadeSets.in_arcade_folder = func(path: String) -> bool: return detects(folder_system(path), "arcade_romset")
 	for line in plugin_diagnostics: push_warning("Emulator plugin: " + line)
 	return merged
 
@@ -350,6 +351,15 @@ static func arcade_folders(path: String) -> Array[String]:
 	for folder in bios_sources():
 		if not folders.has(folder): folders.append(folder)
 	return folders
+
+## The set an arcade ZIP really is when its name is wrong (an old MAME name),
+## or "": the menu offers to rename it.
+static func arcade_real_name(path: String) -> String:
+	var system := identify(path)
+	if not detects(system, "arcade_romset"): return ""
+	ArcadeSets.load_table(game_db_path(system))
+	ArcadeSets.other_folders = arcade_folders(path)
+	return ArcadeSets.real_name(path)
 
 ## What's wrong with an arcade set, in plain words ("" when it's complete).
 static func arcade_problem(path: String) -> String:

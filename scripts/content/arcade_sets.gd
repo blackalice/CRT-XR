@@ -16,6 +16,9 @@ static var tables: Dictionary = {}
 ## The arcade plugins' tables, set as plugins load: titles can be read from them
 ## before anything has identified an arcade game (GameTitle).
 static var default_tables: Array[String] = []
+## Whether a path is in an arcade console's folder (set by the registry): only
+## those are named from the arcade lists, so nes/contra.zip stays the NES game.
+static var in_arcade_folder: Callable
 
 ## A romset's title from the table, loading it if needed; "" when the name isn't
 ## a known set. Only short set-style names (no spaces or brackets) are looked up,
@@ -23,6 +26,7 @@ static var default_tables: Array[String] = []
 static func title_for_file(path: String) -> String:
 	var set_name := romset_name(path)
 	if set_name.is_empty() or " " in set_name or "(" in set_name: return ""
+	if not in_arcade_folder.is_valid() or not in_arcade_folder.call(path): return ""
 	for table in default_tables:
 		if not tables.has(table): read_table(table)
 		var found: Dictionary = tables.get(table, {}).get(set_name, {})
@@ -122,7 +126,11 @@ static func needed_elsewhere(path: String) -> Array[String]:
 ## usual reason. The checksum index is built once per table, on first need.
 static var by_crc: Dictionary = {}
 static func recognise(path: String) -> String:
-	var have := crcs(path)
+	var have := {}
+	for entry in Archive.entries(path):
+		var file := str(entry.name).to_lower()
+		if int(entry.size) == 0 or file.get_extension() in ["txt", "nfo", "diz", "dat", "xml", "htm", "html", "md", "url", "ini", "cfg"]: continue
+		have["%08x" % int(entry.crc)] = true
 	if have.is_empty(): return ""
 	if not by_crc.has(loaded_from):
 		var index := {}
@@ -143,10 +151,15 @@ static func recognise(path: String) -> String:
 	return best
 
 ## For a set with a name the list doesn't know: what it is and what to do, or "".
-static func misnamed(path: String) -> String:
+## The set a file is, when its name is wrong ("" otherwise): rename to this.
+static func real_name(path: String) -> String:
 	if not info(path).is_empty(): return ""
 	var real := recognise(path)
-	if real.is_empty() or real == romset_name(path): return ""
+	return "" if real == romset_name(path) else real
+
+static func misnamed(path: String) -> String:
+	var real := real_name(path)
+	if real.is_empty(): return ""
 	var known: Dictionary = sets[real]
 	var advice := "%s is %s under another name: rename it to %s.zip." % [path.get_file(), known.title, real]
 	var parent: String = known.parent
@@ -179,12 +192,12 @@ static func problem(path: String) -> String:
 			return "%s needs %s.zip (the %s BIOS), beside it, in another arcade folder or in your BIOS folder." % [known.title, bios_name, sets[bios_name].title]
 		for rom in roms_of(sets[bios_name]): bios_roms[rom[0]] = true
 	# A game on a CHD (CPS-3 discs, hard disks) finds it in a folder named after
-	# the set, or its parent, beside the ZIP.
+	# the set, or its parent, beside the ZIP: MAME looks for it there only.
 	if known.get("disk", false):
 		var has_disk := false
 		for owner in [romset_name(path), parent_name]:
 			if owner.is_empty(): continue
-			for place in [folder] + other_folders:
+			for place in [folder]:
 				var holder: String = place.path_join(owner)
 				if DirAccess.dir_exists_absolute(holder) and Array(DirAccess.get_files_at(holder)).any(func(file): return file.to_lower().ends_with(".chd")): has_disk = true
 		if not has_disk: return "%s also needs its CHD disc image, in a folder named %s beside it." % [known.title, romset_name(path)]

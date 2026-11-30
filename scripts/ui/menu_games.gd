@@ -371,12 +371,19 @@ func select_file(path: String, versions: Array = []) -> void:
 ## launch is over, so the loading card and the game appear on it and nothing
 ## switches to another screen and back in between.
 func launch_game(path: String, continuing: bool, slot := -1) -> void:
+	# An arcade set under an old name: offer to rename it, then play it.
+	if path.get_extension().to_lower() == "zip":
+		var real: String = menu.library.Registry.arcade_real_name(path)
+		if not real.is_empty():
+			offer_rename(path, real, continuing, slot)
+			return
 	launch_generation += 1
 	var generation := launch_generation
 	host.launch_screen = host.screen_for_game(path)
 	# Another screen: the old tube powers off as the room dims, the change
 	# happens in the dark, and the new screen powers on with the game.
-	var cycle: bool = not host.launch_screen.is_empty() and host.launch_screen != host.world.cabinet and host.transition.enabled()
+	var cycle: bool = not host.launch_screen.is_empty() and host.launch_screen != host.world.cabinet and host.transition.enabled() \
+		and FileAccess.file_exists(path) and host.arcade_set_problem(path).is_empty()
 	if cycle:
 		await host.transition.power_down()
 		power_up_pending = true
@@ -384,6 +391,25 @@ func launch_game(path: String, continuing: bool, slot := -1) -> void:
 	reveal()
 	# A later launch holds its own screen.
 	if generation == launch_generation: host.launch_screen = ""
+
+## Asks to rename a misnamed arcade set to its real name; on yes renames it,
+## refreshes the library and plays it, or says what it still needs.
+func offer_rename(path: String, real: String, continuing: bool, slot: int) -> void:
+	var renamed := path.get_base_dir().path_join(real + "." + path.get_extension())
+	var title := str(menu.library.Registry.ArcadeSets.sets.get(real, {}).get("title", real))
+	menu.ask("Rename %s?" % path.get_file(), "It's %s, but under another name, so the emulator can't find it. CRT XR can rename it to %s." % [title, renamed.get_file()], func():
+		if FileAccess.file_exists(renamed):
+			menu.show_error("%s is already there, so %s was left as it is." % [renamed.get_file(), path.get_file()])
+			return
+		if DirAccess.rename_absolute(path, renamed) != OK:
+			menu.show_error("Could not rename %s. Check that the folder can be written to." % path.get_file())
+			return
+		menu.library.Registry.archive_cache.erase(path)
+		host.box_art.refresh()
+		refresh_library()
+		var still: String = host.arcade_set_problem(renamed)
+		if still.is_empty(): launch_game(renamed, continuing, slot)
+		else: menu.show_error("Renamed to %s. %s" % [renamed.get_file(), still]), "", "Rename", "Not now")
 
 ## The new screen powers on: as soon as the old game has stopped and the screen
 ## changed (a disc's loading card is on it), or when the launch ends.

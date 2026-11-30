@@ -28,6 +28,9 @@ var darkness := 0.0:
 ## A change is under way: a second request runs at once instead of queuing a fade.
 var busy := false
 var tween: Tween
+## Each fade's end, also when a newer fade cuts it short: a killed tween never
+## says it finished, and whoever awaited it would wait for ever.
+signal fade_done
 
 func enabled() -> bool:
 	return host != null and not bool(host.get("menu_reduced_motion")) and DisplayServer.get_name() != "headless" and is_inside_tree()
@@ -64,11 +67,14 @@ func power_up() -> void:
 	busy = false
 
 func fade_to(target: float, seconds: float) -> void:
-	if tween != null and tween.is_valid(): tween.kill()
+	if tween != null and tween.is_valid():
+		tween.kill()
+		fade_done.emit()
 	if is_equal_approx(darkness, target): return
 	tween = create_tween()
 	tween.tween_property(self, "darkness", target, seconds).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await tween.finished
+	tween.finished.connect(func(): fade_done.emit(), CONNECT_ONE_SHOT)
+	await fade_done
 
 func _show() -> void:
 	if host == null: return

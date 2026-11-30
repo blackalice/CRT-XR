@@ -262,6 +262,19 @@ func run() -> void:
 	check(is_zero_approx(app.transition.darkness) and is_zero_approx(float(app.world.screen_material.get_shader_parameter("power_off"))) and not app.transition.busy, "The new screen powers on as the room comes back")
 	app.set_cabinet(tv_before)
 	while app.transition.busy: await process_frame
+	# A fade cut short by another still lets the first change finish.
+	var finished_first := [false]
+	var first := func():
+		await app.transition.around(func(): pass)
+		finished_first[0] = true
+	first.call()
+	await process_frame
+	app.transition.fade_to(0.5, 0.05)
+	for i in range(120):
+		if finished_first[0]: break
+		await process_frame
+	check(finished_first[0] and not app.transition.busy, "A fade cut short by another doesn't leave the change waiting for ever")
+	app.transition.darkness = 0.0
 	app.set_flat_screen(false)
 	print("FLAT SCREEN CHECKS: ", "failed " + str(failures) if failures else "all passed")
 	quit(1 if failures else 0)

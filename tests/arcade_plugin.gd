@@ -105,6 +105,11 @@ func run() -> void:
 	DirAccess.make_dir_recursive_absolute(roms.path_join("mame/cdgame"))
 	var chd := FileAccess.open(roms.path_join("mame/cdgame/disc.chd"), FileAccess.WRITE); chd.store_string("MComprHD"); chd.close()
 	check(Registry.arcade_problem(roms.path_join("mame/cdgame.zip")).is_empty(), "With its CHD in a folder named after the set it's ready")
+	# MAME looks for the CHD beside the game only, so a copy in another arcade folder doesn't count.
+	DirAccess.remove_absolute(roms.path_join("mame/cdgame/disc.chd")); DirAccess.remove_absolute(roms.path_join("mame/cdgame"))
+	DirAccess.make_dir_recursive_absolute(roms.path_join("arcade/cdgame"))
+	var elsewhere := FileAccess.open(roms.path_join("arcade/cdgame/disc.chd"), FileAccess.WRITE); elsewhere.store_string("MComprHD"); elsewhere.close()
+	check(Registry.arcade_problem(roms.path_join("mame/cdgame.zip")).contains("CHD"), "A CHD in another folder doesn't count: MAME wouldn't find it")
 	# MAME looks for BIOS and parent sets in <system>/mame/roms.
 	ArcadeSets.load_table(Registry.game_db_path("mame"), "\n".join([
 		"\t".join(["mamebios", "Mame BIOS", "1990", "SNK", "mame", "", "", "b", "%s:4" % zip(roms.path_join("arcade/mamebios.zip"), {"b.rom": "b"})["b.rom"]]),
@@ -122,6 +127,15 @@ func run() -> void:
 	Registry.archive_cache.clear()
 	var advice: String = Registry.arcade_problem(roms.path_join("cps2/oldname.zip"))
 	check(advice.contains("rename it to testclone.zip") and advice.contains("parent set, testgame.zip"), "A set under an old name says what it is and what to rename it to: " + advice)
+	check(Registry.arcade_real_name(roms.path_join("cps2/oldname.zip")) == "testclone", "Its real name is known, so the menu can offer to rename it")
+	zip(roms.path_join("cps2/oldreadme.zip"), {"tc.01": "clone program", "readme.txt": "ripped by someone"})
+	Registry.archive_cache.clear()
+	check(Registry.arcade_real_name(roms.path_join("cps2/oldreadme.zip")) == "testclone", "A readme in the ZIP doesn't stop it being recognised")
+	# Only files in an arcade console's folder take arcade titles: nes/testgame.zip is an NES game.
+	var GameTitle3 = preload("res://scripts/content/game_title.gd")
+	zip(roms.path_join("nes/testgame.zip"), {"game.nes": "an nes game"})
+	GameTitle3.known.erase(roms.path_join("nes/testgame.zip"))
+	check(GameTitle3.of(roms.path_join("nes/testgame.zip")) == "testgame", "A console ZIP named like a romset keeps its own name: " + GameTitle3.of(roms.path_join("nes/testgame.zip")))
 	zip(roms.path_join("cps2/unknownset.zip"), {"x.01": "nothing like any set"})
 	Registry.archive_cache.clear()
 	check(Registry.arcade_problem(roms.path_join("cps2/unknownset.zip")).is_empty(), "A set the list can't place isn't judged")

@@ -356,12 +356,16 @@ func close_game() -> void:
 	var h = host
 	if not h.emulator.loaded: return
 	menu.ask("Close %s?" % GameTitle.of(h.emulator.rom_path), "A resume point is saved first, so Continue brings you back to this moment.", func():
-		if not h.emulator.save_auto():
-			menu.show_error("Could not save a resume point, so the game is still running. Check free space and the save folder.")
+		if h.emulator.save_auto():
+			h.emulator.stop()
+			menu.open_pause()
+			menu.notify("Closed · Continue picks up where you left off")
 			return
-		h.emulator.stop()
-		menu.open_pause()
-		menu.notify("Closed · Continue picks up where you left off"))
+		# This game can't make a resume point (or the save failed): it can still close.
+		menu.ask.call_deferred("Close without a resume point?", "The resume point couldn't be saved (%s). The game's own saves are kept; Continue starts it afresh." % h.emulator.status, func():
+			h.emulator.stop()
+			menu.open_pause()
+			menu.notify("Closed"), "", "Close", "Keep playing"))
 
 ## The pause menu while a game is loaded: the game's card with Save, Load and Reset beside
 ## it, then Media, Quick settings and Actions.
