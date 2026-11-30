@@ -297,9 +297,16 @@ func process(job: Dictionary) -> void:
 		pump()
 		return
 	api.status("", "root")
+	# A game that keeps failing (weak Wi-Fi, a stall) mustn't hold up the rest:
+	# after a couple of tries it waits at the back, and after MAX_ATTEMPTS it fails.
+	if outcome.status == "wait":
+		job["attempts"] = int(job.get("attempts", 0)) + 1
+		if int(job.attempts) >= MAX_ATTEMPTS:
+			outcome = {"status": "failed", "reason": "%s (tried %d times)" % [str(outcome.reason).get_slice(";", 0), int(job.attempts)]}
 	if outcome.status in ["held", "wait"]:
 		for key in ["held", "dest", "downloaded", "received", "total", "stalled", "watch"]: job.erase(key)
-		queue.push_front(job)
+		if outcome.status == "wait" and int(job.get("attempts", 0)) >= 2: queue.push_back(job)
+		else: queue.push_front(job)
 		active = {}
 		job.job.waiting("Paused while a game is open" if outcome.status == "held" else str(outcome.reason))
 		if outcome.status == "wait":
@@ -337,6 +344,9 @@ static func failed(reason: String) -> Dictionary:
 	return {"status": "failed", "reason": reason}
 
 ## Not now, but later: the game stays queued and is tried again.
+## Tries before a game that keeps failing is reported as failed.
+const MAX_ATTEMPTS := 5
+
 static func later(reason: String) -> Dictionary:
 	return {"status": "wait", "reason": reason}
 
