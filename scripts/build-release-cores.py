@@ -65,6 +65,13 @@ SPECS=[
  # docs/ARCADE-PLAN.md). Software rendering; no extra host libraries.
  {'core':'fbneo','repository':'fbneo','revision':'d31b38812e1b7bc810c864f038bbce6873490288','directory':'src/burner/libretro','makefile':'Makefile',
   'licenses':[['src/license.txt','FBNeo-LICENSE.txt']]},
+ # Arcade: current MAME (libretro's port), arcade drivers only (SUBTARGET=arcade,
+ # libretro's "mamearcade"): the long tail FinalBurn Neo doesn't cover. GPL-2.0
+ # as a whole (most files BSD-3-Clause); romsets must match its version (0.289).
+ # A long build: run it with BUILD_JOBS set to the machine's cores.
+ {'core':'mame','artifact':'mamearcade','repository':'mame','revision':'5f5a07748ce5c239c4118463ce8e6473743d4859','directory':'','makefile':'Makefile.libretro',
+  'args':['SUBTARGET=arcade','REGENIE=1'],
+  'licenses':[['COPYING','MAME-COPYING.txt']]+[['docs/legal/'+name,'MAME-'+name+'.txt'] for name in ['GPL-2.0','LGPL-2.1','BSD-3-Clause','BSD-2-Clause','MIT','Zlib','BSL-1.0','CC0']]},
  {'core':'flycast','repository':'flycast','patches':['flycast-vmu-lcd.patch'],'revision':'7adbf3caef251b153e348df3f469a0f35878339d','recipe':'cmake',
   'submodules':['core/deps/libchdr','core/deps/asio','core/deps/xbyak','core/deps/tinygettext','core/deps/tinygettext/external/tinycmmc'],
   'cmake_args':['-DLIBRETRO=ON','-DUSE_VULKAN=OFF','-DUSE_DX9=OFF','-DUSE_DX11=OFF',

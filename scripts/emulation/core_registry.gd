@@ -155,6 +155,7 @@ static func merged_definitions() -> Dictionary:
 			# Its system files sit in its own folder (core_data.gd looks there first).
 			if spec.has("core_data"): spec["core_data_dir"] = ProjectSettings.globalize_path(str(record.dir).path_join(str(spec.core_data.source)))
 			if spec.get("metadata", {}).has("game_db"): spec["game_db_path"] = ProjectSettings.globalize_path(str(record.dir).path_join(spec.metadata.game_db))
+			if str(spec.get("metadata", {}).get("names", "")) == "arcade_dat" and not str(spec.get("game_db_path", "")) in ArcadeSets.default_tables: ArcadeSets.default_tables.append(str(spec.game_db_path))
 			merged[system] = spec
 	Folders.aliases = aliases
 	for line in plugin_diagnostics: push_warning("Emulator plugin: " + line)
@@ -320,6 +321,12 @@ static func archive_game(path: String) -> Dictionary:
 ## console (a CPS-2 game in an "arcade" folder) is listed there.
 static func arcade_game(path: String, console: String) -> Dictionary:
 	ArcadeSets.load_table(game_db_path(console))
+	if ArcadeSets.info(path).is_empty():
+		for other in SYSTEMS:
+			if other == console or not detects(other, "arcade_romset") or game_db_path(other) == game_db_path(console): continue
+			ArcadeSets.load_table(game_db_path(other))
+			if not ArcadeSets.info(path).is_empty(): console = other; break
+		ArcadeSets.load_table(game_db_path(console))
 	if not ArcadeSets.is_game(path): return {}
 	var system := str(ArcadeSets.info(path).get("system", console))
 	if not detects(system, "arcade_romset"): system = console
@@ -362,7 +369,8 @@ static func stage_arcade_sets(path: String, system_directory: String) -> void:
 	ArcadeSets.other_folders = arcade_folders(path)
 	var needed := ArcadeSets.needed_elsewhere(path)
 	if needed.is_empty(): return
-	var destination := system_directory.path_join(str(SYSTEMS[system].core))
+	# FinalBurn Neo looks in <system>/fbneo/, MAME in <system>/mame/roms/ ("arcade_sets_folder").
+	var destination := system_directory.path_join(str(SYSTEMS[system].get("arcade_sets_folder", SYSTEMS[system].core)))
 	DirAccess.make_dir_recursive_absolute(destination)
 	for source in needed:
 		var target := destination.path_join(source.get_file().to_lower())

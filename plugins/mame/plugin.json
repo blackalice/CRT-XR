@@ -1,0 +1,35 @@
+{
+	"id": "mame",
+	"name": "MAME",
+	"version": "1.0.0",
+	"api": 1,
+	"summary": "Arcade games with current MAME (0.289): the long tail FinalBurn Neo doesn't cover",
+	"capabilities": ["emulator"],
+	"platforms": ["linuxbsd"],
+	"cores": {
+		"mame": {
+			"linuxbsd": "mame_libretro.so",
+			"licenses": ["MAME-COPYING.txt", "MAME-GPL-2.0.txt", "MAME-LGPL-2.1.txt", "MAME-BSD-3-Clause.txt", "MAME-BSD-2-Clause.txt", "MAME-MIT.txt", "MAME-Zlib.txt", "MAME-BSL-1.0.txt", "MAME-CC0.txt"]
+		}
+	},
+	"systems": {
+		"mame": {
+			"name": "MAME",
+			"short": "MAME",
+			"icon": "arcade",
+			"core": "mame",
+			"extensions": [],
+			"detect": ["arcade_romset"],
+			"identity": "arcade_set",
+			"aspect": 1.3333333333333333,
+			"order": 305,
+			"cabinet": "candy",
+			"arcade_sets_folder": "mame/roms",
+			"buttons": [["select", "Coin"], ["start", "Start"], ["b", "Button 1"], ["a", "Button 2"], ["y", "Button 3"], ["x", "Button 4"], ["l", "Button 5"], ["r", "Button 6"]],
+			"folders": ["mame", "mamearcade", "mame-libretro"],
+			"badge": ["MAME", "8fa6d9"],
+			"other_names": ["MAME", "Multiple Arcade Machine Emulator"],
+			"metadata": {"names": "arcade_dat", "game_db": "mame.tsv.gz", "no_intro": "MAME", "logos": "MAME"}
+		}
+	}
+}

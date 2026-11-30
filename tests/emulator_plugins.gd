@@ -39,13 +39,13 @@ func run() -> void:
 	check(Registry.save_directory("vectrex") == "user://saves/vectrex/vecx", "Vectrex saves stay where they were")
 	check(Registry.core_path("vectrex").replace("\\", "/").contains("cores/vecx_libretro."), "In a source checkout the plugin uses the repository's vecx core")
 	check(Registry.plugin_diagnostics.is_empty(), "The bundled plugins raise no clashes: %s" % [Registry.plugin_diagnostics])
-	# What a player gets: the Linux-only plugins (Dolphin, PS2, PSP) appear only on Linux and the Deck.
+	# What a player gets: the Linux-only plugins (Dolphin, PS2, PSP, MAME) appear only on Linux and the Deck.
 	var all_platforms := OS.get_environment("CRT_XR_TEST_ALL_PLATFORMS")
 	OS.set_environment("CRT_XR_TEST_ALL_PLATFORMS", "")
 	Registry.reload_systems([{"path": "res://plugins", "origin": "bundled"}])
 	var linux := PluginRegistry.platform_key() == "linuxbsd"
-	var linux_only: Array = ["gamecube", "wii", "ps2", "psp"].filter(func(system): return Registry.SYSTEMS.has(system))
-	check(linux_only.size() == (4 if linux else 0) and Registry.SYSTEMS.size() == (25 if linux else 21), "On %s a player has %d consoles; GameCube, Wii, PS2 and PSP only on Linux: %s" % [PluginRegistry.platform_key(), Registry.SYSTEMS.size(), linux_only])
+	var linux_only: Array = ["gamecube", "wii", "ps2", "psp", "mame"].filter(func(system): return Registry.SYSTEMS.has(system))
+	check(linux_only.size() == (5 if linux else 0) and Registry.SYSTEMS.size() == (26 if linux else 21), "On %s a player has %d consoles; GameCube, Wii, PS2, PSP and MAME only on Linux: %s" % [PluginRegistry.platform_key(), Registry.SYSTEMS.size(), linux_only])
 	OS.set_environment("CRT_XR_TEST_ALL_PLATFORMS", all_platforms)
 	Registry.reload_systems([{"path": "res://plugins", "origin": "bundled"}])
 

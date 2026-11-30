@@ -139,6 +139,15 @@ its assets). Every licence also stays in `cores/`.
   sale, profit or donation requests), the FinalBurn Neo team. Full licence:
   `cores/FBNeo-LICENSE.txt`. The arcade plugin's game list is generated from
   the DATs in the same source.
+* MAME 0.289 (arcade; libretro's port, arcade drivers only), GPL version 2 as
+  a whole, most files BSD-3-Clause, with LGPL-2.1, BSD-2-Clause, MIT, Zlib,
+  BSL-1.0 and CC0 components, the MAME team. MAME is a registered trademark of
+  Gregory Ember. Source:
+  https://github.com/libretro/mame/tree/5f5a07748ce5c239c4118463ce8e6473743d4859
+  Licences: `cores/MAME-COPYING.txt` and `cores/MAME-*.txt` (from `docs/legal`).
+  The MAME plugin's game list (`plugins/mame/mame.tsv.gz`) is generated from
+  mamedev's published `-listxml` for 0.289 (`mame0289lx.zip`), filtered to the
+  arcade drivers the core is built with.
 * Flycast (Dreamcast), GPL version 2 or later, Flycast contributors.
   Source: https://github.com/flyinghead/flycast/tree/7adbf3caef251b153e348df3f469a0f35878339d
   Full licence: `cores/Flycast-LICENSE.txt`. The OpenGL libretro build includes
@@ -297,7 +306,7 @@ Only FFmpeg's public headers are vendored, for compiling the loader: 7.1.1 in `n
 
 ## Menu icons
 
-Fifteen menu icons in `assets/icons/menu/`, and the D-pad and pointer in `assets/icons/glyphs/`, are tiles from Kenney's 1-Bit Pack (www.kenney.nl), under CC0 1.0; credit is not required but is given here. The tiles used, the pack version and its download hash are in `third_party/icons/README.md`, with Kenney's licence text. Fourteen console icons in `assets/icons/consoles/` are by Tatohead, from Console-Iconset (https://github.com/Tatohead/Console-Iconset), used with credit as its README asks; the permission text, commit and file list are in `third_party/icons/README.md`. The other menu and console icons are original to CRT XR.
+Fifteen menu icons in `assets/icons/menu/`, and the D-pad and pointer in `assets/icons/glyphs/`, are tiles from Kenney's 1-Bit Pack (www.kenney.nl), under CC0 1.0; credit is not required but is given here. The tiles used, the pack version and its download hash are in `third_party/icons/README.md`, with Kenney's licence text. Twenty-nine console icons in `assets/icons/consoles/` are by Tatohead, from Console-Iconset (https://github.com/Tatohead/Console-Iconset), used with credit as its README asks; the permission text, commit and file list are in `third_party/icons/README.md`. The other menu and console icons are original to CRT XR.
 
 ## Fonts
 

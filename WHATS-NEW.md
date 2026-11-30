@@ -4,6 +4,8 @@
 - A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.
 - Vertical games (most shoot-'em-ups) stand upright on the screen, scanlines and all, like a monitor turned on its side.
 - The arcade cabinet's buttons and stick move as you play.
+- A MAME plugin plays the arcade games FinalBurn Neo doesn't, on current MAME (0.289, arcade drivers only; Linux and the Steam Deck). Put sets in a folder named mame. Sets in the arcade folder that only MAME knows are played by MAME, and games that need a CHD disc say so.
+- Arcade games show their real names everywhere (Metal Slug, not mslug), and the CPS-1, CPS-2, CPS-3, Neo Geo, Arcade and Vectrex consoles have proper icons.
 - Get box art covers arcade games: flyers from libretro's FinalBurn Neo list, and each game's logo from its MAME list, which lights the arcade cabinet's marquee.
 - Box art downloads keep working when libretro's thumbnail server is down: they read the same collection from libretro's GitHub repositories.
 - The arcade cabinet comes in black too: Room › Furniture & props › Cabinet finish.

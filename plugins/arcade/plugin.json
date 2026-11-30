@@ -9,7 +9,7 @@
 		"cps1": {
 			"name": "CPS-1",
 			"short": "CPS-1",
-			"icon": "arcade",
+			"icon": "cps1",
 			"core": "fbneo",
 			"extensions": [],
 			"detect": ["arcade_romset"],
@@ -26,7 +26,7 @@
 		"cps2": {
 			"name": "CPS-2",
 			"short": "CPS-2",
-			"icon": "arcade",
+			"icon": "cps2",
 			"core": "fbneo",
 			"extensions": [],
 			"detect": ["arcade_romset"],
@@ -43,7 +43,7 @@
 		"cps3": {
 			"name": "CPS-3",
 			"short": "CPS-3",
-			"icon": "arcade",
+			"icon": "cps3",
 			"core": "fbneo",
 			"extensions": [],
 			"detect": ["arcade_romset"],
@@ -60,7 +60,7 @@
 		"neogeo": {
 			"name": "Neo Geo",
 			"short": "MVS",
-			"icon": "arcade",
+			"icon": "neogeo",
 			"core": "fbneo",
 			"extensions": [],
 			"detect": ["arcade_romset"],

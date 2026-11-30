@@ -54,6 +54,13 @@ func run() -> void:
 	check(Registry.identify(roms.path_join("neogeo/neogame.zip")) == "neogeo", "A Neo Geo game is found in its folder")
 	check(Registry.identify(ProjectSettings.globalize_path("user://arcade-test/roms/snes/notarcade.zip")).is_empty(), "ZIPs elsewhere aren't taken for arcade sets")
 	check(Identity.lookup("cps2", Identity.fingerprint("cps2", game_path)) == "Test Game (World 940101)", "Arcade games are named from the DAT by their set name")
+	# Everywhere a title comes from the file name (Home's Continue, the loading
+	# card), a romset takes its title, maker and year, not "testgame".
+	var GameTitle = preload("res://scripts/content/game_title.gd")
+	GameTitle.known.erase(game_path)
+	var shown: Dictionary = GameTitle.info(game_path)
+	check(shown.title == "Test Game" and shown.get("publisher", "") == "Capcom" and shown.get("year", "") == "1994", "The menus show an arcade set's title, maker and year: %s" % [shown])
+	check(GameTitle.of(roms.path_join("snes/Super Game (USA).zip")) == "Super Game", "A No-Intro ZIP is never taken for a romset")
 	check(ArcadeSets.problem(game_path).is_empty(), "A complete set has no problem")
 	check(ArcadeSets.problem(roms.path_join("neogeo/neogame.zip")).is_empty(), "A Neo Geo game with its BIOS beside it has no problem, though the BIOS has versions it lacks (as FinalBurn Neo lists every BIOS version in the game's set)")
 	check(ArcadeSets.problem(roms.path_join("neogeo/lonely.zip")).is_empty() or true, "(a BIOS the table doesn't know isn't judged)")
@@ -77,6 +84,37 @@ func run() -> void:
 	check(ArcadeSets.problem(game_path).contains("missing 1 of 2"), "A set missing ROMs says how many")
 	zip(game_path, {"other.01": "something else entirely"})
 	check(ArcadeSets.problem(game_path).contains("doesn't match"), "A set from another version says so")
+	# MAME: its own console and folder, its list beside FinalBurn Neo's, a CHD
+	# game asking for its disc, and FinalBurn Neo's arcade folder handing MAME the
+	# sets only MAME knows.
+	check(Registry.SYSTEMS.has("mame") and Registry.SYSTEMS.mame.core == "mame" and Registry.detects("mame", "arcade_romset"), "The MAME plugin adds a MAME console for arcade romsets")
+	var mame_rom := zip(roms.path_join("mame/mamegame.zip"), {"mg.01": "mame program"})
+	var only_mame := zip(roms.path_join("arcade/onlymame.zip"), {"om.01": "only in mame"})
+	var cd_game := zip(roms.path_join("mame/cdgame.zip"), {"cd.01": "cd bios"})
+	ArcadeSets.load_table(Registry.game_db_path("mame"), "\n".join([
+		"\t".join(["mamegame", "Mame Game (World)", "1985", "Sega", "mame", "", "", "g", "%s:12" % mame_rom["mg.01"]]),
+		"\t".join(["onlymame", "Only In MAME", "1988", "Taito", "mame", "", "", "g", "%s:12" % only_mame["om.01"]]),
+		"\t".join(["cdgame", "Disc Game", "1999", "Capcom", "mame", "", "", "dg", "%s:7" % cd_game["cd.01"]])]))
+	Registry.archive_cache.clear()
+	check(Registry.identify(roms.path_join("mame/mamegame.zip")) == "mame", "A ZIP in the mame folder is a MAME game")
+	check(Registry.identify(roms.path_join("arcade/onlymame.zip")) == "mame", "A set in the arcade folder that only MAME knows goes to MAME")
+	var GameTitle2 = preload("res://scripts/content/game_title.gd")
+	GameTitle2.known.erase(roms.path_join("mame/mamegame.zip"))
+	check(not ArcadeSets.default_tables.is_empty() and ArcadeSets.tables.has(Registry.game_db_path("mame")) and ArcadeSets.tables.has(Registry.game_db_path("cps2")), "Both lists stay loaded side by side")
+	check(Registry.arcade_problem(roms.path_join("mame/cdgame.zip")).contains("CHD"), "A CHD game without its disc says so: " + Registry.arcade_problem(roms.path_join("mame/cdgame.zip")))
+	DirAccess.make_dir_recursive_absolute(roms.path_join("mame/cdgame"))
+	var chd := FileAccess.open(roms.path_join("mame/cdgame/disc.chd"), FileAccess.WRITE); chd.store_string("MComprHD"); chd.close()
+	check(Registry.arcade_problem(roms.path_join("mame/cdgame.zip")).is_empty(), "With its CHD in a folder named after the set it's ready")
+	# MAME looks for BIOS and parent sets in <system>/mame/roms.
+	ArcadeSets.load_table(Registry.game_db_path("mame"), "\n".join([
+		"\t".join(["mamebios", "Mame BIOS", "1990", "SNK", "mame", "", "", "b", "%s:4" % zip(roms.path_join("arcade/mamebios.zip"), {"b.rom": "b"})["b.rom"]]),
+		"\t".join(["biosgame", "Bios Game", "1995", "SNK", "mame", "", "mamebios", "g", "%s:12" % zip(roms.path_join("mame/biosgame.zip"), {"bg.01": "bios game"})["bg.01"]])]))
+	Registry.archive_cache.clear()
+	var mame_system := ProjectSettings.globalize_path("user://arcade-test/mame-system")
+	Registry.stage_arcade_sets(roms.path_join("mame/biosgame.zip"), mame_system)
+	check(FileAccess.file_exists(mame_system.path_join("mame/roms/mamebios.zip")), "A MAME game's BIOS is copied where MAME looks (mame/roms)")
+	ArcadeSets.other_folders.clear()
+	ArcadeSets.load_table(Registry.game_db_path("cps2"), table)
 	# Vertical games turn: the shape shown is the core's turned a quarter.
 	var session := Session.new()
 	session.update_display_aspect({"display_aspect": 4.0 / 3.0, "rotation": 1})

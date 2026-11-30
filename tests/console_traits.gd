@@ -182,8 +182,8 @@ static func old_presets(system: String, spec: Dictionary) -> Array:
 
 
 func run() -> void:
-	# The consoles that moved into plugins; the arcade plugin's are new, not moved.
-	var systems: Array = Registry.BASE.keys().filter(func(s): return str(Registry.BASE[s].get("plugin_id", "")) != "arcade")
+	# The consoles that moved into plugins; the arcade and MAME plugins' are new, not moved.
+	var systems: Array = Registry.BASE.keys().filter(func(s): return not str(Registry.BASE[s].get("plugin_id", "")) in ["arcade", "mame"])
 	check(systems.size() == 20 and "vectrex" in systems, "Every console is checked, Vectrex from its plugin: %s" % [systems])
 	for system in systems:
 		var spec: Dictionary = Registry.BASE[system]
@@ -248,7 +248,7 @@ func run() -> void:
 		same(system, "playlists", "m3u" in spec.get("detect", []), system in ["psx", "dreamcast", "gamecube", "wii", "ps2"])
 		same(system, "zipped discs", "zip_disc" in spec.get("detect", []), system == "psx")
 	check(Registry.identify("C:/roms/psx/Game.chd") == "psx" and Registry.identify("C:/roms/segacd/Game.chd") == "segacd", "CHDs are identified by their folder")
-	check(Registry.BASE.keys() == ["snes", "nes", "megadrive", "mastersystem", "gamegear", "gameboy", "gba", "pcengine", "segacd", "atari2600", "atarilynx", "ngpc", "vectrex", "psx", "dreamcast", "n64", "gamecube", "wii", "ps2", "psp", "cps1", "cps2", "cps3", "neogeo", "arcade"], "The library lists consoles in their usual order, Vectrex between Neo Geo Pocket and PlayStation, GameCube, Wii, PS2 and PSP after N64, arcade last: %s" % [Registry.BASE.keys()])
+	check(Registry.BASE.keys() == ["snes", "nes", "megadrive", "mastersystem", "gamegear", "gameboy", "gba", "pcengine", "segacd", "atari2600", "atarilynx", "ngpc", "vectrex", "psx", "dreamcast", "n64", "gamecube", "wii", "ps2", "psp", "cps1", "cps2", "cps3", "neogeo", "arcade", "mame"], "The library lists consoles in their usual order, Vectrex between Neo Geo Pocket and PlayStation, GameCube, Wii, PS2 and PSP after N64, arcade last: %s" % [Registry.BASE.keys()])
 	# Step 6: consoles moved into plugins have exactly the spec they had built in.
 	var moved: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/fixtures/moved-console-specs.json"))
 	for system in moved:

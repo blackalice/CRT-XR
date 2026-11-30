@@ -62,7 +62,7 @@ func name_for(system: String, path: String) -> String:
 	if modified < 0: modified = FileAccess.get_modified_time(path)
 	if modified <= 0: return ""
 	var known: Array = cache.get(path, [])
-	if known.size() == 3 and int(known[0]) == modified: return str(known[2])
+	if known.size() == 3 and int(known[0]) == modified and not (str(known[2]).is_empty() and str(known[1]).begins_with("a:")): return str(known[2])
 	var mark := fingerprint(system, path)
 	var name := lookup(system, mark)
 	# A list entry that starts mid-name ("& Aardman Flushed Away") is worse than the file's.

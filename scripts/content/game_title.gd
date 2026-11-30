@@ -39,15 +39,30 @@ static var _search_strip := RegEx.create_from_string(r"[^\p{L}\p{N}]+")
 static func of(path: String) -> String:
 	return info(path).title
 
+const ArcadeSets = preload("res://scripts/content/arcade_sets.gd")
+
 ## Everything known about a path: title, sort, variant, tags, year, publisher,
-## and from a gamelist, genre, players and developer.
+## and from a gamelist, genre, players and developer. An arcade romset ("mslug.zip")
+## takes its title, maker and year from FinalBurn Neo's list.
 static func info(path: String) -> Dictionary:
-	if not known.has(path): known[path] = parse(path.get_file())
+	if not known.has(path): known[path] = arcade(path) if path.get_extension().to_lower() == "zip" else {}
+	if known[path].is_empty(): known[path] = parse(path.get_file())
 	return known[path]
+
+## An arcade romset's name, or {} when the file isn't one.
+static func arcade(path: String) -> Dictionary:
+	var title := ArcadeSets.title_for_file(path)
+	if title.is_empty(): return {}
+	var named := parse(title, false, true)
+	var set: Dictionary = ArcadeSets.info(path)
+	if not str(set.get("year", "")).is_empty(): named["year"] = str(set.year)
+	if not str(set.get("maker", "")).is_empty(): named["publisher"] = str(set.maker)
+	return named
 
 ## Records a path the index found; `numbered` strips a release number ("2345 - ").
 static func remember(path: String, numbered := false) -> Dictionary:
-	known[path] = parse(path.get_file(), numbered)
+	var named := arcade(path) if path.get_extension().to_lower() == "zip" else {}
+	known[path] = named if not named.is_empty() else parse(path.get_file(), numbered)
 	return known[path]
 
 ## Adds a gamelist.xml entry (see GameList) to a path's name: its name, cleaned

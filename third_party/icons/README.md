@@ -35,7 +35,7 @@ tiles, row,column) and recoloured to white for tinting, otherwise unchanged exce
 
 ## Console icons by Tatohead
 
-Twenty-three console icons in `assets/icons/consoles/` are from **Console-Iconset**
+Twenty-nine console icons in `assets/icons/consoles/` are from **Console-Iconset**
 by Tatohead (https://github.com/Tatohead/Console-Iconset), used unmodified at
 their native 32×32 and drawn at twice their size.
 
@@ -73,7 +73,12 @@ Credit: console icons by Tatohead, https://github.com/Tatohead/Console-Iconset.
 | `consoles/mastersystem_jp.png` | `Console/Sega/Sega Master System/SegaMarkIII.png` |
 | `consoles/turbografx.png` | `Console/NEC/PC Engine TurboGrafx-16/TurboGrafx-16.png` |
 | `consoles/dreamcast_blue.png` | `Console/Sega/Sega Dreamcast/Dreamcastb.png` |
+| `consoles/cps1.png` | `Console/Capcom Play System/CapcomPlaySystemI.png` |
+| `consoles/cps2.png` | `Console/Capcom Play System/CapcomPlaySystemII.png` |
+| `consoles/cps3.png` | `Console/Capcom Play System/CapcomPlaySystemIII.png` |
+| `consoles/neogeo.png` | `Console/Snk/NeoGeo/NeoGeo1.png` |
+| `consoles/arcade.png` | `Console/Sega/Astro City/SegaAstroCity.png` |
+| `consoles/vectrex.png` | `Console/Vectrex/vectrex2.png` |
 
-The Vectrex and the library cards (Recent, Favourites, Locations, Videos) are
-original to CRT XR. The icons depict the consoles' hardware; console names,
+The library cards (Recent, Favourites, Locations, Videos) are original to CRT XR. The icons depict the consoles' hardware; console names,
 logos and designs are trademarks of their owners.

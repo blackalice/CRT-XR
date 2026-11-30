@@ -15,7 +15,7 @@ const CODE_CAPABILITIES := ["video_source", "rom_source"]
 const SYSTEM_KEYS := ["name", "short", "icon", "core", "extensions", "aspect", "controller", "analog", "triggers",
 	"preview", "hardware", "context_first", "options", "bios_any", "bios_optional", "bios_option", "core_data", "folders",
 	"speed", "buttons", "layout", "layout_remove", "layout_add", "presets", "core_options", "loading", "wide_tv", "cabinet", "discs",
-	"bios_folder", "bios_note", "save_folder", "regions", "badge", "metadata",
+	"bios_folder", "bios_note", "save_folder", "regions", "badge", "metadata", "arcade_sets_folder",
 	"detect", "identity", "sram", "memory_card", "sampled_hash", "vmu", "other_names", "order"]
 ## Behaviours the host has, which a console switches on by name. DETECTORS must
 ## match core_registry.gd's DETECTORS and FOLDER_DETECTORS (tests/console_traits.gd checks).
@@ -159,6 +159,8 @@ static func validate_traits(spec: Dictionary) -> String:
 	if spec.has("other_names") and not is_list_of(spec.other_names, is_text): return "“other_names” must list names"
 	if spec.has("order") and not (spec.order is float or spec.order is int): return "“order” must be a number (its place in the library)"
 	# Only the saves folder: a plugin console cannot write elsewhere.
+	# Where in the system folder an arcade core looks for BIOS and parent sets.
+	if spec.has("arcade_sets_folder") and not (spec.arcade_sets_folder is String and not str(spec.arcade_sets_folder).is_empty() and not str(spec.arcade_sets_folder).is_absolute_path() and not ".." in str(spec.arcade_sets_folder)): return "“arcade_sets_folder” must be a folder inside the system folder"
 	if spec.has("save_folder") and not (spec.save_folder is String and str(spec.save_folder).begins_with("user://saves") and not ".." in str(spec.save_folder)): return "“save_folder” must be inside user://saves"
 	if spec.has("regions") and not (spec.regions is Dictionary and spec.regions.values().all(func(r): return r is Dictionary and r.values().all(is_text))): return "“regions” must map a region to names"
 	if spec.has("badge") and not (spec.badge is Array and spec.badge.size() == 2 and spec.badge.all(is_text) and Color.html_is_valid(str(spec.badge[1]))): return "“badge” must be [text, colour]"

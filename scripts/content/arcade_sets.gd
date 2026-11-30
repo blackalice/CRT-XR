@@ -1,36 +1,71 @@
 extends RefCounted
-## Arcade romsets, from the arcade plugin's table (scripts/build-arcade-db.py,
-## read from FinalBurn Neo's DATs): what each set is called, whether it's a game
+## Arcade romsets, from an arcade plugin's table (scripts/build-arcade-db.py, from
+## FinalBurn Neo's DATs or MAME's -listxml): what each set is called, whether it's a game
 ## (not a BIOS), whether it runs vertically, and whether a ZIP on disk has the
 ## ROMs the core needs, so a wrong or incomplete set gets a plain message
 ## instead of a black screen.
 const Archive = preload("res://scripts/content/rom_archive.gd")
 
-## set name -> {title, year, maker, system, parent, romof, bios, vertical, status, roms: [[crc, size, shared]]}
+## set name -> {title, year, maker, system, parent, romof, bios, vertical, status, roms_raw}
+## for the table in use (load_table); roms_of() reads a set's ROM list.
 static var sets: Dictionary = {}
 static var loaded_from := ""
+## Every table read so far, by path: FinalBurn Neo's and MAME's are both in use,
+## and switching between them mustn't read a file again.
+static var tables: Dictionary = {}
+## The arcade plugins' tables, set as plugins load: titles can be read from them
+## before anything has identified an arcade game (GameTitle).
+static var default_tables: Array[String] = []
 
-## Reads a table (gzip TSV) once per path; `text` replaces it (checks).
+## A romset's title from the table, loading it if needed; "" when the name isn't
+## a known set. Only short set-style names (no spaces or brackets) are looked up,
+## so "Super Mario World (USA).zip" is never taken for one.
+static func title_for_file(path: String) -> String:
+	var set_name := romset_name(path)
+	if set_name.is_empty() or " " in set_name or "(" in set_name: return ""
+	for table in default_tables:
+		if not tables.has(table): read_table(table)
+		var found: Dictionary = tables.get(table, {}).get(set_name, {})
+		if not found.is_empty(): return str(found.title)
+	return ""
+
+## Makes a table (gzip TSV) the one in use, reading it once per path; `text`
+## replaces it (checks).
 static func load_table(path: String, text := "") -> void:
 	if text.is_empty() and loaded_from == path and not sets.is_empty(): return
+	if not text.is_empty() or not tables.has(path): read_table(path, text)
+	sets = tables.get(path, {})
+	loaded_from = path
+
+## Reads a table into `tables`. A set's ROM list stays text until it's needed
+## (roms_of): MAME's table lists hundreds of thousands of ROMs.
+static func read_table(path: String, text := "") -> void:
 	if text.is_empty():
 		var packed := FileAccess.get_file_as_bytes(path)
-		if packed.is_empty(): return
+		if packed.is_empty():
+			tables[path] = {}
+			return
 		text = packed.decompress_dynamic(-1, FileAccess.COMPRESSION_GZIP).get_string_from_utf8()
-	sets.clear()
-	loaded_from = path
+	var table := {}
 	for line in text.split("\n", false):
 		var f := line.split("\t")
 		if f.size() < 9: continue
+		table[f[0]] = {"title": f[1], "year": f[2], "maker": f[3], "system": f[4], "parent": f[5], "romof": f[6],
+			"bios": f[7].contains("b"), "vertical": f[7].contains("v"), "disk": f[7].contains("d"),
+			"status": "good" if f[7].contains("g") else ("imperfect" if f[7].contains("i") else ("preliminary" if f[7].contains("p") else "")),
+			"roms_raw": f[8]}
+	tables[path] = table
+
+## A set's ROMs: [[crc, size, shared with its parent]].
+static func roms_of(entry: Dictionary) -> Array:
+	if not entry.has("roms"):
 		var roms: Array = []
-		for item in f[8].split(" ", false):
+		for item in str(entry.get("roms_raw", "")).split(" ", false):
 			var shared := item.begins_with("*")
 			var parts := item.trim_prefix("*").split(":")
 			if parts.size() == 2: roms.append([parts[0], int(parts[1]), shared])
-		sets[f[0]] = {"title": f[1], "year": f[2], "maker": f[3], "system": f[4], "parent": f[5], "romof": f[6],
-			"bios": f[7].contains("b"), "vertical": f[7].contains("v"),
-			"status": "good" if f[7].contains("g") else ("imperfect" if f[7].contains("i") else ("preliminary" if f[7].contains("p") else "")),
-			"roms": roms}
+		entry["roms"] = roms
+	return entry.roms
 
 static func romset_name(path: String) -> String:
 	return path.get_file().get_basename().to_lower()
@@ -100,10 +135,20 @@ static func problem(path: String) -> String:
 	if not bios_name.is_empty() and sets.has(bios_name) and sets[bios_name].bios:
 		if crcs(find_set(bios_name, folder)).is_empty():
 			return "%s needs %s.zip (the %s BIOS), beside it, in another arcade folder or in your BIOS folder." % [known.title, bios_name, sets[bios_name].title]
-		for rom in sets[bios_name].roms: bios_roms[rom[0]] = true
+		for rom in roms_of(sets[bios_name]): bios_roms[rom[0]] = true
+	# A game on a CHD (CPS-3 discs, hard disks) finds it in a folder named after
+	# the set, or its parent, beside the ZIP.
+	if known.get("disk", false):
+		var has_disk := false
+		for owner in [romset_name(path), parent_name]:
+			if owner.is_empty(): continue
+			for place in [folder] + other_folders:
+				var holder: String = place.path_join(owner)
+				if DirAccess.dir_exists_absolute(holder) and Array(DirAccess.get_files_at(holder)).any(func(file): return file.to_lower().ends_with(".chd")): has_disk = true
+		if not has_disk: return "%s also needs its CHD disc image, in a folder named %s beside it." % [known.title, romset_name(path)]
 	var missing := 0
 	var total := 0
-	for rom in known.roms:
+	for rom in roms_of(known):
 		if bios_roms.has(rom[0]): continue
 		total += 1
 		if not have.has(rom[0]): missing += 1
