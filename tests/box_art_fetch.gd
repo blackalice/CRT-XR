@@ -72,6 +72,21 @@ func run():
 	var later := roms.path_join("snes/Later Game (USA).sfc")
 	check(fetch.start([["snes", later, ["Later Game (USA)"], "snes"]], true) == 0 and fetch.stopped == "limit", "Past the session's share, the rest waits for next time")
 	Fetch.session_requests = 0
+	# What a finished run says: nothing at all with nothing to fetch; otherwise
+	# what came, what the collection lacks and what failed, plainly.
+	var told = Fetch.new()
+	told.total = 0
+	check(told.summary().is_empty(), "A run with nothing to fetch says nothing")
+	told.total = 10; told.found = 7; told.not_found = 3; told.failed = 0
+	check(told.summary() == "7 downloaded, 3 not in the collection", "A run says what came and what the collection lacks: " + told.summary())
+	told.found = 0; told.not_found = 0; told.failed = 10; Fetch.source = "github"
+	check(told.summary().begins_with("10 couldn't be downloaded from GitHub"), "Failed downloads say where from and what to do: " + told.summary())
+	told.failed = 0; told.not_found = 4; told.total = 4
+	check(told.summary() == "None of the 4 are in the collection", "No art for any of them says so: " + told.summary())
+	told.found = 2; told.not_found = 0
+	check(told.summary(true) == "2 downloaded, stopped", "Stopped says what came first: " + told.summary(true))
+	Fetch.source = ""
+	told.free()
 	fetch.free(); art.free()
 	print("BOX ART FETCH: %d failures" % failures)
 	quit(1 if failures else 0)

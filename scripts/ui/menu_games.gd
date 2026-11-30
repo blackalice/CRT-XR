@@ -202,19 +202,16 @@ func box_art_fetcher():
 			# The playing game's cover may have just arrived: put it on its box.
 			if found > 0 and host.emulator.loaded and host.world.game_cover == null: host.show_game_cover(host.emulator.rom_path)
 			missing_cache = [-1, 0]
-			var tail := ""
-			match str(fetch.stopped):
-				"limit": tail = " · more next time (the download is spread over a few sessions)"
-				"busy": tail = " · the server is busy, so the rest will wait: try again later"
-				_: tail = (" · %d not in the collection" % missing) if missing > 0 else ""
-			var summary := "%d downloaded%s" % [found, tail]
+			# A run with nothing to fetch says nothing (Get box art already said so).
+			var summary: String = fetch.summary(box_art_stopping)
 			if box_art_job != null:
-				if box_art_stopping: box_art_job.stopped("Stopped · %d downloaded" % found)
+				if box_art_stopping: box_art_job.stopped(summary)
 				else: box_art_job.done(summary)
 			box_art_job = null
 			box_art_stopping = false
-			if jobs != null: jobs.notify("Box art: " + summary)
-			else: host.show_notice("Box art: " + summary)
+			if not summary.is_empty():
+				if jobs != null: jobs.notify("Box art: " + summary)
+				else: host.show_notice("Box art: " + summary)
 			if menu.visible: menu.refresh())
 	return host.get_node("BoxArtFetch")
 

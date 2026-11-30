@@ -47,6 +47,10 @@ var queue: Array = [] # [[[list, kind, name], …], target, miss key]
 var total := 0
 var done := 0
 var found := 0
+## Of a run's pictures not downloaded: those the collection doesn't have, and
+## those that failed (no connection, a server error).
+var not_found := 0
+var failed := 0
 var running := false
 var request: HTTPRequest
 var misses := ConfigFile.new()
@@ -66,6 +70,27 @@ var stopped := ""
 var wait_before := 0.0
 ## True while background work must wait (a game is loaded); checked before each request.
 var hold := Callable()
+
+## What a finished run did, in plain words: "" for a run with nothing to fetch
+## (no message is worth showing then).
+func summary(stopping := false) -> String:
+	if total == 0: return ""
+	var parts: Array[String] = []
+	if found > 0: parts.append("%d downloaded" % found)
+	if stopping:
+		parts.append("stopped")
+		return ", ".join(parts)
+	match stopped:
+		"limit": parts.append("the rest next time (downloads are spread over a few sessions)")
+		"busy": parts.append("the server asked to slow down, so the rest will wait: try again later")
+	if failed > 0:
+		var where := "GitHub" if source == "github" else "libretro's thumbnail server"
+		parts.append("%d couldn't be downloaded from %s: check the connection and try again" % [failed, where])
+	if not_found > 0:
+		parts.append(("%d not in the collection" % not_found) if found + failed > 0 else "none of the %d are in the collection" % not_found)
+	if parts.is_empty(): parts.append("nothing new")
+	var text := ", ".join(parts)
+	return text.substr(0, 1).to_upper() + text.substr(1)
 
 ## The libretro playlist a ROM belongs to ("metadata": {"no_intro"}). Some
 ## extensions have their own ("no_intro_by_extension"): Game Boy Color and Neo
@@ -176,7 +201,7 @@ func plan(games: Array, retry := false) -> Array:
 func start(games: Array, retry := false) -> int:
 	if running: return 0
 	queue = plan(games, retry)
-	total = queue.size(); done = 0; found = 0; throttles = 0; stopped = ""; wait_before = 0.0
+	total = queue.size(); done = 0; found = 0; not_found = 0; failed = 0; throttles = 0; stopped = ""; wait_before = 0.0
 	if total == 0:
 		finished.emit(0, 0)
 		return 0
@@ -298,6 +323,9 @@ func _finish_job(ok: bool, missing := false) -> void:
 	var job: Array = queue.pop_front() if not queue.is_empty() else []
 	done += 1
 	if ok: found += 1
-	elif missing and not job.is_empty(): misses.set_value("missing", str(job[2]), true)
+	elif missing:
+		not_found += 1
+		if not job.is_empty(): misses.set_value("missing", str(job[2]), true)
+	else: failed += 1
 	progress.emit(done, total, found)
 	_next.call_deferred()
