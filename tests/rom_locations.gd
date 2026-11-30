@@ -55,6 +55,9 @@ func run():
  edge(JOY_BUTTON_DPAD_DOWN,false);await settle()
  menu.games.set_default(folder_a);menu.games.open_library()
  while menu.rom_index.scanning:await process_frame
+ # Two-column lists (the default) use left/right between columns; the ten-game
+ # jump is for one-column lists.
+ app.game_list_columns=1
  menu.games.open_system("snes");menu.select("game:"+folder_a.path_join("45-example.sfc"))
  edge(JOY_BUTTON_DPAD_RIGHT,true);await settle()
  check(menu.games.game_page==1 and menu.selected_id=="game:"+folder_a.path_join("55-example.sfc"),"Ten-game jump crosses page boundaries")
@@ -66,7 +69,7 @@ func run():
  await press(JOY_BUTTON_RIGHT_SHOULDER)
  var config:=ConfigFile.new();config.load("user://recent.cfg")
  check(app.default_rom_dir==folder_a and config.get_value("library","default_rom_dir","")==folder_a,"R1 immediately persists current default")
- check(app.stereo and menu.visible and menu.get_rect().end.y<=720,"Browser stays within shared SBS canvas")
+ check(app.stereo and menu.visible and menu.get_rect().end.y<=app.menu_view.size.y,"Browser stays within shared SBS canvas")
  var cards:=Locations.sd_cards()
  await press(JOY_BUTTON_X)
  check(menu.error_label.visible if cards.is_empty() else menu.mode in ["browser","volumes"],"X opens SD cards or explains missing card")
