@@ -454,7 +454,17 @@ func _launch_game(path: String, continuing: bool, slot: int, generation: int) ->
 			menu.show_error(host.emulator.status); return
 	while host.loading_game or host.emulator.get("transition_busy") == true: await host.get_tree().process_frame
 	if generation != launch_generation: return
-	var opened: bool = await host.load_game_async(path, host.shows_loading_card(path))
+	# A game still loaded (a cartridge chosen while one plays): its resume point
+	# and unload run in the background, as for discs, so the room keeps tracking
+	# (a paused PS2 or GameCube state is over 100 MB).
+	if host.emulator.loaded:
+		host.loading_game = true
+		var stopped: bool = await host.emulator.stop_for_launch()
+		host.loading_game = false
+		if generation != launch_generation: return
+		if not stopped:
+			menu.show_error(host.emulator.status); return
+	var opened: bool = await host.load_game_async(path, true)
 	if generation != launch_generation: return
 	if not opened: menu.show_error(host.startup_message); return
 	if continuing:

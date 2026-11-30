@@ -421,7 +421,16 @@ func _load_rom(path: String, background: bool) -> bool:
 			report("Could not restore SRAM: " + str(core.last_error()), true)
 	# Load the preview copy now, inside the game-load pause, rather than as a
 	# visible hitch on the first previewed frame.
-	if run_ahead > 0 and separate_preview and Registry.SYSTEMS[system_id].get("preview", true): prepare_preview_copy()
+	# (A background load prepares it on a worker: it copies the whole core
+	# library, very large for MAME, and loads the game a second time.)
+	if run_ahead > 0 and separate_preview and Registry.SYSTEMS[system_id].get("preview", true):
+		if background:
+			var preview_core := core
+			var preview_system := system_id
+			var preview_content := content_path
+			var ready: bool = await run_job(func(): return preview_prepared(preview_core, preview_system, preview_content))
+			if preview_copy.is_empty() and loaded: preview_copy = "ready" if ready else "failed"
+		else: prepare_preview_copy()
 	var generator := AudioStreamGenerator.new()
 	generator.mix_rate_mode = AudioStreamGenerator.MIX_RATE_CUSTOM
 	generator.mix_rate = float(info.sample_rate)
@@ -816,12 +825,16 @@ func set_separate_preview(value: bool) -> void:
 
 func prepare_preview_copy() -> void:
 	if not preview_copy.is_empty() or not loaded: return
+	preview_copy = "ready" if preview_prepared(core, system_id, content_path) else "failed"
+
+## Loads the preview's own copy of the core and game (safe on a worker thread).
+static func preview_prepared(native_core, system: String, content: String) -> bool:
 	# Its own folder: a preview core must never write over real saves.
-	var directory := ProjectSettings.globalize_path("user://preview/" + system_id)
+	var directory := ProjectSettings.globalize_path("user://preview/" + system)
 	DirAccess.make_dir_recursive_absolute(directory)
-	Registry.stage_bios(system_id, directory)
-	Registry.stage_arcade_sets(content_path, directory)
-	preview_copy = "ready" if core.load_preview(Registry.core_path(system_id), content_path, directory) else "failed"
+	Registry.stage_bios(system, directory)
+	Registry.stage_arcade_sets(content, directory)
+	return native_core.load_preview(Registry.core_path(system), content, directory)
 
 func separate_preview_frame(buttons: int, frames: int) -> Dictionary:
 	var started := Time.get_ticks_usec()

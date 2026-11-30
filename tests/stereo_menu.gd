@@ -40,6 +40,10 @@ func run():
  app.menu.games.open_library();app.menu.games.open_folder(ProjectSettings.globalize_path("res://build"))
  app.menu.select("file:"+ProjectSettings.globalize_path("res://build/crt-xr-probe.sfc"))
  await press(JOY_BUTTON_A)
+ # Cartridges load in the background now: give it a few frames.
+ for i in range(120):
+  if app.emulator.loaded and not app.emulator.transition_busy: break
+  await process_frame
  check(app.emulator.loaded and not app.menu.visible and not app.emulator.paused,"Controller A loads ROM and starts gameplay")
  app.toggle_settings();await settle()
  check(app.emulator.paused and app.stereo,"Opening pause menu pauses game in SBS")
