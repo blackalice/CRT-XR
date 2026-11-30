@@ -155,6 +155,7 @@ var menu_depth_view: Node
 ## The settings as the menu opened, so closing it only says "Saved" after a change.
 var settings_on_open := ""
 var emulator: Node
+var achievements: Node
 var video: Node
 ## Optional plugins (video sources today), found at start-up; see docs/PLUGINS.md.
 var plugin_host: Node
@@ -560,6 +561,11 @@ func start_application() -> void:
 	flat.setup(self, panels)
 	emulator = Emulation.new()
 	add_child(emulator)
+	# RetroAchievements (Casual): sign-in, unlocks on the CRT, unsent unlocks kept.
+	achievements = preload("res://scripts/achievements/retro_achievements.gd").new()
+	achievements.name = "RetroAchievements"
+	add_child(achievements)
+	achievements.setup(self)
 	var LiveTrace = preload("res://scripts/diagnostics/live_trace.gd")
 	if LiveTrace.requested():
 		var trace = LiveTrace.new()

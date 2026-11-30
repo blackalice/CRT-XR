@@ -160,6 +160,7 @@ var controls := preload("res://scripts/ui/menu_controls.gd").new()
 var welcome := preload("res://scripts/ui/menu_welcome.gd").new()
 var activity := preload("res://scripts/ui/menu_activity.gd").new()
 var storage_page := preload("res://scripts/ui/menu_storage.gd").new()
+var achievements_page := preload("res://scripts/ui/menu_achievements.gd").new()
 var sources := preload("res://scripts/ui/menu_sources.gd").new()
 ## File screens share one structure: where you are (the location bar), what
 ## you can do here (THIS FOLDER), what is inside (CONTENTS) and other places
@@ -370,7 +371,7 @@ func _ready() -> void:
 	state_previews.ready_for.connect(func(path):
 		if not visible: return
 		if items.any(func(item): return item.get("thumbnail_path", "") == path) or (mode == "launch" and host.emulator.auto_path_for(games.launch_path) == path) or (mode == "confirm" and confirmation.get("preview", "") == path): refresh())
-	for helper in [pictures,looks,videos,plugins,plugin_settings,this_game,music,games,play,keys,controls,welcome,activity,storage_page,sources]: helper.host=host; helper.menu=self
+	for helper in [pictures,looks,videos,plugins,plugin_settings,this_game,music,games,play,keys,controls,welcome,activity,storage_page,sources,achievements_page]: helper.host=host; helper.menu=self
 	# The menu stops processing once hidden, so the screensaver is put away here.
 	visibility_changed.connect(func(): if not visible: end_screensaver(); end_drawer())
 	theme = MenuSkin.create()
@@ -1171,7 +1172,7 @@ func back() -> void:
 		"video_search": mode="videos"; render()
 		"video_folder": restore(videos.folder_origin if not videos.folder_origin.is_empty() else {"mode":"videos","category":category,"subsection":subsection})
 		"plugin": plugins.back()
-		"plugin_text": mode="plugin"; render()
+		"plugin_text": plugins.cancel_text()
 		"activity": activity.back()
 		"storage": storage_page.back()
 		"sources": sources.back()
@@ -1844,6 +1845,8 @@ func _render(incremental: bool) -> void:
 		state_previews.request(confirmation.get("preview", ""))
 		confirm_panel.describe("",confirmation.detail,confirmation.get("preview",""))
 	rename_field.visible = mode in ["rename","radio_url","folder_path","video_search","plugin_text"]
+	# Passwords (RetroAchievements sign-in) show as dots.
+	rename_field.secret = mode=="plugin_text" and bool(plugins.text_prompt.get("secret", false))
 	rename_field.max_length=2048 if mode in ["radio_url","folder_path","plugin_text"] else (64 if mode=="video_search" else 32)
 	rename_field.placeholder_text="D:/roms or //server/share/roms" if mode=="folder_path" else "Direct MP3 stream URL" if mode=="radio_url" else (str(plugins.text_prompt.get("placeholder","Type here")) if mode=="plugin_text" else "Part of a video's name" if mode=="video_search" else "Name · Use on-screen keys or type")
 	if mode=="rename" and not entry_initialized:

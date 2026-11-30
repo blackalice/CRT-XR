@@ -274,7 +274,34 @@ func text_items() -> Array:
 	return menu.keys.text_keys() + [menu.catalog.action("plugin_text.go", str(text_prompt.get("button", "Search")), submit_text, "Continue with this text."),
 		menu.catalog.action("plugin_text.cancel", "Cancel", menu.back, "Back.")]
 
+## Back from text entry: a built-in prompt returns where it was opened from.
+func cancel_text() -> void:
+	if text_prompt.has("origin"):
+		var origin: Dictionary = text_prompt.origin
+		forget_prompt()
+		menu.restore(origin)
+		return
+	menu.mode = "plugin"; menu.render()
+
+## Empties the field and the prompt, so a typed password never lingers.
+func forget_prompt() -> void:
+	menu.rename_field.text = ""
+	menu.rename_field.secret = false
+	text_prompt = {}
+
 func submit_text() -> void:
+	# Built-in prompts ({"callback": …, "origin": menu.snapshot()}), such as
+	# RetroAchievements' sign-in: the text goes straight to the callback.
+	if text_prompt.has("callback"):
+		var secret := bool(text_prompt.get("secret", false))
+		var typed: String = menu.rename_field.text if secret else menu.rename_field.text.strip_edges()
+		var callback: Callable = text_prompt.callback
+		var origin: Dictionary = text_prompt.get("origin", {})
+		forget_prompt()
+		menu.clear_input()
+		if not origin.is_empty(): menu.restore(origin)
+		if not typed.is_empty(): callback.call(typed)
+		return
 	invalidate()
 	var text: String = menu.rename_field.text.strip_edges()
 	if text.is_empty(): menu.mode = "plugin"; menu.render(); return

@@ -951,6 +951,7 @@ func category_pages(category: int) -> Array:
 				action("emulation.bios_info","BIOS status",func(): menu.open_help("BIOS status",emulation_bios_info()),"See detected BIOS files and the folders searched.")]
 			info[0]["section"] = "ABOUT THIS GAME"
 			result.append(page("Play",[input_delay,separate_preview,rewind,game_fps]+info))
+			result.append(page("RetroAchievements",menu.achievements_page.rows()))
 			# Last, so the other tabs keep their places whether or not a Dreamcast game is loaded.
 			if h.emulator.loaded and h.emulator.has_vmu(): result.append(vmu_page())
 			return result

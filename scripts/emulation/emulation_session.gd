@@ -116,6 +116,11 @@ var rewind_enabled := false
 signal speed_mode_changed(mode: String)
 var speed_mode := "" # "", "rewind" or "fast"
 var rewind_states: Array[PackedByteArray] = []
+## RetroAchievements' progress beside each rewind state (empty without a game).
+var rewind_progress: Array[PackedByteArray] = []
+## RetroAchievements (scripts/achievements/retro_achievements.gd), when present:
+## its progress goes into save states and rewind, and follows a reset.
+var achievements: Node = null
 var rewind_bytes := 0
 var rewind_counter := 0
 var rewind_unsupported := false
@@ -192,7 +197,7 @@ func stop_for_launch() -> bool:
 	await drain_transition_frame()
 	var native_core := core
 	var needs_save := loaded and not auto_saved and not core_failed
-	var envelope := {"format": 1, "rom": rom_hash, "core": core_identity, "saved_at": int(Time.get_unix_time_from_system()), "game": rom_path.get_file()}
+	var envelope := {"format": 1, "rom": rom_hash, "core": core_identity, "saved_at": int(Time.get_unix_time_from_system()), "game": rom_path.get_file(), "achievements": achievement_progress()}
 	if last_frame != null:
 		var thumbnail := last_frame.duplicate()
 		thumbnail.resize(mini(256, roundi(192.0 * display_aspect)), 192, Image.INTERPOLATE_NEAREST)
@@ -244,18 +249,21 @@ func load_from_async(path: String, description: String) -> bool:
 	var native_core := core
 	var hash := rom_hash
 	var identity := core_identity
+	var loaded_progress := {}
 	var error: String = await run_job(func():
 		var envelope := state_details(path)
 		var problem := state_problem(envelope, hash)
 		if not problem.is_empty(): return problem
 		var restored: bool = native_core.load_state(envelope.state)
 		if not restored and native_core.run_frame(0): restored = native_core.load_state(envelope.state)
+		loaded_progress["bytes"] = envelope.get("achievements", PackedByteArray())
 		return "" if restored else refused_message(envelope, identity, str(native_core.last_error())))
 	transition_busy = false
 	if not error.is_empty():
 		rejected_saves[path] = true
 		report(error, true)
 		return false
+	restore_achievement_progress(loaded_progress.get("bytes", PackedByteArray()))
 	restart_audio()
 	accumulator = 0.0
 	skip_delta = true
@@ -476,7 +484,9 @@ func _process(delta: float) -> void:
 	core.set_trigger_pressure(pressure[0], pressure[1])
 	while frames < mini(due, 8):
 		var step_start := Time.get_ticks_usec() if profile_frames else 0
-		if not core.run_frame(buttons):
+		# A real frame: RetroAchievements checks it (fast-forward too; never a
+		# preview, rewind or restore frame).
+		if not core.run_frame(buttons, true):
 			var message := str(core.last_error())
 			fail_core()
 			report(message, true)
@@ -552,24 +562,37 @@ func record_rewind() -> void:
 		clear_rewind()
 		return
 	rewind_states.append(state)
+	rewind_progress.append(achievement_progress())
 	rewind_bytes += state.size()
 	while rewind_bytes > REWIND_BYTES and rewind_states.size() > 1:
 		rewind_bytes -= rewind_states[0].size()
 		rewind_states.pop_front()
+		rewind_progress.pop_front()
 
 ## One step back: the newest kept state, shown at once and then dropped.
 func rewind_step() -> void:
 	if rewind_states.is_empty(): return
 	var state: PackedByteArray = rewind_states.pop_back()
+	var progress: PackedByteArray = rewind_progress.pop_back() if not rewind_progress.is_empty() else PackedByteArray()
 	rewind_bytes -= state.size()
 	if core.load_state(state) and core.run_frame(0):
+		restore_achievement_progress(progress)
 		auto_saved = false
 		update_texture(true)
 
 func clear_rewind() -> void:
 	rewind_states.clear()
+	rewind_progress.clear()
 	rewind_bytes = 0
 	rewind_counter = 0
+
+## RetroAchievements' progress, for a save state or rewind step.
+func achievement_progress() -> PackedByteArray:
+	return achievements.progress() if achievements != null else PackedByteArray()
+
+## After a restore: the state's progress, or a fresh start for a state without.
+func restore_achievement_progress(progress) -> void:
+	if achievements != null: achievements.restore_progress(progress if progress is PackedByteArray else PackedByteArray())
 
 ## The game's own frame rate: emulated frames per second over the last two
 ## seconds (independent of the room's rendering rate). A rolling window keeps
@@ -1110,7 +1133,7 @@ func save_state_async(slot := 0) -> bool:
 	var native_core := core
 	var path := state_path(slot)
 	var protect: bool = rejected_saves.has(path)
-	var envelope := {"format": 1, "rom": rom_hash, "core": core_identity, "saved_at": int(Time.get_unix_time_from_system()), "game": rom_path.get_file()}
+	var envelope := {"format": 1, "rom": rom_hash, "core": core_identity, "saved_at": int(Time.get_unix_time_from_system()), "game": rom_path.get_file(), "achievements": achievement_progress()}
 	if last_frame != null:
 		var image := last_frame.duplicate()
 		image.resize(mini(256, roundi(192 * display_aspect)), 192, Image.INTERPOLATE_NEAREST)
@@ -1140,6 +1163,7 @@ func reset_game_async() -> bool:
 	var success: bool = await run_job(func(): return native_core.reset())
 	transition_busy = false
 	if not success: report(str(core.last_error()), true); return false
+	if achievements != null: achievements.game_reset()
 	accumulator = 0.0; skip_delta = true; auto_saved = false
 	restart_audio()
 	disc_snapshot = core.disc_info()
@@ -1168,7 +1192,7 @@ func save_to(path: String, description: String) -> bool:
 	if state.is_empty():
 		report(str(core.last_error()), true)
 		return false
-	var envelope := {"format": 1, "rom": rom_hash, "core": core_identity, "state": state, "saved_at": int(Time.get_unix_time_from_system()), "game": rom_path.get_file()}
+	var envelope := {"format": 1, "rom": rom_hash, "core": core_identity, "state": state, "saved_at": int(Time.get_unix_time_from_system()), "game": rom_path.get_file(), "achievements": achievement_progress()}
 	if last_frame!=null:
 		var thumbnail := last_frame.duplicate()
 		var width := mini(256,roundi(192.0*display_aspect))
@@ -1194,6 +1218,7 @@ func reset_game() -> bool:
 	if not core.reset():
 		report(str(core.last_error()), true)
 		return false
+	if achievements != null: achievements.game_reset()
 	restart_audio()
 	accumulator = 0.0
 	skip_delta = true
@@ -1229,6 +1254,7 @@ func load_from(path: String, description: String) -> bool:
 		rejected_saves[path] = true
 		report(refused_message(envelope, core_identity, str(core.last_error())), true)
 		return false
+	restore_achievement_progress(envelope.get("achievements", PackedByteArray()))
 	restart_audio()
 	accumulator = 0.0
 	skip_delta = true

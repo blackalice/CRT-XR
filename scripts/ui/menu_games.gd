@@ -824,8 +824,12 @@ func info_subtitle() -> String:
 	return str(menu.library.Registry.SYSTEMS.get(info_system(info_path), {}).get("name", "Game"))
 
 ## The page's readings, in order: [{title, text, source}]. Your gamelist's
-## description first, then the article's sections.
+## description first, then the article's sections, then RetroAchievements'
+## list when you're signed in (menu_achievements.gd).
 func info_sections() -> Array:
+	return reading_sections() + menu.achievements_page.info_section(info_path, info_system(info_path))
+
+func reading_sections() -> Array:
 	var result: Array = []
 	var mine := str(local_info().get("description", ""))
 	if not mine.is_empty(): result.append({"title": "About", "text": mine, "source": "From your gamelist"})
