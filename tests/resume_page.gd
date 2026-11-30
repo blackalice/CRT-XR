@@ -6,6 +6,16 @@ func check(ok: bool, label: String):
  if not ok: failures += 1
 func settle():
  for i in range(8): await process_frame
+## Welcome back's large frame for the picked save: a Panel holding its picture
+## and a "Resume · <when>" tag.
+func save_frame(m) -> Panel:
+ for panel in m.column.find_children("*","Panel",true,false):
+  if panel.get_children().any(func(c): return c is Label and c.text.begins_with("Resume · ")): return panel
+ return null
+func picture_of(frame: Panel) -> TextureRect:
+ for c in frame.get_children():
+  if c is TextureRect: return c
+ return null
 func run():
  var app = load("res://scenes/main.tscn").instantiate()
  root.add_child(app)
@@ -22,7 +32,9 @@ func run():
  m.games.select_file(rom)
  await settle()
  check(m.mode == "launch" and m.heading.text == "Welcome back" and m.selected_id == "launch.continue", "Startup offers Continue first")
- check(m.items.map(func(i): return i.label) == ["Continue", "Start from a fresh boot", "Go to Home"], "Actions explain boot and Home destinations")
+ # The page lists its actions, then the strip of saves (launch.save.*).
+ var actions: Array = m.items.filter(func(i): return not str(i.id).begins_with("launch.save.")).map(func(i): return i.label)
+ check(actions == ["Continue", "Fresh boot", "Go to Home"], "Actions explain boot and Home destinations")
  check(not m.help_frame.visible and not m.subtitle_row.visible, "Redundant help card and filename subtitle are removed")
  m.input_kind = "controller"; m.refresh_labels()
  check(m.hints.text.contains("B Go to Home"), "Controller back hint names Home")
@@ -38,8 +50,8 @@ func run():
  state.erase("thumbnail")
  app.emulator.write_bytes_atomic(path,var_to_bytes(state))
  m.games.select_file(rom); await settle()
- var panels: Array = m.column.find_children("*","PanelContainer",true,false).filter(func(p): return p.get("thumbnail") != null)
- check(panels.size() == 1 and panels[0].placeholder.visible and not panels[0].thumbnail.visible, "Older saves keep a deliberate preview placeholder")
+ var frame := save_frame(m)
+ check(frame != null and picture_of(frame).texture == null and frame.get_children().any(func(c): return c is Label and c.text == "No picture with this save"), "Older saves keep a deliberate preview placeholder")
  check(not m.rows[0].disabled, "A missing screenshot does not block Continue")
  app.emulator.write_bytes_atomic(path,original)
  await settle()
