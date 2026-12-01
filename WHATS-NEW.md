@@ -1,4 +1,9 @@
 @@ logo
+## A play diary
+- Game Library › This week opens your Play diary: what you played, day by day. ← and → step back through earlier weeks; L1/R1 switches between week, month and year, with a bar for each day (or month) and your games ranked by time played.
+- A game's page (Y) adds when you first played it and how many sessions you've had.
+- The diary starts now: older play still counts in each game's total, but has no dates. It stays on this device. Clear diary forgets it; play totals, Recent and Favourites are kept. Demo games aren't recorded.
+- Renaming an arcade set to its real name keeps its place in Recent, Most played and Favourites.
 ## Arcade games
 - A new Arcade plugin plays arcade romsets with FinalBurn Neo: Capcom's CPS-1, CPS-2 and CPS-3, SNK's Neo Geo, and thousands more. Put them in folders named cps1, cps2, cps3, neogeo or arcade. They're named properly, and open on the arcade cabinet.
 - A set that's missing ROMs, its BIOS (neogeo.zip) or its parent set says so, instead of starting to a black screen.

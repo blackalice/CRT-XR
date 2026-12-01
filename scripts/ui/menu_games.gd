@@ -76,6 +76,10 @@ func quick_access() -> Array:
 		menu.card(menu.catalog.action("library.added","Recently added",func(): open_history("added"),"Games that arrived from RomM and other sources and haven't been played yet.",false,"%d new" % added.size()),"JUST ARRIVED","recent",menu.MenuSkin.AMBER,"QUICK ACCESS"))
 	if not h.play_history.recent.is_empty(): result.append(
 		menu.card(menu.catalog.action("library.recent","Recently played",func(): open_history("recent"),"Return to your latest games. Unplugged-card entries are kept.",h.play_history.recent.is_empty(),"%d game%s" % [h.play_history.recent.size(),"" if h.play_history.recent.size()==1 else "s"]),"PICK UP & PLAY","recent",menu.MenuSkin.AMBER,"QUICK ACCESS"))
+	var week: Dictionary = diary_summary("week", 0)
+	# Once there's a diary, also in a quiet week, so earlier weeks stay in reach.
+	if not h.play_diary.is_empty(): result.append(
+		menu.card(menu.catalog.action("library.diary","This week",open_diary,"Your play diary: when you played what, by week, month and year. It stays on this device.",false,History.duration(int(week.seconds)) if int(week.seconds) >= 60 else "Nothing yet"),"YOUR PLAY DIARY","most_played",menu.MenuSkin.AMBER,"QUICK ACCESS"))
 	var most: Array[String] = h.play_history.most_played()
 	if not most.is_empty(): result.append(
 		menu.card(menu.catalog.action("library.most_played","Most played",func(): open_history("most_played"),"The games you've spent longest with. Only time spent playing counts, not menus or pauses.",false,"%d game%s" % [most.size(),"" if most.size()==1 else "s"]),"YOUR ALL-TIME TOP","most_played",menu.MenuSkin.AMBER,"QUICK ACCESS"))
@@ -410,6 +414,9 @@ func offer_rename(path: String, real: String, continuing: bool, slot: int) -> vo
 			menu.show_error("Could not rename %s. Check that the folder can be written to." % path.get_file())
 			return
 		menu.library.Registry.archive_cache.erase(path)
+		# Recent, Favourites, play time and the diary follow the new name.
+		host.play_history.rename(path, renamed)
+		host.play_diary.move_path(path, renamed)
 		host.box_art.refresh()
 		refresh_library()
 		var still: String = host.arcade_set_problem(renamed)
@@ -879,6 +886,12 @@ func info_facts() -> Array:
 	if not played.is_empty(): add.call("Played", played.trim_suffix(" played"))
 	var last: int = host.play_history.last_played(path)
 	if last > 0: add.call("Last played", menu.ago(last))
+	var diary: Dictionary = host.play_diary.game_record(path)
+	if not diary.is_empty():
+		# Play from before the diary began has no date: then it's only the diary's first.
+		var before: bool = host.play_history.play_time(path) > int(diary.seconds) + 60
+		add.call("In diary since" if before else "First played", date_text(int(diary.first)))
+		add.call("Sessions", str(diary.sessions))
 	if info_versions.size() > 1: add.call("Versions", str(info_versions.size()))
 	if lines.size() < 6: add.call("File", path.get_file())
 	return lines
@@ -1275,3 +1288,126 @@ func page_letters() -> String:
 func list_changed() -> void:
 	console_cache=["",[]]; shared_titles_cache=[-1,"",{}]
 	menu.refresh()
+
+# ── The play diary: when you played what (This week card) ───────────────────
+
+const Diary = preload("res://scripts/content/play_diary.gd")
+const DIARY_VIEWS := ["week", "month", "year"]
+const DIARY_BAR_HEIGHT := 64.0
+var diary_view := "week"
+## 0 is the week, month or year holding today; -1 the one before.
+var diary_step := 0
+
+func open_diary() -> void:
+	menu.remember(); menu.clear_input(); menu.search_query=""; menu.search_field.text=""
+	diary_view = "week"; diary_step = 0
+	menu.mode = "diary"; menu.render()
+
+func diary_span(view := "", step := 0, use_page := true) -> Dictionary:
+	return Diary.period(diary_view if use_page else view, diary_step if use_page else step, Diary.today())
+
+func diary_summary(view: String, step: int) -> Dictionary:
+	var span := diary_span(view, step, false)
+	return host.play_diary.summary(int(span.first), int(span.last))
+
+## L1/R1: week, month or year.
+func step_diary_view(step: int) -> void:
+	diary_view = DIARY_VIEWS[posmod(DIARY_VIEWS.find(diary_view) + step, DIARY_VIEWS.size())]
+	diary_step = 0
+	menu.play_navigation_click(); menu.render()
+
+## Left and right: an earlier or later week, month or year, never past this one.
+func step_diary(step: int) -> void:
+	var next := mini(diary_step + step, 0)
+	if next == diary_step: return
+	diary_step = next
+	menu.play_navigation_click(); menu.render()
+
+func diary_items() -> Array:
+	var span := diary_span()
+	var summary: Dictionary = host.play_diary.summary(int(span.first), int(span.last))
+	var result: Array = []
+	for hash in Diary.ranked(summary):
+		var game: Dictionary = summary.games[hash]
+		var path := str(game.path)
+		var item := game_item(path, str(game.title) if not str(game.title).is_empty() else GameTitle.of(path))
+		var parts: Array[String] = []
+		var system := str(game.get("system", ""))
+		if menu.library.Registry.SYSTEMS.has(system): parts.append(str(menu.library.Registry.SYSTEMS[system].name))
+		var time := History.duration(int(game.seconds))
+		parts.append(time if not time.is_empty() else "Under a minute")
+		parts.append("%d session%s" % [int(game.sessions), "" if int(game.sessions) == 1 else "s"])
+		parts.append("last " + date_text(int(game.start)))
+		if not FileAccess.file_exists(path): parts.append("Storage unavailable")
+		item["detail"] = " · ".join(parts)
+		item["help"] = "{A} plays it, {Y} shows its cover and details."
+		result.append(item)
+	result.append(menu.catalog.action("diary.clear", "Clear diary…", ask_clear_diary,
+		"Forget when you played what. Play time totals, Recent and Favourites stay.", host.play_diary.is_empty()))
+	return result
+
+func ask_clear_diary() -> void:
+	menu.ask("Clear your play diary?", "CRT XR forgets when you played what. Play time totals, Recent and Favourites stay. This can't be undone.", func():
+		if not host.play_diary.clear(): menu.show_error("Some of the diary could not be removed. Check user-folder permissions.")
+		else: menu.render(); menu.notify("Diary cleared"), "", "Clear", "Cancel")
+
+## The subtitle: which week, month or year, and how it went.
+func diary_subtitle() -> String:
+	var span := diary_span()
+	var summary: Dictionary = host.play_diary.summary(int(span.first), int(span.last))
+	var parts: Array[String] = [str(span.label)]
+	if int(summary.seconds) > 0:
+		var time := History.duration(int(summary.seconds))
+		parts.append(time if not time.is_empty() else "Under a minute")
+		parts.append("%d game%s" % [summary.games.size(), "" if summary.games.size() == 1 else "s"])
+		parts.append("%d day%s played" % [summary.days.size(), "" if summary.days.size() == 1 else "s"])
+	if diary_step == 0:
+		var streak: int = host.play_diary.streak()
+		if streak > 1: parts.append("%d days in a row" % streak)
+	return " · ".join(parts)
+
+func diary_empty_text() -> String:
+	return "Nothing played this %s. %s" % [diary_view, "Press ← for earlier ones." if not host.play_diary.is_empty() else "Play a game and it appears here."]
+
+## A blocky bar for each day (each month in a year view) above the games.
+func decorate_diary(column: VBoxContainer) -> void:
+	var span := diary_span()
+	var summary: Dictionary = host.play_diary.summary(int(span.first), int(span.last))
+	var buckets: Array = []
+	match diary_view:
+		"week":
+			for i in range(7): buckets.append([["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i], int(summary.days.get(int(span.first) + i, 0)), int(span.first) + i])
+		"month":
+			for day in range(int(span.first), int(span.last) + 1):
+				var date := int(Diary.date_of(day).day)
+				buckets.append([str(date) if date == 1 or date % 5 == 0 else "", int(summary.days.get(day, 0)), day])
+		"year":
+			for month in range(12): buckets.append([Diary.MONTHS[month].left(1), 0, -1])
+			for day in summary.days: buckets[int(Diary.date_of(int(day)).month) - 1][1] += int(summary.days[day])
+	var most := 1
+	for bucket in buckets: most = maxi(most, int(bucket[1]))
+	var today := Diary.today()
+	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 12))
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var strip := HBoxContainer.new(); strip.add_theme_constant_override("separation", 2 if diary_view == "month" else 8)
+	box.add_child(strip)
+	for bucket in buckets:
+		var slot := VBoxContainer.new(); slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL; slot.add_theme_constant_override("separation", 4)
+		var holder := VBoxContainer.new(); holder.alignment = BoxContainer.ALIGNMENT_END; holder.custom_minimum_size.y = DIARY_BAR_HEIGHT
+		var bar := ColorRect.new(); bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# Whole pixels in steps, like the menu's other graphics; an empty day shows a stub.
+		var height := snappedf(DIARY_BAR_HEIGHT * float(bucket[1]) / most, 4.0) if int(bucket[1]) > 0 else 2.0
+		bar.custom_minimum_size.y = maxf(height, 4.0 if int(bucket[1]) > 0 else 2.0)
+		bar.color = menu.MenuSkin.AMBER if int(bucket[1]) > 0 else Color("3858a0")
+		if int(bucket[2]) == today and int(bucket[1]) > 0: bar.color = menu.MenuSkin.VALUE
+		holder.add_child(bar); slot.add_child(holder)
+		var label := Label.new(); label.text = str(bucket[0]); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", info_text_size(13 if diary_view == "month" else 15)); label.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
+		label.clip_text = true
+		slot.add_child(label); strip.add_child(slot)
+	column.add_child(box); column.move_child(box, 0)
+
+## "3 Nov 2026" in local time.
+static func date_text(unix: int) -> String:
+	var date := Diary.date_of(Diary.day_of(unix, Diary.local_offset()))
+	return "%d %s %d" % [int(date.day), Diary.MONTHS[int(date.month) - 1].left(3), int(date.year)]
