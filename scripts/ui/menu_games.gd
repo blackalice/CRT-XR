@@ -646,6 +646,63 @@ func history_paths() -> Array:
 	if menu.search_query.is_empty(): return paths
 	return paths.filter(func(path): return GameTitle.matches(menu.search_query,str(path)))
 
+# ── Search with the on-screen keys: matches appear under them as you type ──
+
+## The list the search screen was opened from, and returns to.
+var search_origin := "games"
+const LIVE_RESULTS := 5
+
+## Search… on long lists (with a keyboard, Ctrl+F searches the list itself).
+func search_rows(count: int) -> Array:
+	if menu.input_kind=="keyboard" or (count<=JUMP_MINIMUM and menu.search_query.is_empty()): return []
+	return [menu.catalog.action("games.search","Search…",open_game_search,"Type part of a name; matching games appear under the keys as you type.")]
+
+func open_game_search() -> void:
+	if menu.mode not in ["games","recent","favourites","most_played","added"]: return
+	menu.remember(); menu.clear_input(); search_origin=menu.mode
+	menu.rename_field.text=menu.search_query; menu.mode="game_search"; menu.render()
+	menu.rename_field.caret_column=menu.rename_field.text.length(); menu.keys.focus_entry()
+
+## Games in the list the search came from whose names match.
+func search_matches(query: String) -> Array:
+	if query.is_empty(): return []
+	if search_origin=="games":
+		return console_games(library_system).filter(func(game): return GameTitle.matches(query,str(game.path),str(game.label)))
+	var result: Array=[]
+	for path in shelf(search_origin):
+		if GameTitle.matches(query,str(path)): result.append({"path":path,"label":GameTitle.of(path)})
+	return result
+
+## Back to the list, showing only the matches.
+func run_game_search() -> void:
+	menu.search_query=menu.rename_field.text.strip_edges(); menu.search_field.text=menu.search_query
+	game_page=0; menu.mode=search_origin; menu.clear_input(); menu.render()
+
+func game_search_items() -> Array:
+	var query: String = menu.rename_field.text.strip_edges()
+	var found := search_matches(query)
+	var label := "Show all games" if query.is_empty() else ("Show %d game%s" % [found.size(),"" if found.size()==1 else "s"])
+	menu.keys.live_summary=match_summary(found.map(func(game): return str(game.label)),query)
+	var result: Array = menu.keys.text_keys()+[menu.catalog.action("game_search.go",label,run_game_search,"Show the list with only these games.",not query.is_empty() and found.is_empty()),menu.catalog.action("game_search.cancel","Cancel",menu.back,"Back to the list as it was.")]
+	for game in found.slice(0,LIVE_RESULTS):
+		var item: Dictionary=game_item(str(game.path),str(game.label),{},game.get("versions",[]))
+		var open: Callable=item.action
+		var id: String=item.id
+		item["id"]="game_search.result:"+str(game.path)
+		item["section"]="MATCHES"
+		# Opens from the filtered list, so Back from the game lands among the matches.
+		item["action"]=func(): run_game_search(); menu.select(id,false); open.call()
+		result.append(item)
+	if not query.is_empty() and found.is_empty(): result.append(menu.catalog.unavailable(menu.catalog.action("game_search.none","No games match",func(): pass,"",true),"Try fewer letters."))
+	return result
+
+## "Super Mario World · Mario Bros. · 3 more", or what to do when nothing matches.
+static func match_summary(labels: Array, query: String) -> String:
+	if query.is_empty(): return "Type part of a name; matches appear as you type."
+	if labels.is_empty(): return "Nothing matches “%s” yet. Try fewer letters." % query
+	var shown := labels.slice(0,3)
+	return " · ".join(shown)+(" · %d more" % (labels.size()-shown.size()) if labels.size()>shown.size() else "")
+
 func open_alphabet() -> void:
 	if menu.mode not in ["games","recent","favourites","most_played","added"]: return
 	menu.remember(); menu.clear_input(); alphabet_origin=menu.mode; menu.mode="alphabet"; menu.render()
@@ -1151,7 +1208,7 @@ func version_names(paths: Array) -> Array:
 ## Recently played, most played or favourites, with Jump to letter on long lists.
 func history_items() -> Array:
 	var paths: Array = history_paths()
-	var result: Array = [menu.catalog.action("games.jump","Jump to letter…",open_alphabet,"Jump to a game with the controller.",paths.is_empty())] if paths.size() > JUMP_MINIMUM else []
+	var result: Array = search_rows(paths.size())+([menu.catalog.action("games.jump","Jump to letter…",open_alphabet,"Jump to a game with the controller.",paths.is_empty())] if paths.size() > JUMP_MINIMUM else [])
 	var shared := shared_titles(paths.map(func(path): return {"label":GameTitle.of(path),"path":path}))
 	for path in paths: result.append(game_item(path,GameTitle.of(path),shared))
 	return result
@@ -1159,7 +1216,7 @@ func history_items() -> Array:
 ## One console's games, a page at a time.
 func console_items() -> Array:
 	var listed: Array = game_entries()
-	var result: Array = [menu.catalog.action("games.jump","Jump to letter…",open_alphabet,"Jump to a game with the controller.",listed.is_empty())] if listed.size() > JUMP_MINIMUM else []
+	var result: Array = search_rows(listed.size())+([menu.catalog.action("games.jump","Jump to letter…",open_alphabet,"Jump to a game with the controller.",listed.is_empty())] if listed.size() > JUMP_MINIMUM else [])
 	# Across the whole console, so a clash on the next page still names its region.
 	if shared_titles_cache[0]!=menu.rom_index.revision or shared_titles_cache[1]!=library_system or menu.rom_index.scanning:
 		shared_titles_cache=[menu.rom_index.revision,library_system,shared_titles(console_games(library_system))]
