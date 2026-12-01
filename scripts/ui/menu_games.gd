@@ -783,9 +783,10 @@ func info_source():
 			# No article: the saved miss (and any older summary) is what's shown.
 			elif result.get("missing", false): info_online = GameInfo.cached(path)
 			info_status = str(result.get("error", ""))
-			if menu.mode == "game_info": menu.render())
+			# refresh() keeps where you'd scrolled to; render() would jump back to Play.
+			if menu.mode == "game_info": menu.refresh())
 		source.picture_ready.connect(func(path: String, _file: String):
-			if path == info_path and menu.mode == "game_info": menu.render())
+			if path == info_path and menu.mode == "game_info": menu.refresh())
 	return host.get_node("GameInfo")
 
 func open_info(path: String, versions: Array = [], label := "") -> void:
@@ -861,6 +862,10 @@ func info_items() -> Array:
 	# Its own settings, from here without starting it.
 	result.append(menu.tile(c.action("game_info.settings", "Settings", func(): menu.this_game.open_file(path),
 		"What this game does differently from your setup, and Reset this game.", not FileAccess.file_exists(path), ""), "gear", "", "info", 3))
+	# RetroAchievements: a card of its own between the pictures and the text,
+	# opening the game's Achievements page (menu_achievements.gd).
+	var achievements: Dictionary = menu.achievements_page.card(path, info_system(path))
+	if not achievements.is_empty(): result.append(achievements)
 	# Nothing looked up yet, or only a summary from before sections and facts:
 	# offered in the text panel (decorate_info moves it there).
 	# A game Wikipedia had no article for can be asked about again, by hand.
@@ -888,12 +893,9 @@ func info_subtitle() -> String:
 	return str(menu.library.Registry.SYSTEMS.get(info_system(info_path), {}).get("name", "Game"))
 
 ## The page's readings, in order: [{title, text, source}]. Your gamelist's
-## description first, then the article's sections, then RetroAchievements'
-## list when you're signed in (menu_achievements.gd).
+## description first, then the article's sections. (Achievements have a card
+## and a page of their own.)
 func info_sections() -> Array:
-	return reading_sections() + menu.achievements_page.info_section(info_path, info_system(info_path))
-
-func reading_sections() -> Array:
 	var result: Array = []
 	var mine := str(local_info().get("description", ""))
 	if not mine.is_empty(): result.append({"title": "About", "text": mine, "source": "From your gamelist"})
@@ -914,7 +916,37 @@ func step_info_section(step: int) -> void:
 	var count := info_sections().size()
 	if count < 2: return
 	info_section = posmod(info_section + step, count)
-	menu.play_navigation_click(); menu.render()
+	menu.play_navigation_click(); show_info_section()
+
+## The text panel's tabs and words, kept so a new part swaps in place: the
+## page around it, its scroll and the selection stay as they are.
+var info_tabs: Array = []
+var info_words: Label = null
+var info_credit: Label = null
+var info_box: Control = null
+
+func show_info_section() -> void:
+	var parts := info_sections()
+	if info_words == null or not is_instance_valid(info_words) or parts.is_empty() or info_tabs.size() != parts.size():
+		menu.refresh(); return
+	info_section = clampi(info_section, 0, parts.size() - 1)
+	info_words.text = str(parts[info_section].text)
+	if info_credit != null and is_instance_valid(info_credit): info_credit.text = str(parts[info_section].source)
+	for i in range(info_tabs.size()): style_info_tab(info_tabs[i], i == info_section)
+	# Reading further down: start the new part at its top, tabs in view.
+	# Otherwise the page stays exactly where it is.
+	var top: float = info_box.global_position.y - menu.scroll.global_position.y
+	if top < 0.0: menu.scroll.scroll_vertical = int(menu.scroll.scroll_vertical + top)
+
+func style_info_tab(tab: Button, chosen: bool) -> void:
+	tab.flat = not chosen
+	tab.add_theme_color_override("font_color", menu.MenuSkin.TEXT if chosen else menu.MenuSkin.MUTED)
+
+## Up on a page scrolled past the selected button scrolls back first, rather
+## than jumping to the button above.
+func info_scrolled_past_selection() -> bool:
+	var row = menu.selected_row()
+	return row != null and row.get_global_rect().position.y < menu.scroll.get_global_rect().position.y - 1.0
 
 ## The details beside the cover, as [label, value]: your gamelist first, then
 ## Wikidata's facts, then your play.
@@ -1048,9 +1080,16 @@ func decorate_info(column: VBoxContainer) -> void:
 			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			frame.add_child(picture); strip.add_child(frame)
 		if strip.get_child_count() > 0: top.append(strip)
+	for row in menu.rows:
+		if row.item.id != "game_info.achievements": continue
+		if row.item.has("progress"): row.words.add_child(menu.achievements_page.bar(float(row.item.progress)))
+		var block: Control = row
+		while block.get_parent() != column and block.get_parent() is Control: block = block.get_parent()
+		if block.get_parent() == column: top.append(block)
 	top.append(text_panel(more))
 	for i in range(top.size()):
-		column.add_child(top[i]); column.move_child(top[i], i)
+		if top[i].get_parent() == null: column.add_child(top[i])
+		column.move_child(top[i], i)
 
 ## One detail: its name, then its value on one line, trimmed.
 func fact_row(line: Array, narrow: bool) -> Control:
@@ -1072,18 +1111,19 @@ func text_panel(more: Control) -> Control:
 	var inner := VBoxContainer.new(); inner.add_theme_constant_override("separation", 8); box.add_child(inner)
 	var parts := info_sections()
 	info_section = clampi(info_section, 0, maxi(parts.size() - 1, 0))
+	info_tabs = []; info_words = null; info_credit = null; info_box = box
 	if parts.size() > 1:
 		var tabs := HBoxContainer.new(); tabs.add_theme_constant_override("separation", 6)
 		var pad: bool = menu.input_kind == "controller"
 		if pad: tabs.add_child(menu.InputGlyph.new("L1", 24.0))
 		for i in range(parts.size()):
-			var tab := Button.new(); tab.text = str(parts[i].title); tab.focus_mode = Control.FOCUS_NONE; tab.flat = i != info_section
+			var tab := Button.new(); tab.text = str(parts[i].title); tab.focus_mode = Control.FOCUS_NONE
 			tab.clip_text = true; tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			tab.add_theme_font_size_override("font_size", info_text_size(15))
-			tab.add_theme_color_override("font_color", menu.MenuSkin.TEXT if i == info_section else menu.MenuSkin.MUTED)
+			style_info_tab(tab, i == info_section)
 			var index := i
-			tab.pressed.connect(func(): info_section = index; menu.render())
-			tabs.add_child(tab)
+			tab.pressed.connect(func(): info_section = index; show_info_section())
+			tabs.add_child(tab); info_tabs.append(tab)
 		if pad: tabs.add_child(menu.InputGlyph.new("R1", 24.0))
 		inner.add_child(tabs)
 	if parts.is_empty():
@@ -1096,10 +1136,10 @@ func text_panel(more: Control) -> Control:
 		var about := Label.new(); about.text = str(part.text); about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		about.add_theme_font_size_override("font_size", info_text_size(19) + (1 if host.menu_large_text else 0))
 		about.add_theme_color_override("font_color", menu.MenuSkin.TEXT)
-		inner.add_child(about)
+		inner.add_child(about); info_words = about
 		var credit := Label.new(); credit.text = str(part.source); credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		credit.add_theme_font_size_override("font_size", 14); credit.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
-		inner.add_child(credit)
+		inner.add_child(credit); info_credit = credit
 		if not info_status.is_empty() and info_source().busy != info_path:
 			var problem := Label.new(); problem.text = info_status; problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			problem.add_theme_font_size_override("font_size", 14); problem.add_theme_color_override("font_color", menu.MenuSkin.MUTED)

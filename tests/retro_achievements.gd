@@ -126,7 +126,7 @@ func run() -> void:
 	check(session.load_state(2), "The save state loads, with its progress")
 	var list: Array = ra.playing_list()
 	check(list.size() == 2 and list.all(func(entry): return entry.get("unlocked", false)), "The playing game's list shows both unlocked")
-	check(MenuAchievements.section_text(list, ra.game).begins_with("2 of 2 unlocked · 15 of 15 points"), "The game page summarises the list")
+	check(MenuAchievements.summary_line(list) == "2 of 2 unlocked · 15 of 15 points", "The Achievements page summarises the list")
 
 	session.stop()
 	await process_frame

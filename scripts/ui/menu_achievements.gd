@@ -1,11 +1,21 @@
 extends RefCounted
 ## RetroAchievements in the menu: its tab under Settings → Games (sign in,
-## what shows while you play, this game's list) and a section on each game's
-## page (Y on a game). The work is in scripts/achievements/retro_achievements.gd.
+## what shows while you play, this game's list), a card on each game's page
+## (Y on a game) and the game's own Achievements page that the card opens.
+## The work is in scripts/achievements/retro_achievements.gd.
+const MenuSkin = preload("res://scripts/ui/menu_theme.gd")
+const GameTitle = preload("res://scripts/content/game_title.gd")
 var host: Node
 var menu: Control
 var typed_username := ""
 var watching := false
+## The Achievements page: which game, its name, and the page it was opened from.
+var list_path := ""
+var list_system := ""
+var list_label := ""
+var list_origin: Dictionary = {}
+## The page's groups in order, for L1 / R1: [first row id, …].
+var group_starts: Array = []
 
 func ra() -> Node:
 	return host.get("achievements") if host != null else null
@@ -14,9 +24,16 @@ func ra() -> Node:
 func watch() -> void:
 	if watching or ra() == null: return
 	watching = true
-	ra().changed.connect(func(): if menu.visible and menu.mode == "settings": menu.refresh())
+	# refresh() keeps the page where it was scrolled; a plain render would jump to the top.
+	ra().changed.connect(func(): if menu.visible and menu.mode in ["settings", "achievements"]: menu.refresh())
 	ra().summary_ready.connect(func(path):
-		if menu.visible and menu.mode == "game_info" and str(menu.games.info_path) == path: menu.render())
+		if not menu.visible: return
+		if (menu.mode == "game_info" and str(menu.games.info_path) == path) or (menu.mode == "achievements" and list_path == path): menu.refresh())
+	# Badges drop into their rows as they arrive, without redrawing the page.
+	ra().badge_loaded.connect(func(url: String, texture: Texture2D):
+		if not menu.visible or not menu.mode in ["achievements", "game_info"]: return
+		for row in menu.rows:
+			if str(row.item.get("thumbnail_path", "")) == url: row.set_thumbnail(texture))
 
 func info(id: String, text: String, value := "", section := "") -> Dictionary:
 	var row: Dictionary = menu.catalog.unavailable(menu.catalog.action(id, text, func(): pass, "", true, value), "")
@@ -80,32 +97,10 @@ func game_rows() -> Array:
 		"empty": return [info("ra.game", "This game has no achievements yet", "")]
 		"offline", "failed": return [info("ra.game", "Achievements are off for this game: RetroAchievements couldn't be reached when it started", "")]
 		"ready":
-			return [menu.catalog.action("ra.list", str(game.get("title", "Achievements")), func(): menu.open_help(str(game.get("title", "Achievements")), list_text(achievements.playing_list(), game)),
-				"Every achievement in this game, what you have and how close you are.", false, "%d of %d" % [int(game.get("unlocked", 0)), int(game.get("achievements", 0))])]
+			var path := str(emulator.rom_path)
+			return [menu.catalog.action("ra.list", str(game.get("title", "Achievements")), func(): open_list(path, str(emulator.system_id), GameTitle.of(path)),
+				"Every achievement in this game, what you have and how close you are.", false, "%d of %d ›" % [int(game.get("unlocked", 0)), int(game.get("achievements", 0))])]
 	return []
-
-## A list as help markup: a summary, then what you have and what's left.
-static func list_text(list: Array, game: Dictionary) -> String:
-	var lines := PackedStringArray()
-	var have := list.filter(func(entry): return entry.get("unlocked", false))
-	var left := list.filter(func(entry): return not entry.get("unlocked", false))
-	var points := 0
-	var earned := 0
-	for entry in list:
-		points += int(entry.get("points", 0))
-		if entry.get("unlocked", false): earned += int(entry.get("points", 0))
-	lines.append("Unlocked := %d of %d" % [have.size(), list.size()])
-	lines.append("Points := %d of %d" % [earned, points])
-	if game.get("offline", false): lines.append("> As last seen online: RetroAchievements can't be reached now.")
-	for group in [["Unlocked", have], ["Still to earn", left]]:
-		if group[1].is_empty(): continue
-		lines.append("")
-		lines.append("## %s (%d)" % [group[0], group[1].size()])
-		for entry in group[1]:
-			var progress := str(entry.get("progress", ""))
-			lines.append("- %s · %d point%s%s · %s" % [str(entry.get("title", "")), int(entry.get("points", 0)), "" if int(entry.get("points", 0)) == 1 else "s",
-				(" · " + progress) if not progress.is_empty() else "", str(entry.get("description", ""))])
-	return "\n".join(lines)
 
 # --- Signing in -----------------------------------------------------------------
 
@@ -120,45 +115,197 @@ func ask_password(origin: Dictionary) -> void:
 		"hint": "Sent once to RetroAchievements to sign in · CRT XR never keeps it",
 		"origin": origin, "callback": func(text: String): ra().sign_in(typed_username, text); menu.refresh()})
 
-# --- A game's page ----------------------------------------------------------------
+# --- A game's achievements ----------------------------------------------------------
 
-## The game page's Achievements section ({title, text, source}), or none.
-func info_section(path: String, system: String) -> Array:
+## What there is to show for a game: {state, list, game, offline, live}.
+## While the game is running, the live list (with progress and unlock times);
+## otherwise the summary looked up for its page.
+func source(path: String, system: String) -> Dictionary:
 	var achievements := ra()
-	if achievements == null or not achievements.available() or not achievements.supports(system) or not achievements.signed_in(): return []
+	if achievements == null or not achievements.available() or not achievements.supports(system) or not achievements.signed_in(): return {"state": "hidden"}
 	watch()
-	var playing: bool = host.emulator.loaded and str(host.emulator.rom_path) == path and not achievements.game.is_empty()
-	if playing: return [{"title": "Achievements", "text": section_text(achievements.playing_list(), achievements.game), "source": "From RetroAchievements"}]
+	if host.emulator.loaded and str(host.emulator.rom_path) == path and not achievements.game.is_empty():
+		return {"state": "ready", "list": achievements.playing_list(), "game": achievements.game, "offline": bool(achievements.game.get("offline", false)), "live": true}
 	var summary: Dictionary = achievements.summary_for(path, system)
-	match str(summary.get("state", "")):
-		"loading": return [{"title": "Achievements", "text": "Looking this game up on RetroAchievements…", "source": "RetroAchievements"}]
-		"unknown": return [{"title": "Achievements", "text": "RetroAchievements doesn't know this version of the game, so it has no achievements here. Another version of it might.", "source": "RetroAchievements"}]
-		"failed": return [{"title": "Achievements", "text": "RetroAchievements couldn't be reached. Open this page again later.", "source": "RetroAchievements"}]
-		"ready":
-			var list: Array = summary.get("achievements", [])
-			if list.is_empty(): return [{"title": "Achievements", "text": "This game has no achievements yet.", "source": "From RetroAchievements"}]
-			return [{"title": "Achievements", "text": section_text(list, summary.get("game", {}).merged({"offline": summary.get("offline", false)})), "source": "From RetroAchievements" + (" · as last seen online" if summary.get("offline", false) else "")}]
-	return []
+	var state := str(summary.get("state", ""))
+	if state != "ready": return {"state": state}
+	return {"state": "ready", "list": summary.get("achievements", []), "game": summary.get("game", {}), "offline": bool(summary.get("offline", false)), "live": false}
 
-## Plain text for the page's reading panel.
-static func section_text(list: Array, _game: Dictionary) -> String:
-	var have := 0
-	var points := 0
-	var earned := 0
+## {have, count, earned, points} for a list.
+static func totals(list: Array) -> Dictionary:
+	var result := {"have": 0, "count": list.size(), "earned": 0, "points": 0}
 	for entry in list:
-		points += int(entry.get("points", 0))
+		result.points += int(entry.get("points", 0))
 		if entry.get("unlocked", false):
-			have += 1
-			earned += int(entry.get("points", 0))
-	var lines := PackedStringArray(["%d of %d unlocked · %d of %d points" % [have, list.size(), earned, points], ""])
-	var ordered := list.filter(func(entry): return entry.get("unlocked", false)) + list.filter(func(entry): return not entry.get("unlocked", false))
-	for entry in ordered:
-		var mark := "★" if entry.get("unlocked", false) else "☆"
-		var progress := str(entry.get("progress", ""))
-		lines.append("%s %s (%d)%s" % [mark, str(entry.get("title", "")), int(entry.get("points", 0)), (" · " + progress) if not progress.is_empty() else ""])
-		var description := str(entry.get("description", ""))
-		if not description.is_empty(): lines.append("    " + description)
-	return "\n".join(lines)
+			result.have += 1
+			result.earned += int(entry.get("points", 0))
+	return result
+
+static func summary_line(list: Array) -> String:
+	var t := totals(list)
+	return "%d of %d unlocked · %d of %d points" % [t.have, t.count, t.earned, t.points]
+
+## A thin progress bar, filled to `fraction`.
+static func bar(fraction: float, height := 8.0) -> Control:
+	var track := HBoxContainer.new(); track.add_theme_constant_override("separation", 0)
+	track.custom_minimum_size.y = height; track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var done := ColorRect.new(); done.color = MenuSkin.AMBER; done.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var left := ColorRect.new(); left.color = Color(0.45, 0.55, 0.85, 0.25); left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for part in [done, left]: part.size_flags_horizontal = Control.SIZE_EXPAND_FILL; track.add_child(part)
+	done.size_flags_stretch_ratio = maxf(fraction, 0.0001); left.size_flags_stretch_ratio = maxf(1.0 - fraction, 0.0001)
+	done.visible = fraction > 0.0; left.visible = fraction < 1.0
+	return track
+
+## A badge from the cache, asking for it if it isn't there yet.
+func badge(url: String) -> Texture2D:
+	if url.is_empty(): return null
+	var achievements := ra()
+	if achievements.badges.has(url): return achievements.badges[url]
+	achievements.fetch_badge(url)
+	return achievements.badges.get(url)
+
+# --- The card on a game's page --------------------------------------------------------
+
+## The game page's Achievements card, or {} when RetroAchievements has nothing
+## to say about this game (signed out, or a console it doesn't cover).
+func card(path: String, system: String) -> Dictionary:
+	var found := source(path, system)
+	var state := str(found.state)
+	if state in ["hidden", "unsupported", "signed_out", ""]: return {}
+	var c = menu.catalog
+	var detail := ""
+	var value := ""
+	var ready: bool = state == "ready" and not found.list.is_empty()
+	match state:
+		"loading": detail = "Looking this game up on RetroAchievements…"
+		"unknown": detail = "RetroAchievements doesn't know this version of the game."
+		"failed": detail = "RetroAchievements couldn't be reached. Open this page again later."
+		"ready":
+			if found.list.is_empty(): detail = "This game has no achievements yet."
+			else:
+				var t := totals(found.list)
+				value = "%d of %d ›" % [t.have, t.count]
+				detail = "%d of %d points" % [t.earned, t.points] + (" · as last seen online" if found.offline else "") + (" · playing now" if found.live else "")
+	var item: Dictionary = c.action("game_info.achievements", "Achievements", func(): open_list(path, system, menu.games.info_label),
+		"Every achievement in this game, what you have and how close you are.", not ready, value)
+	item["detail_getter"] = func(): return detail
+	item["detail_wraps"] = true
+	var game_badge := str(found.get("game", {}).get("badge_url", "")) if ready else ""
+	item["thumbnail_path"] = game_badge; item["thumbnail"] = badge(game_badge)
+	item["thumbnail_size"] = Vector2(56, 56); item["thumbnail_well"] = true; item["thumbnail_icon"] = "check"
+	if ready: item["progress"] = float(totals(found.list).have) / maxf(found.list.size(), 1.0)
+	return item
+
+# --- The Achievements page ------------------------------------------------------------
+
+func open_list(path: String, system: String, label: String) -> void:
+	menu.remember(); list_origin = menu.snapshot()
+	list_path = path; list_system = system; list_label = label
+	menu.clear_input(); menu.mode = "achievements"
+	# A fresh visit starts at the top, on the first achievement.
+	menu.memory[menu.state_key()] = {"id": "", "scroll": 0}
+	menu.render()
+
+func back() -> void:
+	menu.restore(list_origin if not list_origin.is_empty() else {"mode": "pause", "category": menu.category, "subsection": menu.subsection})
+
+func heading() -> String:
+	return list_label
+
+func subtitle() -> String:
+	return "Achievements · Casual"
+
+## One row per achievement, in groups: in progress, still to earn, unlocked.
+func list_items() -> Array:
+	var found := source(list_path, list_system)
+	group_starts = []
+	var c = menu.catalog
+	if found.state != "ready":
+		return [info("ra.page.state", "Looking this game up…" if found.state == "loading" else "RetroAchievements has no list for this game.", "")]
+	var list: Array = found.list
+	var going := list.filter(func(e): return not e.get("unlocked", false) and float(e.get("percent", 0.0)) > 0.0)
+	var left := list.filter(func(e): return not e.get("unlocked", false) and float(e.get("percent", 0.0)) <= 0.0)
+	var have := list.filter(func(e): return e.get("unlocked", false))
+	have.sort_custom(func(a, b): return int(a.get("unlock_time", 0)) > int(b.get("unlock_time", 0)))
+	var result: Array = []
+	for group in [["IN PROGRESS", going], ["STILL TO EARN", left], ["UNLOCKED", have]]:
+		var entries: Array = group[1]
+		for i in range(entries.size()):
+			var row := achievement_row(entries[i])
+			if i == 0:
+				row["section"] = "%s · %d" % [group[0], entries.size()]
+				group_starts.append(row.id)
+			result.append(row)
+	return result
+
+func achievement_row(entry: Dictionary) -> Dictionary:
+	var unlocked: bool = entry.get("unlocked", false)
+	var points := int(entry.get("points", 0))
+	var item: Dictionary = menu.catalog.action("ra.a:%s" % str(entry.get("id", "")), str(entry.get("title", "")), func(): pass, "", false, "%d pt%s" % [points, "" if points == 1 else "s"])
+	var parts := PackedStringArray()
+	var progress := str(entry.get("progress", ""))
+	if not unlocked and not progress.is_empty(): parts.append(progress)
+	if unlocked and int(entry.get("unlock_time", 0)) > 0: parts.append("Unlocked " + menu.ago(int(entry.unlock_time)))
+	var description := str(entry.get("description", ""))
+	if not description.is_empty(): parts.append(description)
+	var detail := " · ".join(parts)
+	item["detail_getter"] = func(): return detail
+	item["detail_wraps"] = true
+	var url := str(entry.get("badge_url" if unlocked else "badge_locked_url", ""))
+	if url.is_empty(): url = str(entry.get("badge_url", ""))
+	item["thumbnail_path"] = url; item["thumbnail"] = badge(url)
+	# Until its badge arrives: a tick only for one you have.
+	item["thumbnail_size"] = Vector2(48, 48); item["thumbnail_well"] = true; item["thumbnail_icon"] = "check" if unlocked else "help"
+	if not unlocked and float(entry.get("percent", 0.0)) > 0.0: item["progress"] = clampf(float(entry.percent) / 100.0, 0.0, 1.0)
+	return item
+
+## L1 / R1: the first achievement of the previous or next group.
+func step_group(step: int) -> void:
+	if group_starts.size() < 2: return
+	var current := 0
+	for i in range(group_starts.size()):
+		var index: int = menu.rows.find_custom(func(row): return row.item.id == group_starts[i])
+		var here: int = menu.rows.find_custom(func(row): return row.item.id == menu.selected_id)
+		if index >= 0 and here >= index: current = i
+	menu.select(group_starts[posmod(current + step, group_starts.size())])
+	menu.play_navigation_click()
+
+## The page around its rows: the game's badge and totals at the top, and a
+## progress bar under each row that has one.
+func decorate_list(column: VBoxContainer) -> void:
+	add_row_bars()
+	var found := source(list_path, list_system)
+	if found.state != "ready": return
+	var t := totals(found.list)
+	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 14))
+	var line := HBoxContainer.new(); line.add_theme_constant_override("separation", 18); box.add_child(line)
+	var picture := TextureRect.new(); picture.custom_minimum_size = Vector2(72, 72); picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; picture.texture = badge(str(found.game.get("badge_url", "")))
+	picture.visible = picture.texture != null
+	line.add_child(picture)
+	var words := VBoxContainer.new(); words.add_theme_constant_override("separation", 8); words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER; line.add_child(words)
+	var count := Label.new(); count.text = "%d of %d unlocked" % [t.have, t.count]
+	count.add_theme_font_size_override("font_size", 24); MenuSkin.weigh(count, MenuSkin.SEMIBOLD); MenuSkin.shadow(count)
+	words.add_child(count)
+	words.add_child(bar(float(t.have) / maxf(t.count, 1.0), 10.0))
+	var note := Label.new(); note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.text = "%d of %d points · Casual" % [t.earned, t.points] + (" · As last seen online: RetroAchievements can't be reached now." if found.offline else "") + ("" if found.live else " · Progress shows while you play.")
+	note.add_theme_font_size_override("font_size", 16); note.add_theme_color_override("font_color", MenuSkin.MUTED)
+	words.add_child(note)
+	column.add_child(box); column.move_child(box, 0)
+
+## Rows with progress get a bar under their words.
+func add_row_bars() -> void:
+	for row in menu.rows:
+		if row.item.has("progress") and row.words != null:
+			row.words.add_child(bar(float(row.item.progress)))
+
+func hints(pad: bool) -> Array:
+	var parts: Array = ["↑↓ Browse"]
+	if group_starts.size() > 1: parts.append("L1/R1 Group" if pad else "Q/E Group")
+	parts.append("B Back" if pad else "Backspace Back")
+	return parts
 
 static func about_text() -> String:
 	return "\n".join(PackedStringArray([

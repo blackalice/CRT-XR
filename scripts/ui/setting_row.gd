@@ -133,6 +133,10 @@ func configure(definition: Dictionary) -> void:
 		setting_detail_label.add_theme_font_size_override("font_size",16)
 		setting_detail_label.add_theme_color_override("font_color",MenuSkin.MUTED)
 		setting_detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		# A sentence (an achievement's description) wraps instead of widening the row.
+		if item.get("detail_wraps", false):
+			setting_detail_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			setting_detail_label.add_theme_font_size_override("font_size",17)
 		words.add_child(setting_detail_label)
 	value_group=HBoxContainer.new(); value_group.add_theme_constant_override("separation",int(item.get("value_gap",8)))
 	value_group.size_flags_vertical=Control.SIZE_SHRINK_CENTER

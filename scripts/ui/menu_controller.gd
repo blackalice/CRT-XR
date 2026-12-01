@@ -896,6 +896,7 @@ func state_key() -> String:
 		"my_preset": return "my_preset:%d" % pictures.my_preset
 		"look": return "look:" + looks.look
 		"game_info": return "game_info:" + games.info_path
+		"achievements": return "achievements:" + achievements_page.list_path
 		"look_games": return "look_games:%s:%s:%d" % [looks.look, looks.choose_system, looks.choose_page]
 		"my_room": return "my_room:%d" % my_room
 		"plugin_settings": return "plugin_settings:" + plugin_settings.plugin_id
@@ -1160,6 +1161,7 @@ func back() -> void:
 			rename_room=-1; rename_preset=-1; rename_look=""; render()
 		"look": mode="settings"; render()
 		"game_info": restore(games.info_origin)
+		"achievements": achievements_page.back()
 		"look_games": looks.chooser_back()
 		"my_preset", "my_room": mode="settings"; render()
 		"plugin_settings": plugin_settings.back()
@@ -1547,6 +1549,7 @@ func get_items() -> Array:
 		"plugin_settings": return plugin_settings.items()
 		"this_game": return this_game.items()
 		"game_info": return games.info_items()
+		"achievements": return achievements_page.list_items()
 		"look_games": return looks.chooser_items()
 		"rename": return keys.text_keys()+[catalog.action("rename.save","Use this name",save_draft_name,"Renames this preset now." if rename_preset>=0 else "The new name is stored when you save the setup."),catalog.action("rename.cancel","Cancel",back,"Leave the name unchanged.")]
 		# Dialog titles lead with their verb ("Overwrite this setup?"), which names the button.
@@ -1878,6 +1881,7 @@ func _render(incremental: bool) -> void:
 	if mode=="plugin_settings": heading.text=plugin_settings.heading()
 	if mode=="this_game": heading.text=this_game.heading()
 	if mode=="game_info": heading.text=games.info_heading()
+	if mode=="achievements": heading.text=achievements_page.heading()
 	if mode=="look_games": heading.text=looks.chooser_heading()
 	search_field.visible = input_kind=="keyboard" and mode in ["games","recent","favourites","most_played","videos"] and (mode!="videos" or videos.videos_shown()) and not preview
 	search_field.placeholder_text="Search videos…  (Ctrl+F)" if mode=="videos" else "Search games…  (Ctrl+F)"
@@ -1889,7 +1893,7 @@ func _render(incremental: bool) -> void:
 	if location_bar.visible: location_bar.show_path(place,library.home_folder(),library.cards())
 	subtitle.visible = not preview and not location_bar.visible
 	fit_panel()
-	help_label.visible = not preview and not mode in ["help","library","games","launch","game_info","plugin"] and not (mode=="welcome" and welcome.step=="welcome") # These pages use the room for content.
+	help_label.visible = not preview and not mode in ["help","library","games","launch","game_info","achievements","plugin"] and not (mode=="welcome" and welcome.step=="welcome") # These pages use the room for content.
 	# The Welcome page is the boot logo's landing place: no title bar above it.
 	heading.get_parent().visible = not (mode=="welcome" and welcome.step=="welcome")
 	help_frame.visible = help_label.visible and not settings_view()
@@ -1926,6 +1930,7 @@ func _render(incremental: bool) -> void:
 		column.add_child(HelpArticle.build(help_copy,host.menu_large_text))
 	if mode=="welcome": welcome.decorate()
 	if mode=="game_info": games.decorate_info(column); select(selected_id,false)
+	if mode=="achievements": achievements_page.decorate_list(column)
 	if mode=="diary": games.decorate_diary(column)
 	pinned.visible = pinned.get_child_count()>0 and not preview
 	if mode=="library" and not rom_index.scanning: scan_preferred_id=""
@@ -2149,6 +2154,7 @@ func refresh_labels() -> void:
 	elif mode=="plugin_settings": subtitle.text = plugin_settings.subtitle()
 	elif mode=="this_game": subtitle.text = once_per_render("this_game", this_game.subtitle)
 	elif mode=="game_info": subtitle.text = games.info_subtitle()
+	elif mode=="achievements": subtitle.text = achievements_page.subtitle()
 	elif mode=="look_games": subtitle.text = looks.chooser_subtitle()
 	elif mode=="my_preset": subtitle.text = "Picture preset %d · %s" % [pictures.my_preset+1,"✓ Active" if pictures.applied_preset()=="mine.%d" % pictures.my_preset else ("Saved" if pictures.my_preset_saved(pictures.my_preset) else "Empty")]
 	elif mode=="welcome": subtitle.text = welcome.subtitle()
@@ -2437,6 +2443,7 @@ func refresh_hints(row) -> void:
 		parts.append_array(["A Select" if pad else "Enter Select"])
 		if games.launch_saves(games.launch_path).size() > 1: parts.append("L1/R1 Pick save" if pad else "Q/E Pick save")
 		parts.append(("B " if pad else "Backspace ") + games.launch_return_label())
+	elif mode=="achievements": parts=achievements_page.hints(pad)
 	elif mode=="game_info":
 		parts.append(open)
 		if games.info_sections().size() > 1: parts.append("L1/R1 Section" if pad else "Q/E Section")
@@ -2505,6 +2512,7 @@ func navigate(next: Vector2i) -> void:
 		if next.y>0: select(selected_id)
 		return
 	if mode=="help": scroll.scroll_vertical+=next.y*80; return
+	if mode=="game_info" and next.y<0 and games.info_scrolled_past_selection(): scroll.scroll_vertical-=80; return
 	if mode in ["library","alphabet"]: navigate_library(next); return
 	if keys.active():
 		keys.navigate_keys(next); return
@@ -2823,6 +2831,7 @@ func handle(event: InputEvent) -> bool:
 				elif mode=="games": games.change_game_page(-1)
 				elif mode=="launch": games.pick_save(-1)
 				elif mode=="game_info": games.step_info_section(-1)
+				elif mode=="achievements": achievements_page.step_group(-1)
 				elif mode=="diary": games.step_diary_view(-1)
 				else: step_category(-1)
 			JOY_BUTTON_RIGHT_SHOULDER:
@@ -2831,6 +2840,7 @@ func handle(event: InputEvent) -> bool:
 				elif mode=="library": games.refresh_library(); play_navigation_click()
 				elif mode=="launch": games.pick_save(1)
 				elif mode=="game_info": games.step_info_section(1)
+				elif mode=="achievements": achievements_page.step_group(1)
 				elif mode=="diary": games.step_diary_view(1)
 				else: step_category(1)
 		return true
@@ -2895,11 +2905,13 @@ func handle(event: InputEvent) -> bool:
 				KEY_Q:
 					if mode=="launch": games.pick_save(-1)
 					elif mode=="game_info": games.step_info_section(-1)
+					elif mode=="achievements": achievements_page.step_group(-1)
 					elif mode=="diary": games.step_diary_view(-1)
 					else: step_category(-1)
 				KEY_E:
 					if mode=="launch": games.pick_save(1)
 					elif mode=="game_info": games.step_info_section(1)
+					elif mode=="achievements": achievements_page.step_group(1)
 					elif mode=="diary": games.step_diary_view(1)
 					else: step_category(1)
 				KEY_S:

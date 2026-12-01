@@ -12,6 +12,8 @@ extends Node
 signal changed
 ## A game page's list arrived (or failed): see summary_for().
 signal summary_ready(path: String)
+## A badge picture is ready (from the cache or downloaded); pages showing it swap it in.
+signal badge_loaded(url: String, texture: Texture2D)
 
 const Notice = preload("res://scripts/achievements/achievement_notice.gd")
 const Registry = preload("res://scripts/emulation/core_registry.gd")
@@ -593,6 +595,7 @@ func _badge_ready(url: String, bytes: PackedByteArray) -> void:
 	var texture := ImageTexture.create_from_image(image)
 	badges[url] = texture
 	notice.badge_arrived(url, texture)
+	badge_loaded.emit(url, texture)
 
 ## A short two-note chime, made here rather than shipped as a file.
 static func make_chime() -> AudioStreamWAV:
