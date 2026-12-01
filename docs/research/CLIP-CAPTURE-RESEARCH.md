@@ -1,6 +1,6 @@
 # Record to tape (clip capture): research
 
-30 November 2026 · branch `room-atmosphere` at `25e601e` · code read only, nothing changed or tested on hardware.
+30 November 2026 · branch `room-atmosphere` at `25e601e` · code read only, nothing changed or tested on hardware. Line numbers re-checked against `main` at `3864abc` on 1 December 2026.
 
 The idea: hold a button to save the last 15–30 seconds of play as an MP4. While it saves, the VCR on the shelf shows a red REC light. The owner wants it only if it causes no performance problems, so this document is mostly about cost.
 
@@ -25,13 +25,13 @@ All figures marked *est.* are estimates from frame sizes and typical Zen 2 throu
 
 ### Screenshots: synchronous GPU read
 
-`scripts/main.gd:2142` `take_screenshot()` (F6, and the menu):
+`scripts/main.gd:2162` `take_screenshot()` (F6, and the menu):
 
 1. `await RenderingServer.frame_post_draw`
 2. `views[0].get_texture().get_image()`, or `flat.view` in flat mode. This reads one eye's viewport only, without the HUD or the SBS join.
 3. `image.save_png(path)` on the main thread.
 
-The same pattern appears in `capture()` (`main.gd:1086`, preview builds) and `diagnose_view()` (`main.gd:1073`).
+The same pattern appears in `capture()` (`main.gd:1101`, preview builds) and `diagnose_view()` (`main.gd:1088`).
 
 In Godot 4.5, `get_image()` on a texture ends up in `TextureStorage::texture_2d_get` (`drivers/gles3/storage/texture_storage.cpp`, [4.5-stable source](https://raw.githubusercontent.com/godotengine/godot/4.5-stable/drivers/gles3/storage/texture_storage.cpp)). On desktop OpenGL it unbinds any pixel-pack buffer and calls `glGetTexImage` straight into a CPU `Vector<uint8_t>`. The driver must therefore finish every queued command that touches the texture before returning. That is a full CPU–GPU sync point. On GLES/ANGLE it is a temporary framebuffer, a copy draw and `glReadPixels`, which is just as synchronous.
 
@@ -39,8 +39,8 @@ The project memory on GameCube benchmarking records that each PNG snapshot "stal
 
 ### The game picture is already on the CPU every frame
 
-- `native/emulation/libretro_host.cpp:444` `LibretroHost::video()`. 2D cores convert their buffer to RGBA8 in `host.rgba`. Hardware cores (`RETRO_HW_FRAME_BUFFER_VALID`) are read from the core's own framebuffer. When `async_readback` is on, this uses `GlContext::read_async` (`native/emulation/gl_context.cpp:276`): a two-deep pixel-pack buffer with a fence, so "the picture is one frame late" but nothing waits.
-- `scripts/emulation/emulation_session.gd:909` `update_texture()` copies `core.frame()` into one reused `Image`, uploads it and emits `frame_presented(image)` (`:928`). The comment there reads "never read the GPU".
+- `native/emulation/libretro_host.cpp:473` `LibretroHost::video()`. 2D cores convert their buffer to RGBA8 in `host.rgba`. Hardware cores (`RETRO_HW_FRAME_BUFFER_VALID`) are read from the core's own framebuffer. When `async_readback` is on, this uses `GlContext::read_async` (`native/emulation/gl_context.cpp:276`): a two-deep pixel-pack buffer with a fence, so "the picture is one frame late" but nothing waits.
+- `scripts/emulation/emulation_session.gd:932` `update_texture()` copies `core.frame()` into one reused `Image`, uploads it and emits `frame_presented(image)` (`:951`). The comment there reads "never read the GPU".
 - All consoles run at **native resolution** (`docs/gamecube-integration.md`, `docs/wii-ps2-psp.md`). The largest pictures are GameCube/Wii (about 640x528), PS2 (about 640x448) and PSP (480x272). The 2x GameCube option doubles that.
 
 ### A ring-buffer prototype already exists
@@ -49,7 +49,7 @@ The project memory on GameCube benchmarking records that each PNG snapshot "stal
 
 ### Audio
 
-- Game sound: the core's PCM is gathered in the native host (`audio_batch`, `libretro_host.cpp:500`, `pending_pcm`). It is pushed by the core's worker thread straight into the `AudioStreamGeneratorPlayback` (`RetroCore::push_audio`, `native/emulation/retro_core.cpp:438`, and the worker comment at `:228`).
+- Game sound: the core's PCM is gathered in the native host (`audio_batch`, `libretro_host.cpp:529`, `pending_pcm`). It is pushed by the core's worker thread straight into the `AudioStreamGeneratorPlayback` (`RetroCore::push_audio`, `native/emulation/retro_core.cpp:461`, and the worker comment at `:231`).
 - It then plays through `tv_audio.gd`'s bus (EQ, width, panner, room reverb). In mode 0 it goes straight to `Master` (`scripts/emulation/tv_audio.gd:64`).
 - Music has its own bus. `scripts/audio/visualizer_session.gd:93` already taps it with an `AudioEffectCapture`.
 
@@ -165,7 +165,7 @@ Choose the tier by picture size, within a fixed budget (suggested 512 MB, a sett
 1. **Small pictures (256x224 to 320x240):** raw, in the core's own format. 30 s fits in 200–550 MB.
 2. **Large pictures (PSP, PS2, GameCube, Wii):**
    - either encode continuously at core size with `h264_vaapi` at high quality (QP about 18). That uses about 20 MB of RAM, at the per-frame cost measured in section 7;
-   - or, with no hardware encoder, a raw ring that holds what the budget allows, for example about 13 s of GameCube in NV12 at 512 MB.
+   - or, with no hardware encoder, a raw ring that holds what the budget allows, for example about 17 s of GameCube in NV12 at 512 MB (30.4 MB/s).
    - Fast compression (LZ4 or zstd level 1, `PackedByteArray.compress`) is a third choice. But 3D frames compress perhaps only 2–3x, at about 3 ms per frame on a worker (*est.*). Measure before choosing it.
 3. **Saving:** holding the button swaps the ring for a spare (pointer swap, no copy). The VCR shows REC while the window is kept, or while it keeps recording to the end of the window. A job is queued in Activity (`scripts/activity/jobs.gd`).
 4. **Export job:** it runs only while the game is paused, in the menu or after quitting, matching the settled "never interrupt" Activity rule. Steps: decode the ring, apply the look, encode at 1440x1080 (4:3) with AAC, and mux to MP4. Rendering the CRT look is the hidden cost of (c). It is a full offline render plus encode on the Deck.
@@ -189,7 +189,7 @@ On the Deck with glasses, CRT XR asks Gamescope for a 3840x1080 window (`docs/GA
 
 | Tap | Contains | Cost | Verdict |
 |---|---|---|---|
-| Native: tee `pending_pcm` into a ring inside `RetroCore::push_audio` (`retro_core.cpp:438`) | The game's own sound, before the TV EQ and room reverb | A copy of about 3 KB per frame on the core worker | **Use this.** It is exact, already timed to the frames, and covers every audio mode. |
+| Native: tee `pending_pcm` into a ring inside `RetroCore::push_audio` (`retro_core.cpp:461`) | The game's own sound, before the TV EQ and room reverb | A copy of about 3 KB per frame on the core worker | **Use this.** It is exact, already timed to the frames, and covers every audio mode. |
 | `AudioEffectCapture` on the TV bus | The game with the TV speaker character | One effect on the mixer thread | Misses mode 0, which sends to `Master` directly (`tv_audio.gd:64`) |
 | `AudioEffectCapture` or `AudioEffectRecord` on `Master` | Everything: menu bleeps, VCR sounds, room ambience, music | Low | Not clean. Optional extra for a "room sound" export. |
 | Music bus | Already captured for the visualiser (`visualizer_session.gd:93`) | n/a | Only if music clips are wanted later |
@@ -207,7 +207,7 @@ Keep the PCM at the core's own rate in the ring, with its frame stamps. The expo
 | (b) View, raw 960x540 NV12 | 0.2–0.5 ms plus conversion | About 1 ms | Blit | About 700 MB | Medium. Memory heavy. |
 | (c) Core frames, raw (2D systems) | About 0 | 0.05 ms copy | None | 200–550 MB | **Negligible** |
 | (c) Core frames, VA-API at core size (3D systems) | About 0 | 0.5–1 ms on a worker | VCN only | About 20 MB | Low. Measure. |
-| (c) Core frames, raw NV12 (3D, no encoder) | About 0 | About 1 ms conversion on a worker | None | Budget-limited, about 13 s | Low |
+| (c) Core frames, raw NV12 (3D, no encoder) | About 0 | About 1 ms conversion on a worker | None | Budget-limited, about 17 s at 512 MB | Low |
 | (c) Export job | n/a: only while paused or after play | Seconds to a minute per clip | Optional | Temporary | None, if kept off play time |
 | Steam Game Recording | 0 in our process | Steam's encoder | Gamescope capture plus VCN | Disk | Unknown. Measure. |
 
@@ -246,7 +246,7 @@ Use the existing tools. Do not leave the trace flag or `frame-record.on` switche
 - Should the export have the CRT look by default, or a clean picture, or both?
 - Should recording also cover video playback and the music visualiser? Video already has `frame_presented` (`scripts/video/video_session.gd:7`). The VCR's counter is busy during video playback, so the REC state needs to share it.
 - Which button? Hold-to-save must not clash with existing chords (L+R+Start menu, R3 recentre).
-- Where do clips go: the screenshot folder (`screenshot_directory()`, `main.gd:2135`, `Pictures/CRT XR`) or a `Videos` folder? Capture files count against the Deck's SD and internal storage.
+- Where do clips go: the screenshot folder (`screenshot_directory()`, `main.gd:2155`, `Pictures/CRT XR`) or a `Videos` folder? Capture files count against the Deck's SD and internal storage.
 - Windows: which of `h264_nvenc`, `h264_amf`, `h264_qsv` and `h264_mf` are in BtbN's LGPL build?
 
 ---

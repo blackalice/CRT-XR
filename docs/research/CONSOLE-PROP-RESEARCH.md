@@ -97,8 +97,8 @@ any imported prop.
 | Arcade games | `Registry.detects(system, "arcade_romset")`; arcade systems are `cps1`, `cps2`, `cps3`, `neogeo`, `arcade` |
 | Prop building blocks | `Props.box_into`, `Props.prop`, `Props.contact_patch` in `scripts/rendering/room_props.gd` |
 | A prop that changes per game | `place_own_box()` in `crt_world.gd:516`: `bake_contact=false`, its own contact patch, no rebake |
-| Telling the world the system | Today only `set_game_cover(texture, system)` passes it, and `game_system` is set only when a cover exists. The console needs its own call from `main` on game load and unload, next to `show_game_cover` (`scripts/main.gd:615`), or games without covers get no console. |
-| Room switch plumbing | `ROOM_SWITCHES` in `scripts/main.gd:221`, `toggle(...)` rows in `scripts/ui/menu_catalog.gd:908` |
+| Telling the world the system | Today only `set_game_cover(texture, system)` passes it, and `game_system` is set only when a cover exists. The console needs its own call from `main` on game load and unload, next to the `show_game_cover` call (`scripts/main.gd:627`), or games without covers get no console. |
+| Room switch plumbing | `ROOM_SWITCHES` in `scripts/main.gd:222`, `toggle(...)` rows in `scripts/ui/menu_catalog.gd:908` |
 | Reduced animation | `world.reduced_motion` (`crt_world.gd:614`) |
 
 `BOX_SIZES` is a hard-coded table. The console prop should not add a second
@@ -305,7 +305,7 @@ hides the node; nothing is built.
   over about 0.5 s. The cartridge is part of the body mesh, tagged by vertex
   colour and moved in the vertex shader, as the arcade cabinet's buttons and
   the dust already are: no extra draw. It is timed inside the existing load:
-  the async systems already hold a loading card (`LOADING_HOLD_MSEC`, 3 s for GameCube, Wii, PS2, PSP).
+  the async systems already hold a loading card (each system's `loading.hold_ms` in its `plugin.json`: 3 s for GameCube, Wii, PS2 and PSP).
   It must never lengthen the load.
 - A small power light on the console comes on with the TV's power-on
   (`scripts/rendering/tv_power_on.gd`).
