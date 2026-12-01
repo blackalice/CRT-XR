@@ -72,10 +72,10 @@ func run():
 	check(m.rows[2].disabled,"Ducking amount is disabled while ducking is off")
 	m.activate(); await settle(); check(not m.rows[2].disabled,"Enabling ducking enables its amount")
 	m.set_input_kind("controller"); m.open_slot(0); m.select("slot.rename"); m.activate(); await settle()
-	m.rename_field.text=""; m.select("key.0"); m.activate(); m.select("key.space"); m.activate(); m.select("key.1"); m.activate()
+	m.rename_field.text=""; m.select("key.a"); m.activate(); m.select("key.space"); m.activate(); m.select("key.b"); m.activate()
 	check(m.rename_field.text=="a b","Controller can enter setup names without a keyboard")
 	m.select("key.erase"); m.activate(); check(m.rename_field.text=="a ","Controller delete edits the field")
-	m.select("key.caps"); m.activate(); m.select("key.0"); m.activate()
+	m.select("key.shift"); m.activate(); m.select("key.a"); m.activate()
 	check(m.rename_field.text=="a A","Switching case preserves the draft and cursor")
 	m.select("rename.save"); m.activate(); check(m.draft_names[0]=="a A","Controller entry commits the complete draft")
 	# A saved scene is renamed in its file at once, without saving over it.

@@ -270,7 +270,7 @@ system folder. System lists include subfolders, use natural title sorting, and
 remember page/selection/scroll. Counts use singular/plural labels, and page numbers
 appear only when there is more than one page. Left/right or L1/R1 changes pages of 50 games;
 B returns to the system selector. Jump to letter opens a controller-friendly A–Z/# grid
-and jumps across pages; missing letters are disabled. Ctrl+F focuses keyboard search;
+and jumps across pages; missing letters are disabled. With a controller, **Search…** opens the on-screen keys and lists matching games under them as you type; Show returns to the list filtered, and Y clears it. Video search works the same way. Ctrl+F focuses keyboard search;
 Down or Enter returns to the list. X remains Favourite and J opens the alphabet when
 search is not focused. Search includes Recent and Favourites.
 Refresh library rescans additions/removals.
@@ -286,7 +286,7 @@ Saved setups are presented as **Scenes** ("a look, a room and your view"); the s
 
 Saved setups lists three named slots with Empty/Saved status. Open a slot for
 Save, Load, Rename scene and Undo last setup load. Slots are called Setup 1,
-Setup 2 and Setup 3 until you name them. Names, folder paths and radio URLs support an on-screen controller keyboard with case, space, delete and cursor controls, as well as a physical keyboard. Saving an
+Setup 2 and Setup 3 until you name them. Names, folder paths, radio URLs and searches use an on-screen QWERTY keyboard, or a physical keyboard that types straight into the field. The D-pad walks the grid and wraps at its edges; A types, X is Space, Y is Shift (once for the next letter, twice for capitals), L1/R1 move the cursor, L2 swaps to symbols and Start uses the text. B deletes once you have typed; before that, or once the field is empty, B goes back. A physical Backspace always deletes, and goes back from an empty field. URL and folder screens add whole-piece keys such as `https://`, `.com` and `//`, and Paste types what you last copied. Saving an
 existing setup asks for confirmation, with Cancel selected first. Cancelling a
 rename leaves its prior name alone. Renaming a saved scene takes effect at once;
 an empty slot keeps the name for when it's saved.

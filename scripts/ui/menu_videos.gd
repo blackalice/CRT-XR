@@ -130,12 +130,53 @@ func video_items() -> Array:
 
 ## Search with the on-screen keys (controller) or a keyboard.
 func open_video_search() -> void:
-	menu.remember(); menu.clear_input(); menu.mode="video_search"; menu.render()
-	menu.rename_field.text=menu.search_query; menu.keys.focus_entry()
+	search_pool=[]; search_pool_ready=false
+	menu.remember(); menu.clear_input(); menu.rename_field.text=menu.search_query; menu.mode="video_search"; menu.render()
+	menu.rename_field.caret_column=menu.rename_field.text.length(); menu.keys.focus_entry()
 
 func run_video_search() -> void:
 	menu.search_query=menu.rename_field.text.strip_edges(); menu.search_field.text=menu.search_query
 	video_page=0; menu.mode="videos"; menu.clear_input(); menu.render()
+
+## How many matches the search screen lists under the keys while you type.
+const LIVE_RESULTS := 5
+const POOL_LIMIT := 5000
+## Every video under the folder, read once per search screen so typing does
+## not walk a network share on each key.
+var search_pool: Array = []
+var search_pool_ready := false
+
+func live_matches(query: String) -> Array:
+	if query.is_empty(): return []
+	if not search_pool_ready:
+		search_pool_ready=true; collect_videos(host.video_dir,0)
+	var lowered := query.to_lower()
+	return search_pool.filter(func(item): return str(item.label).to_lower().contains(lowered))
+
+func collect_videos(folder: String, depth: int) -> void:
+	if depth>4 or search_pool.size()>=POOL_LIMIT: return
+	for item in host.video_library.list(folder):
+		if search_pool.size()>=POOL_LIMIT: return
+		if item.folder: collect_videos(item.path,depth+1)
+		else: search_pool.append(item)
+
+## The keys, then the best matches so far: picking one plays it from the results.
+func video_search_items() -> Array:
+	var query: String = menu.rename_field.text.strip_edges()
+	var found: Array = live_matches(query)
+	var label := "Search" if query.is_empty() else ("Show %d video%s" % [found.size(),"" if found.size()==1 else "s"])
+	menu.keys.live_summary=menu.games.match_summary(found.map(func(item): return str(item.label)),query)
+	var result: Array = menu.keys.text_keys()+[menu.catalog.action("video_search.go",label,run_video_search,"Show videos whose names contain this.",not query.is_empty() and found.is_empty()),menu.catalog.action("video_search.cancel","Cancel",menu.back,"Back to your videos.")]
+	for item in found.slice(0,LIVE_RESULTS):
+		var row: Dictionary=video_row(item.path,item.label,"MATCHES",video_place(item.path))
+		var play: Callable=row.action
+		var id: String=row.id
+		row["id"]="video_search.result:"+str(item.path)
+		# Opens from the results list, so Back from the video lands among them.
+		row["action"]=func(): run_video_search(); menu.select(id,false); play.call()
+		result.append(row)
+	if not query.is_empty() and found.is_empty(): result.append(menu.entry(menu.catalog.unavailable(menu.catalog.action("video_search.none","No videos match",func(): pass,"",true),"Try fewer letters."),"MATCHES"))
+	return result
 
 ## Videos are opt-in: shown only once a folder is chosen and FFmpeg is present.
 func videos_shown() -> bool:

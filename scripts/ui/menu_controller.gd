@@ -496,6 +496,8 @@ func _ready() -> void:
 		if mode=="folder_path": games.submit_folder_path()
 		elif mode=="radio_url": music.save_radio_url()
 		else: save_draft_name())
+	# Typing on a physical keyboard counts as an edit too (and updates live searches).
+	rename_field.text_changed.connect(func(_text): keys.changed())
 	layout.add_child(rename_field); rename_field.hide()
 	body = HBoxContainer.new()
 	body.add_theme_constant_override("separation",16)
@@ -1170,6 +1172,7 @@ func back() -> void:
 			else: restore(videos.video_origin if not videos.video_origin.is_empty() else {"mode":"pause","category":category,"subsection":subsection})
 		"video_launch": mode="videos"; render()
 		"video_search": mode="videos"; render()
+		"game_search": mode=games.search_origin; render()
 		"video_folder": restore(videos.folder_origin if not videos.folder_origin.is_empty() else {"mode":"videos","category":category,"subsection":subsection})
 		"plugin": plugins.back()
 		"plugin_text": plugins.cancel_text()
@@ -1495,7 +1498,8 @@ func get_items() -> Array:
 		"music_browser": return music.music_browser_items()
 		"radio_url": return keys.text_keys()+[catalog.action("radio.save","Use this URL",music.save_radio_url),catalog.action("radio.cancel","Cancel",back)]
 		"videos": return videos.video_items()
-		"video_search": return keys.text_keys()+[catalog.action("video_search.go","Search",videos.run_video_search,"Show videos whose names contain this."),catalog.action("video_search.cancel","Cancel",back,"Back to your videos.")]
+		"video_search": return videos.video_search_items()
+		"game_search": return games.game_search_items()
 		"video_folder": return videos.video_folder_items()
 		"plugin": return plugins.items()
 		"plugin_text": return plugins.text_items()
@@ -1561,6 +1565,8 @@ func get_items() -> Array:
 
 func render() -> void:
 	render_labels.clear()
+	# A fresh entry screen starts in letters, unedited.
+	keys.update_mode(mode)
 	connect_activity()
 	# Normal page changes keep the existing synchronous API. Background
 	# preparation is the only branch that yields between construction batches.
@@ -1629,6 +1635,10 @@ func _render(incremental: bool) -> void:
 		var accordion_body: VBoxContainer
 		var music_layout: VBoxContainer
 		var transport_grid: HBoxContainer
+		# The on-screen keys: one line per keyboard row, so Space can be wide.
+		var keyboard: VBoxContainer
+		var key_line: HBoxContainer
+		var key_line_row := -1
 		var group_row := -1
 		var group_index := 0
 		var tiles: Container
@@ -1723,9 +1733,16 @@ func _render(incremental: bool) -> void:
 				item["tile_count"] = game_grid_count; item["tile_columns"] = host.game_list_columns
 				item["min_height"] = 104 if host.game_list_columns == 2 else 96
 				game_grid_index += 1
-			if item.get("layout","") in ["letter","key"]:
+			if item.get("layout","")=="key":
+				if keyboard==null:
+					keyboard=VBoxContainer.new(); keyboard.add_theme_constant_override("separation",8); column.add_child(keyboard)
+				if key_line==null or int(item.key_row)!=key_line_row:
+					key_line=HBoxContainer.new(); key_line.add_theme_constant_override("separation",8); keyboard.add_child(key_line); key_line_row=int(item.key_row)
+				parent=key_line
+				item["nav_row"]=int(item.key_row); item["nav_col"]=float(item.key_x)+float(item.key_w)*.5
+			elif item.get("layout","")=="letter":
 				if grid==null:
-					grid=GridContainer.new(); grid.columns=10 if item.get("layout","")=="key" else 6; grid.add_theme_constant_override("h_separation",8); grid.add_theme_constant_override("v_separation",8); column.add_child(grid)
+					grid=GridContainer.new(); grid.columns=6; grid.add_theme_constant_override("h_separation",8); grid.add_theme_constant_override("v_separation",8); column.add_child(grid)
 				parent=grid
 				item["nav_row"]=group_index/grid.columns; item["nav_col"]=group_index%grid.columns; group_index+=1
 			if item.has("section") and item.section!=section and item.get("layout","")!="card":
@@ -1787,7 +1804,8 @@ func _render(incremental: bool) -> void:
 				if selected_id==id: adjust(delta))
 			row.pressed.connect(func(): select(item.id,false); activate())
 			if item.get("layout","") in ["letter","key"]:
-				row.custom_minimum_size=Vector2(58 if item.get("layout","")=="key" else 84,46); row.value_label.hide()
+				var units := float(item.get("key_w",1.0))
+				row.custom_minimum_size=Vector2(58*units+8*(units-1) if item.get("layout","")=="key" else 84,46); row.value_label.hide()
 				if item.get("layout","")=="key":
 					for child in row.get_children(): child.hide()
 					row.text=item.label; row.add_theme_font_size_override("font_size",18)
@@ -1839,16 +1857,16 @@ func _render(incremental: bool) -> void:
 		heading.text = CATEGORIES[category]
 		tab_position.text = "%d / %d" % [subsection + 1, pages.size()]
 		tab_position.visible = pages.size() > 1
-	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","added":"Recently added","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Game sources","videos":"Video Library","video_search":"Search videos","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your scene","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity","storage":"Storage","sources":sources.heading()}.get(mode,"CRT XR")
+	else: heading.text = {"help":help_title,"launch":("Welcome back" if games.launch_origin.get("mode", "pause")=="pause" and not host.emulator.loaded else "Continue playing") if games.has_saves(games.launch_path) else "Choose a version","recent":"Recently played","favourites":"Favourites","most_played":"Most played","added":"Recently added","alphabet":"Jump to letter","music_browser":"Music & albums","pause":"CRT XR","library":"Game Library","library_tools":"Game sources","videos":"Video Library","video_search":"Search videos","game_search":"Search games","plugin":plugins.title_text() if mode=="plugin" else "","plugin_text":str(plugins.text_prompt.get("title","Enter text")),"video_folder":"Choose a video folder","video_launch":"Continue or start over?","games":str(library.Registry.SYSTEMS.get(games.library_system, {}).get("name", "Games")),"browser":"Browse games","volumes":"SD card volumes","drives":"Computer drives","slot":setup_name() if mode=="slot" else "","folder_path":"Open a folder", "rename":"Name your scene","welcome":welcome.title(),"confirm":str(confirmation.get("title","Please confirm")) if mode=="confirm" else "","my_room":host.rooms.name(my_room) if mode=="my_room" else "","states":"Save state" if play.states_saving else "Load state","changed":"Changed settings","activity":"Activity","storage":"Storage","sources":sources.heading()}.get(mode,"CRT XR")
 	confirm_panel.visible = mode=="confirm"
 	if mode=="confirm":
 		state_previews.request(confirmation.get("preview", ""))
 		confirm_panel.describe("",confirmation.detail,confirmation.get("preview",""))
-	rename_field.visible = mode in ["rename","radio_url","folder_path","video_search","plugin_text"]
+	rename_field.visible = mode in keys.ENTRY_MODES
 	# Passwords (RetroAchievements sign-in) show as dots.
 	rename_field.secret = mode=="plugin_text" and bool(plugins.text_prompt.get("secret", false))
-	rename_field.max_length=2048 if mode in ["radio_url","folder_path","plugin_text"] else (64 if mode=="video_search" else 32)
-	rename_field.placeholder_text="D:/roms or //server/share/roms" if mode=="folder_path" else "Direct MP3 stream URL" if mode=="radio_url" else (str(plugins.text_prompt.get("placeholder","Type here")) if mode=="plugin_text" else "Part of a video's name" if mode=="video_search" else "Name · Use on-screen keys or type")
+	rename_field.max_length=2048 if mode in ["radio_url","folder_path","plugin_text"] else (64 if mode in ["video_search","game_search"] else 32)
+	rename_field.placeholder_text="D:/roms or //server/share/roms" if mode=="folder_path" else "Direct MP3 stream URL" if mode=="radio_url" else (str(plugins.text_prompt.get("placeholder","Type here")) if mode=="plugin_text" else "Part of a video's name" if mode=="video_search" else "Part of a game's name" if mode=="game_search" else "Name · Use on-screen keys or type")
 	if mode=="rename" and not entry_initialized:
 		rename_field.text = host.display_settings.look_name(rename_look) if not rename_look.is_empty() else (host.rooms.name(rename_room) if rename_room>=0 else (pictures.my_preset_name(rename_preset) if rename_preset>=0 else str(draft_names.get(host.selected_profile,setup_name())))); entry_initialized=true
 	if mode=="rename" and rename_preset>=0: heading.text="Name your preset"
@@ -2413,7 +2431,10 @@ func refresh_hints(row) -> void:
 		parts.append(go_back)
 	elif mode=="confirm": parts.append_array(["A Choose" if pad else "Enter Choose","B Cancel" if pad else "Backspace Cancel"])
 	elif mode=="welcome": parts=welcome.hints(row,pad)
-	elif mode in ["folder_path","rename","radio_url"]: parts=["D-pad Keys","A Type",go_back] if pad else ["Type or click keys","Enter Submit",go_back]
+	elif keys.active():
+		var on_key: bool = row!=null and row.item.get("layout","")=="key"
+		if pad: parts=["A Type" if on_key else open,keys.b_hint(),"X Space","Y Shift","L2 Symbols","Start Done"]
+		else: parts=["Type or click keys","Enter Submit"]+([go_back] if rename_field.text.is_empty() else [])
 	elif mode=="videos" and row!=null and row.item.has("continue_path"): parts.append_array([open,"Y Remove",go_back])
 	elif mode=="plugin" and row!=null and row.item.has("alt_call"): parts.append_array([open,"Y "+str(row.item.alt_label),go_back])
 	elif row!=null and row.item.has("alt_run"): parts.append_array([open,"Y "+str(row.item.get("alt_label","")),go_back])
@@ -2424,7 +2445,10 @@ func refresh_hints(row) -> void:
 func footer_pressed(action: String) -> void:
 	var control := action.get_slice(" ",0)
 	if control in ["A","Enter"]: activate()
+	elif control in ["B","Backspace"] and keys.active(): keys.press_b()
 	elif control in ["B","Backspace"]: back()
+	elif keys.active() and control in ["X","Y","Start"]: keys.button({"X":JOY_BUTTON_X,"Y":JOY_BUTTON_Y,"Start":JOY_BUTTON_START}[control])
+	elif keys.active() and control=="L2": keys.trigger(JOY_AXIS_TRIGGER_LEFT)
 	elif control=="X" and action.ends_with("Preview"): toggle_preview()
 	elif control=="Y" and selected_row()!=null and selected_row().item.has("alt_run"): selected_row().item.alt_run.call()
 	elif control=="Y" and mode=="plugin" and selected_row()!=null and selected_row().item.has("alt_call"): plugins.run_alt(selected_row().item)
@@ -2470,7 +2494,7 @@ func navigate(next: Vector2i) -> void:
 		return
 	if mode=="help": scroll.scroll_vertical+=next.y*80; return
 	if mode in ["library","alphabet"]: navigate_library(next); return
-	if mode in ["rename","folder_path","radio_url","video_search","plugin_text"] and input_kind=="controller":
+	if keys.active():
 		keys.navigate_keys(next); return
 	var index := -1
 	for i in range(rows.size()):
@@ -2756,6 +2780,7 @@ func handle(event: InputEvent) -> bool:
 		if event.button_index in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN,JOY_BUTTON_DPAD_LEFT,JOY_BUTTON_DPAD_RIGHT]:
 			dpad[event.button_index]=event.pressed; update_direction(); return true
 		if not event.pressed: return true
+		if keys.active() and keys.button(event.button_index): return true
 		match event.button_index:
 			JOY_BUTTON_A: activate()
 			JOY_BUTTON_B: back()
@@ -2799,6 +2824,7 @@ func handle(event: InputEvent) -> bool:
 			if event.axis_value<.25: triggers[event.axis]=false
 			elif event.axis_value>.65 and not triggers.get(event.axis,false):
 				triggers[event.axis]=true
+				if keys.active(): keys.trigger(event.axis); return true
 				switch_section(-1 if event.axis==JOY_AXIS_TRIGGER_LEFT else 1)
 		elif event.axis in [JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y]:
 			if event.axis==JOY_AXIS_LEFT_X: stick.x=event.axis_value
@@ -2814,11 +2840,15 @@ func handle(event: InputEvent) -> bool:
 				if event.pressed and event.physical_keycode in [KEY_DOWN,KEY_UP,KEY_ENTER,KEY_KP_ENTER]:
 					search_field.release_focus(); select(selected_id,false); return true
 				return false
-		if mode in ["rename","radio_url","folder_path","video_search","plugin_text"] and get_viewport().gui_get_focus_owner()==rename_field:
+		if keys.active():
+			# Keys always reach the field, even after the pad or the mouse had the focus.
+			if get_viewport().gui_get_focus_owner()!=rename_field: keys.focus_entry()
+			if event.pressed and event.physical_keycode==KEY_BACKSPACE and keys.physical_backspace(event.echo): return true
 			if event.pressed and event.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and mode=="video_search": videos.run_video_search(); return true
 			if event.pressed and event.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and mode=="plugin_text": plugins.submit_text(); return true
+			if event.pressed and event.physical_keycode in [KEY_ENTER,KEY_KP_ENTER] and mode=="game_search": games.run_game_search(); return true
 			if event.pressed and event.physical_keycode==KEY_DOWN:
-				select({"folder_path":"folder_path.open","radio_url":"radio.save","video_search":"video_search.go","plugin_text":"plugin_text.go"}.get(mode,"rename.save")); return true
+				select(keys.SUBMIT.get(mode,"rename.save")); return true
 			return false
 		var moves := {KEY_UP:Vector2i.UP,KEY_DOWN:Vector2i.DOWN,KEY_LEFT:Vector2i.LEFT,KEY_RIGHT:Vector2i.RIGHT}
 		if moves.has(event.physical_keycode):
@@ -2875,6 +2905,7 @@ func update_direction() -> void:
 		if next!=Vector2i.ZERO: navigate(next)
 
 func _process(delta: float) -> void:
+	keys.tick(delta)
 	# The drawer's one timer: it counts down from the last shoulder press.
 	if drawer_open:
 		drawer_time -= delta
@@ -2914,6 +2945,7 @@ func set_input_kind(kind: String) -> void:
 	input_kind=kind
 	help_label.controller=kind=="controller"; error_label.controller=kind=="controller"; info_text.controller=kind=="controller"
 	search_field.visible=kind=="keyboard" and mode in ["games","recent","favourites","most_played","videos"] and (mode!="videos" or videos.videos_shown())
+	if keys.active(): keys.focus_entry()
 	if kind=="controller" and search_field.has_focus():
 		search_field.release_focus(); select(selected_id,false)
 	refresh_labels()
