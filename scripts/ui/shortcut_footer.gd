@@ -2,6 +2,7 @@ extends HFlowContainer
 ## The menu's hint line: "A Open · B Back". With a controller, controls are drawn
 ## as input glyphs (the same drawings as everywhere else); with a keyboard, words.
 const InputGlyph = preload("res://scripts/ui/input_glyph.gd")
+const MenuSkin = preload("res://scripts/ui/menu_theme.gd")
 const GLYPH_HEIGHT := 30.0
 ## A prompt was clicked: its text, such as "B Back".
 signal pressed(action: String)
@@ -21,7 +22,10 @@ var text := "":
 			for word in action.split(" ",false):
 				if controller and InputGlyph.knows(word): group.add_child(InputGlyph.new(word, GLYPH_HEIGHT))
 				else:
-					var label := Label.new(); label.text=word; label.add_theme_font_size_override("font_size",18); label.add_theme_color_override("font_color",Color("bfc1c5")); group.add_child(label)
+					var label := Label.new(); label.text=word; label.add_theme_font_size_override("font_size",18); label.add_theme_color_override("font_color",Color("bfc1c5"))
+					# The line runs over the backdrop's bright planet: a dark edge keeps it readable there.
+					label.add_theme_color_override("font_outline_color",MenuSkin.SHADOW); label.add_theme_constant_override("outline_size",5)
+					MenuSkin.shadow(label); group.add_child(label)
 var last_controller := false
 func _init() -> void:
 	add_theme_constant_override("h_separation",14)

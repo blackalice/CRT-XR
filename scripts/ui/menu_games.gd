@@ -549,7 +549,7 @@ func game_item(path: String, label: String, shared: Dictionary = {}, versions: A
 	if versions.size()>1: parts.append("%d versions" % versions.size())
 	elif shared.has(title_key(label,path)) and not str(named.variant).is_empty(): parts.append(str(named.variant))
 	parts.append_array(named.tags)
-	if not FileAccess.file_exists(path): parts.append("Storage unavailable")
+	if not FileAccess.file_exists(path): parts.append("File not found")
 	elif RomIndex.Folders.system(folder).is_empty(): parts.append(folder)
 	var total := play_label(path)
 	if not total.is_empty(): parts.append(total)
@@ -874,7 +874,7 @@ func info_items() -> Array:
 	# A game Wikipedia had no article for can be asked about again, by hand.
 	var missing: bool = info_online.get("missing", false)
 	if not GameInfo.current(info_online) or missing:
-		var label := "Look it up again" if missing else "Look up more details" if not info_online.is_empty() or not str(local_info().get("description", "")).is_empty() else "Describe it"
+		var label := "Look it up again" if missing else "Look up more details" if not info_online.is_empty() or not str(local_info().get("description", "")).is_empty() else "Look it up"
 		result.append(menu.tile(c.action("game_info.lookup", label, look_up_info,
 			"Reads this game's Wikipedia article and its facts from Wikidata, and gets its title screen and a screenshot. Only the game's name is sent. Turn on automatic look-ups in Games › Library.", info_source().busy == path, ""), "search", "", "info_more", 1))
 	return result
@@ -1154,7 +1154,8 @@ func text_panel(more: Control) -> Control:
 	credit.visible = not details and not credit.text.is_empty()
 	inner.add_child(credit); info_credit = credit
 	# A look-up under way, or what went wrong with the last one.
-	var status := info_status if not info_status.is_empty() else ("No description yet." if parts.size() == 1 else "")
+	# Nothing to read yet: say what a look-up would add, beside its button.
+	var status := info_status if not info_status.is_empty() else ("Nothing to read about this game yet. Look it up for its story, release details, title screen and a screenshot. Only its name is sent." if parts.size() == 1 else "")
 	if not status.is_empty() and (info_source().busy != info_path or parts.size() == 1):
 		var problem := Label.new(); problem.text = status; problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		problem.add_theme_font_size_override("font_size", 15); problem.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
@@ -1454,7 +1455,7 @@ func diary_items() -> Array:
 		parts.append(time if not time.is_empty() else "Under a minute")
 		parts.append("%d session%s" % [int(game.sessions), "" if int(game.sessions) == 1 else "s"])
 		parts.append("last " + date_text(int(game.start)))
-		if not FileAccess.file_exists(path): parts.append("Storage unavailable")
+		if not FileAccess.file_exists(path): parts.append("File not found")
 		item["detail"] = " · ".join(parts)
 		item["help"] = "{A} plays it, {Y} shows its cover and details."
 		result.append(item)
@@ -1479,7 +1480,7 @@ func diary_subtitle() -> String:
 		parts.append("%d day%s played" % [summary.days.size(), "" if summary.days.size() == 1 else "s"])
 	if diary_step == 0:
 		var streak: int = host.play_diary.streak()
-		if streak > 1: parts.append("%d days in a row" % streak)
+		if streak > 1: parts.append("%d-day streak" % streak)
 	return " · ".join(parts)
 
 func diary_empty_text() -> String:

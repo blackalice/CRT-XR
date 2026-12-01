@@ -10,16 +10,39 @@ var picture_undo: ConfigFile
 var my_preset := 0
 
 func picture_signature() -> String:
+	return signature_of(host.capture_settings())
+
+## The picture sections of `source`, as text to compare.
+func signature_of(source: ConfigFile) -> String:
 	var config := ConfigFile.new()
-	host.SettingsStore.copy_sections(host.capture_settings(),config,host.PICTURE_SECTIONS)
+	host.SettingsStore.copy_sections(source,config,host.PICTURE_SECTIONS)
 	return config.encode_to_text()
+
+## The picture a new profile starts with is "Standard": calling it "Custom"
+## before anything has been changed reads as if something had.
+func is_standard(signature: String) -> bool:
+	return not str(host.default_picture_signature).is_empty() and signature == host.default_picture_signature
+
+## Whether the kept custom picture is still the standard one; read once, and
+## again only after remember_custom_picture() replaces it.
+var custom_standard_cache = null
+
+## The name of the picture that is not a look: "Standard" while it is the
+## default one, else "Custom". With a look applied, it names the picture that
+## choosing it would bring back.
+func custom_name() -> String:
+	if applied_preset().is_empty(): return "Standard" if is_standard(picture_signature()) else "Custom"
+	if not has_custom_picture(): return "Custom"
+	if custom_standard_cache == null:
+		custom_standard_cache = is_standard(signature_of(host.SettingsStore.new().read(custom_picture_path())))
+	return "Standard" if custom_standard_cache else "Custom"
 
 func applied_preset() -> String:
 	return host.picture_preset_id if (host.picture_preset_id in PRESET_IDS or host.picture_preset_id.begins_with("mine.")) and not host.picture_preset_signature.is_empty() and host.picture_preset_signature==picture_signature() else ""
 
 func preset_caption() -> String:
 	var id := applied_preset()
-	if id.is_empty(): return "Custom"
+	if id.is_empty(): return custom_name()
 	if id.begins_with("mine."): return "✓ "+my_preset_name(int(id.get_slice(".",1)))
 	return "✓ "+PRESET_NAMES[PRESET_IDS.find(id)]
 
@@ -65,6 +88,7 @@ func picture_only() -> ConfigFile:
 
 func remember_custom_picture() -> void:
 	if not applied_preset().is_empty(): return
+	custom_standard_cache = null
 	if host.SettingsStore.write(custom_picture_path(),picture_only())!=OK:
 		menu.show_error("Your custom picture could not be kept. Check free space and user-folder permissions.")
 

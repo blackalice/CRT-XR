@@ -17,7 +17,7 @@ func run():
 	check(menu.sidebar_buttons.filter(func(button): return button.visible).size() == 8, "Eight settings categories are exposed")
 	check(not menu.pictures.PRESET_IDS.has("showcase"), "Obsolete picture preset is removed")
 	app.picture_preset_id = "showcase"; app.picture_preset_signature = menu.pictures.picture_signature()
-	check(menu.pictures.preset_caption() == "Custom", "Historical preset identity keeps its picture without a stale label")
+	check(menu.pictures.preset_caption() == "Standard", "Historical preset identity keeps its picture without a stale label")
 	check(menu.catalog.pages(5).size() == 1 and menu.catalog.pages(5)[0].rows.size() == 3, "Saved setups contains three personal slots and no redundant tab")
 	check(not menu.catalog.pages(2).any(func(page): return page.title == "TV effects"), "Sound no longer owns visual TV effects")
 	check(not menu.catalog.pages(2).any(func(page): return page.title == "Balance") and menu.catalog.pages(2)[0].rows.any(func(row): return row.id == "music.duck_game"), "Game and music balance lives beside game volume")

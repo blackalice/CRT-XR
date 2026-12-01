@@ -194,7 +194,10 @@ func items() -> Array:
 		"done":
 			var again := "Run this setup again from Settings › Scenes & help › Help › Run setup again."
 			var has_games: bool = menu.rom_index.total() > 0
-			var library: Dictionary = menu.tile(c.action("welcome.library", "Pick a game" if has_games else "Open Game Library", func(): finish(true), again, false, ""), "gamepad", "", "finish", 2)
+			# Name what the library will show: your games, the demo shelf, or a place to add them.
+			var demos: bool = not has_games and not preload("res://scripts/content/demo_shelf.gd").games().is_empty()
+			var label := "Pick a game" if has_games else ("Try a demo game" if demos else "Add your games")
+			var library: Dictionary = menu.tile(c.action("welcome.library", label, func(): finish(true), again, false, ""), "gamepad", "", "finish", 2)
 			var home: Dictionary = menu.tile(c.action("welcome.home", "Go to Home", func(): finish(false), again, false, ""), "home", "", "finish", 2)
 			library["emphasis"] = "primary"
 			return [library, home]
@@ -213,7 +216,7 @@ func view_items() -> Array:
 		"section": "HOW YOU PLAY", "row_icon": "glasses", "visual": false,
 		"getter": func(): return 1 if h.flat_screen else 0,
 		"setter": func(value): h.set_flat_screen(int(value) == 1); menu.refresh(),
-		"help": "This screen shows the game full-screen without the room (Flat view). Switch any time with {Y} on Home."})
+		"help": "Glasses: a TV in a room that stays put as you look around. This screen: just the game, full-screen (Flat view). {Y} on Home switches."})
 	# Flat view asks for its screen first; the TV models only shape it in TV's shape.
 	if h.flat_screen:
 		var shape: Dictionary = c.flat_shape_row("welcome.view.flat_shape")
@@ -232,9 +235,12 @@ func view_items() -> Array:
 	if h.flat_screen:
 		result.append(next_row("library"))
 		return result
+	# Until tracking starts the TV simply stays still, so there's nothing to choose:
+	# one way to retry, under the status that says what's missing.
 	if not tracking_working():
-		result.append(menu.tile(c.action("welcome.view.connect", "Connect glasses", func(): h.use_tracking(true); menu.refresh(), "Connects or retries the glasses' head tracking.", false, ""), "glasses", "", "tracking", 2))
-		result.append(menu.tile(c.action("welcome.view.fixed", "Use fixed view", func(): h.use_tracking(false); h.recenter(); menu.refresh(), "Keeps the TV still. This is also how CRT XR plays on a normal screen.", false, ""), "view", "", "tracking", 2))
+		var connect: Dictionary = c.action("welcome.view.connect", "Connect glasses", func(): h.use_tracking(true); menu.refresh(), "Plug in the glasses, then connect. Until then the TV stays still in front of you; this can wait for View & glasses › Tracking.", false, "")
+		connect["row_icon"] = "glasses"
+		result.append(connect)
 	var recentre: Dictionary = c.action("welcome.view.recentre", "Look straight ahead, then press", func(): h.recenter(); menu.notify("View recentred"), "Centres the TV in front of you. {R3} does this any time, in a game too.", false, "")
 	recentre["row_icon"] = "view"; recentre["value_inputs"] = ["R3"]
 	result.append(recentre)
@@ -311,7 +317,8 @@ func library_items() -> Array:
 		result.append(menu.tile(c.action("welcome.library.sd", "SD card", func(): choosing = "library"; menu.games.open_cards(), "Browse a mounted SD card.", false, ""), "sd", "", "find", 3))
 	result.append(menu.tile(c.action("welcome.library.path", "Type a path", func(): choosing = "library"; menu.games.enter_folder_path(), "Enter a folder or a network share path.", false, ""), "network", "", "find", 3))
 	for item in result.slice(result.size() - 3): item["section"] = find
-	result.append(region_row())
+	# Console names wait for the found page, beside the consoles they name (the
+	# region is already suggested): here they only pushed the page past its fold.
 	result.append(menu.entry(c.action("welcome.library.media", "Add videos & music", func(): go("media"), "Optional. Point CRT XR at your own videos and albums.", false, "›"), "ALSO ON THIS TV", "video"))
 	result.append(pinned(c.action("welcome.library.later", "Not now: I'll add games later", func(): go("comfort"), "Plain files or single-game ZIPs. Box art scraped by EmuDeck, ES-DE or RetroDECK shows automatically.")))
 	return result
@@ -350,7 +357,7 @@ func comfort_items() -> Array:
 		"Soft PAL colour blending and analog texture.", "NTSC colour bleed and classic composite artifacts."]
 	var custom: bool = not pictures.applied_preset() in pictures.PRESET_IDS
 	var offset: int = 1 if custom else 0
-	var picture := {"id": "welcome.picture", "label": "Picture style", "kind": "choice", "choices": (["Current picture"] if custom else []) + pictures.PRESET_NAMES, "section": "PICTURE", "row_icon": "tv", "visual": false,
+	var picture := {"id": "welcome.picture", "label": "Picture style", "kind": "choice", "choices": ([pictures.custom_name() if pictures.custom_name() == "Standard" else "Current picture"] if custom else []) + pictures.PRESET_NAMES, "section": "PICTURE", "row_icon": "tv", "visual": false,
 		"getter": func(): return pictures.PRESET_IDS.find(pictures.applied_preset()) + offset,
 		"setter": func(value):
 			if int(value) >= offset: pictures.apply_preset(pictures.PRESET_IDS[int(value) - offset]),
@@ -536,8 +543,10 @@ func view_status() -> Control:
 	line.add_child(RowIcon.new("glasses", MenuSkin.TEXT))
 	var words := VBoxContainer.new(); words.add_theme_constant_override("separation", 2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var title_text := "Playing on this screen"
-	var detail := "The TV stays still. Connect glasses later in View & glasses › Tracking."
+	# Glasses chosen, nothing tracking yet: say what's missing, not "this screen",
+	# which is the other choice below.
+	var title_text := "Glasses not connected yet"
+	var detail := "The TV stays still in front of you until head tracking starts."
 	var dot := MenuSkin.MUTED
 	if host.flat_screen:
 		title_text = "Flat view: the game fills this screen"
@@ -658,7 +667,7 @@ func done_parts() -> Array[Control]:
 	if not h.default_rom_dir.is_empty(): library = (menu.count_caption(games, "game") + " · " + menu.count_caption(consoles, "console")) if games > 0 else place_name(h.default_rom_dir)
 	var tracking := "On · " + str(h.provider.status) if tracking_working() else "Fixed view"
 	var preset: String = menu.pictures.applied_preset()
-	var picture: String = menu.pictures.PRESET_NAMES[menu.pictures.PRESET_IDS.find(preset)] if preset in menu.pictures.PRESET_IDS else "Custom"
+	var picture: String = menu.pictures.PRESET_NAMES[menu.pictures.PRESET_IDS.find(preset)] if preset in menu.pictures.PRESET_IDS else menu.pictures.custom_name()
 	var media: Array = []
 	if not h.video_dir.is_empty(): media.append("Videos")
 	if not h.music_folder.is_empty(): media.append("Music")

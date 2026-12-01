@@ -40,7 +40,7 @@ func run():
 	check(tile.size() == 1 and str(tile[0].help).begins_with("This game"), "The pause menu's Settings says it opens this game")
 	tile[0].action.call(); await settle()
 	check(menu.mode == "this_game" and menu.heading.text != "" and menu.subtitle.text.ends_with("Same as your setup"), "During play, Settings opens This game: %s" % menu.subtitle.text)
-	check(menu.items.any(func(row): return row.id == "this_game.same") and menu.items.filter(func(row): return row.id == "this_game.reset")[0].get("disabled", false), "Nothing different yet, so nothing to reset")
+	check(menu.items.any(func(row): return row.id == "this_game.same") and not menu.items.any(func(row): return row.id == "this_game.reset"), "Nothing different yet, so one line says so and there's no Reset")
 	check(["Picture", "Emulator options", "Controls", "All SNES games", "All settings"].all(func(name): return name in labels(menu)), "It leads to this game's picture, options and controls, the console's page and all settings: %s" % [labels(menu)])
 
 	# Give it its own picture value, emulator option and layout.

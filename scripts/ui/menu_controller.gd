@@ -1979,6 +1979,9 @@ func _render(incremental: bool) -> void:
 	if mode=="library" and not scan_preferred_id.is_empty(): preferred=scan_preferred_id
 	# Setup's results land on Next, so A carries on; the rows above are optional.
 	if preferred.is_empty() and mode=="welcome" and welcome.step=="found": preferred="welcome.next"
+	# Typing starts on the letters, not the number row above them: names and
+	# searches are mostly letters, and Q is where a typist's hand expects to be.
+	if preferred.is_empty() and keys.active(): preferred="key.q"
 	if preferred.is_empty() and mode in ["games","recent","favourites","most_played","added","diary"]:
 		# Land on the first game rather than the Jump to letter tool above it.
 		for row in rows:

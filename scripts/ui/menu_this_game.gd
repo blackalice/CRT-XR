@@ -119,15 +119,16 @@ func items() -> Array:
 			row["section"] = "Different from your setup"
 			row["section_detail"] = "Everything else follows your %s and all-games settings." % console_name()
 		rows.append(row)
+	# With nothing of its own, one plain line says so; Reset appears once there's
+	# something to reset, rather than greyed out beside it.
 	if found.is_empty():
-		rows.append(catalog.unavailable(catalog.action("this_game.same", "Nothing different", func(): pass, "", true, ""),
-			"This game follows your %s and all-games settings. Changes you make while it plays are kept for it." % console_name()))
-		rows[0]["section"] = "Different from your setup"
-	var reset: Dictionary = catalog.unavailable(catalog.action("this_game.reset", "Reset this game…", confirm_reset,
-		"Its picture, TV, look, emulator options and controls go back to your %s and all-games settings. Saves and its resume point are kept." % console_name(), found.is_empty(), ""),
-		"Nothing to reset: it already follows your setup.")
-	reset["emphasis"] = "danger"
-	rows.append(reset)
+		rows.append(catalog.unavailable(catalog.action("this_game.same", "Follows your %s settings" % console_name(), func(): pass, "", true, ""),
+			"Changes you make while it plays are kept for this game only."))
+	else:
+		var reset: Dictionary = catalog.action("this_game.reset", "Reset this game…", confirm_reset,
+			"Its picture, TV, look, emulator options and controls go back to your %s and all-games settings. Saves and its resume point are kept." % console_name(), false, "")
+		reset["emphasis"] = "danger"
+		rows.append(reset)
 	var registry = Registry()
 	var plugin_id := str(registry.SYSTEMS.get(system, {}).get("plugin_id", ""))
 	var change: Array = []

@@ -111,8 +111,8 @@ func run() -> void:
 
 	# Your view: status, recentring, TV placement and where the menu sits.
 	await shot("02-view")
-	check(texts(menu.column).contains("Playing on this screen"), "Fixed view is described plainly")
-	check(row_ids().has("welcome.view.connect") and row_ids().has("welcome.view.fixed"), "Without tracking, Connect glasses and Use fixed view are offered")
+	check(texts(menu.column).contains("Glasses not connected yet") and not texts(menu.column).contains("Playing on this screen"), "Without tracking, the status says what's missing, not the other choice")
+	check(row_ids().has("welcome.view.connect") and not row_ids().has("welcome.view.fixed"), "Without tracking, only Connect glasses is offered")
 	key(KEY_ESCAPE); await settle()
 	check(app.settings_panel.visible and menu.mode == "welcome" and menu.help_label.text.contains("skip"), "Escape outside Controls says how to leave instead of closing setup")
 	for floating in [false, true]:
@@ -144,7 +144,7 @@ func run() -> void:
 	await shot("04-library")
 	check(menu.subtitle.text.ends_with("Step 3 of 4"), "Game library is step 3")
 	check(row_ids().has("welcome.library.browse") and row_ids().has("welcome.library.later"), "Library offers Browse folders and Not now")
-	check(row_ids().has("welcome.region") and row_ids().has("welcome.library.media"), "Library also offers console names and optional videos & music")
+	check(not row_ids().has("welcome.region") and row_ids().has("welcome.library.media"), "Library offers optional videos & music; console names wait for the consoles found")
 	menu.select("welcome.library.browse", false); menu.activate(); await settle()
 	check(menu.mode == "browser" and welcome.choosing == "library", "Browse folders opens the folder browser for setup")
 	menu.back(); await settle()

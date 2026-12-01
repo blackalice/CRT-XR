@@ -1009,7 +1009,7 @@ func category_pages(category: int) -> Array:
 					var copy: Dictionary=source.duplicate(); copy.id="quick."+source.id; quick.append(copy)
 			# Custom restores your own tuned picture; saved looks follow the built-in ones.
 			var preset_ids: Array = [""]+menu.pictures.PRESET_IDS
-			var preset_names: Array = ["Custom"]+menu.pictures.PRESET_NAMES
+			var preset_names: Array = [menu.pictures.custom_name()]+menu.pictures.PRESET_NAMES
 			for i in range(menu.pictures.MY_PRESET_COUNT):
 				if menu.pictures.my_preset_saved(i): preset_ids.append("mine.%d" % i); preset_names.append(menu.pictures.my_preset_name(i))
 			quick.append({"id":"quick.preset","label":"Picture look","kind":"choice","choices":preset_names,"getter":func(): return maxi(0,preset_ids.find(menu.pictures.applied_preset())),"setter":func(value):

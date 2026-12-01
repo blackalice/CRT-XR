@@ -39,7 +39,7 @@ func run():
 	# The historical values remain the defaults, but are no longer an app preset.
 	app.picture_preset_id="showcase"
 	app.picture_preset_signature=app.menu.pictures.picture_signature()
-	check(app.menu.pictures.preset_caption()=="Custom","Historical Showcase preferences remain usable as a custom picture")
+	check(app.menu.pictures.preset_caption()=="Standard","Historical Showcase preferences are the default picture, named Standard")
 	app.apply_picture_preset("ntsc")
 	check(app.world.picture.mode==1 and app.scanlines>=.6 and app.world.picture.values.phase_noise>=.2,"Other composite presets are visibly stronger")
 	app.apply_picture_preset("clean")

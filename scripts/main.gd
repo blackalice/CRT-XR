@@ -56,6 +56,8 @@ var video_bars: Array = []
 var notice_time := 0.0
 var picture_preset_id := ""
 var picture_preset_signature := ""
+## picture_signature() of the built-in default picture, set at start-up.
+var default_picture_signature := ""
 ## The room preset in use and the room it set, as for picture presets.
 var room_preset_id := ""
 var room_preset_signature := ""
@@ -691,6 +693,11 @@ func start_application() -> void:
 	var showcase_defaults := Showcase.config()
 	SettingsStore.copy_sections(showcase_defaults,defaults,showcase_defaults.get_sections())
 	restore_settings(settings_store.read("user://settings.cfg", defaults))
+	# The picture a new profile starts with, so menus can call it Standard rather
+	# than Custom (menu_pictures.gd compares the same sections the same way).
+	var default_picture := ConfigFile.new()
+	SettingsStore.copy_sections(defaults,default_picture,PICTURE_SECTIONS)
+	default_picture_signature = default_picture.encode_to_text()
 	# New users see first-run setup. Settings saved before it existed, with no
 	# [welcome] entry, belong to someone already set up.
 	var stored: ConfigFile = settings_store.read("user://settings.cfg")
