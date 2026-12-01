@@ -87,6 +87,19 @@ static func duration(seconds: int) -> String:
 	if hours >= 100 or minutes % 60 == 0: return "%dh" % hours
 	return "%dh %dm" % [hours, minutes % 60]
 
+## A renamed file keeps its place in Recent and Favourites, its last played
+## time and its total.
+func rename(from: String, to: String) -> bool:
+	if from == to or from.is_empty() or to.is_empty(): return true
+	for list in [recent, favourites]:
+		var index: int = list.find(from)
+		if index < 0: continue
+		if to in list: list.remove_at(index)
+		else: list[index] = to
+	if played_at.has(from): played_at[to] = maxi(int(played_at[from]), last_played(to)); played_at.erase(from)
+	if play_seconds.has(from): play_seconds[to] = play_time(to) + play_time(from); play_seconds.erase(from)
+	return write()
+
 func toggle(game: String) -> bool:
 	var previous := favourites.duplicate()
 	if game in favourites: favourites.erase(game)

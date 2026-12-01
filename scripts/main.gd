@@ -314,6 +314,12 @@ var last_game_path := ""
 ## Unpaused play of the running game not yet added to its total.
 var play_clock_game := ""
 var play_clock := 0.0
+## Dated sessions for the Diary, keyed by the game's content hash like its saves.
+var play_diary := preload("res://scripts/content/play_diary.gd").new()
+## The running game's content hash and console, taken once it's playing;
+## "demo" for demo games, which the diary leaves out.
+var play_clock_hash := ""
+var play_clock_system := ""
 ## Seconds of unpaused play since the current game loaded: Pause's "Current session".
 ## Unlike play_clock it is never flushed to the history, only reset by a new game.
 var session_seconds := 0.0
@@ -623,7 +629,9 @@ func start_application() -> void:
 		profile_boot_action("programme", func(): show_programme(active, emulator.fps, emulator.shown_aspect()))
 		# The outgoing game keeps its play; the clock starts again for the new one.
 		save_play_clock()
+		play_diary.end()
 		play_clock_game = emulator.rom_path if active else ""
+		play_clock_hash = ""
 		play_clock = 0.0
 		session_seconds = 0.0
 		if active:
@@ -943,7 +951,8 @@ func _process(delta: float) -> void:
 	if emulator.gamepad.poll_hold_select():
 		if settings_panel.visible and menu.mode == "welcome": menu.welcome.menu_shortcut()
 		else: toggle_settings()
-	track_play_time(delta)
+	# Waking from sleep hands back one long frame: it isn't play.
+	track_play_time(minf(delta, 0.25))
 	if video.loaded and not video.paused:
 		video_checkpoint += delta
 		if video_checkpoint >= VIDEO_CHECKPOINT_SECONDS: remember_video_position()
@@ -1238,6 +1247,9 @@ func use_tracking(real_tracking: bool) -> void:
 func track_play_time(delta: float) -> void:
 	if play_clock_game.is_empty() or not emulator.loaded or emulator.paused or not loading_path.is_empty(): return
 	if emulator.rom_path != play_clock_game: return
+	if play_clock_hash.is_empty() and not emulator.rom_hash.is_empty():
+		play_clock_hash = "demo" if preload("res://scripts/content/demo_shelf.gd").is_demo(play_clock_game) else emulator.rom_hash
+		play_clock_system = emulator.system_id
 	play_clock += delta
 	session_seconds += delta
 	if play_clock >= PLAY_CLOCK_SAVE_SECONDS: save_play_clock()
@@ -1248,6 +1260,8 @@ func save_play_clock() -> void:
 	if seconds <= 0 or play_clock_game.is_empty(): return
 	play_clock -= seconds
 	play_history.add_play_time(play_clock_game, seconds)
+	if not play_clock_hash in ["", "demo"]:
+		play_diary.record({"hash": play_clock_hash, "system": play_clock_system, "path": play_clock_game, "title": GameTitle.of(play_clock_game)}, seconds)
 
 func request_exit() -> void:
 	save_play_clock()
