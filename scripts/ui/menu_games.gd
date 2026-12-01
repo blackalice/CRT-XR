@@ -905,7 +905,12 @@ func info_subtitle() -> String:
 ## The page's readings, in order: [{title, text, source}]. Your gamelist's
 ## description first, then the article's sections. (Achievements have a card
 ## and a page of their own.)
+## The panel's first part is the game's details: its facts, title screen and
+## screenshot (details_view). The readings follow it.
 func info_sections() -> Array:
+	return [{"title": "Details", "text": "", "source": "", "details": true}] + reading_sections()
+
+func reading_sections() -> Array:
 	var result: Array = []
 	var mine := str(local_info().get("description", ""))
 	if not mine.is_empty(): result.append({"title": "About", "text": mine, "source": "From your gamelist"})
@@ -932,6 +937,7 @@ func step_info_section(step: int) -> void:
 ## page around it, its scroll and the selection stay as they are.
 var info_tabs: Array = []
 var info_strip: Dictionary = {}
+var info_details: Control = null
 var info_words: Label = null
 var info_credit: Label = null
 var info_box: Control = null
@@ -941,8 +947,11 @@ func show_info_section() -> void:
 	if info_words == null or not is_instance_valid(info_words) or parts.is_empty() or info_tabs.size() != parts.size():
 		menu.refresh(); return
 	info_section = clampi(info_section, 0, parts.size() - 1)
-	info_words.text = str(parts[info_section].text)
-	if info_credit != null and is_instance_valid(info_credit): info_credit.text = str(parts[info_section].source)
+	var details: bool = parts[info_section].get("details", false)
+	info_words.text = str(parts[info_section].text); info_words.visible = not details
+	if info_credit != null and is_instance_valid(info_credit):
+		info_credit.text = str(parts[info_section].source); info_credit.visible = not details and not info_credit.text.is_empty()
+	if info_details != null and is_instance_valid(info_details): info_details.visible = details
 	menu.choose_tab(info_strip, info_section)
 	# Reading further down: start the new part at its top, tabs in view.
 	# Otherwise the page stays exactly where it is.
@@ -1034,15 +1043,14 @@ func picture_texture(file: String) -> Texture2D:
 func info_text_size(size: int) -> int:
 	return size + (2 if host.menu_large_text else 0)
 
-const PICTURE_HEIGHT := 120.0
 
 const COVER_SIZE := Vector2(150, 150)
-const SIDE_WIDTH := 270.0
+const PICTURE_WIDTH := 240.0
 
 ## The page around its buttons, in two bands. A banner: the cover in a square
 ## box (portrait, landscape and square art all fit it whole) beside Play,
-## Favourite, Settings and the Achievements card. Below it the text in parts
-## (L1 / R1), with a side panel of facts and the title screen and screenshot.
+## Favourite, Settings and the Achievements card. Below it one full-width panel
+## in parts (L1 / R1): Details (facts, title screen, screenshot), then the text.
 ## The game's name is the menu's own heading, and its console, year and
 ## developer the line under it, so nothing here repeats them.
 func decorate_info(column: VBoxContainer) -> void:
@@ -1069,43 +1077,42 @@ func decorate_info(column: VBoxContainer) -> void:
 		if row.item.id != "game_info.achievements": continue
 		if row.item.has("progress"): row.words.add_child(menu.achievements_page.bar(float(row.item.progress)))
 		row.get_parent().remove_child(row); actions.add_child(row)
-	var body := HBoxContainer.new(); body.add_theme_constant_override("separation", 14)
-	var reading := text_panel(more); reading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	reading.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	body.add_child(reading)
-	body.add_child(side_panel())
-	var top: Array[Control] = [banner, body]
+	# Below it, one full-width panel to read: Details first, then the article.
+	var top: Array[Control] = [banner, text_panel(more)]
 	for i in range(top.size()):
 		column.add_child(top[i]); column.move_child(top[i], i)
 
-## Facts in one column, then the title screen and screenshot side by side.
-func side_panel() -> Control:
-	var side := VBoxContainer.new(); side.add_theme_constant_override("separation", 10)
-	side.custom_minimum_size.x = SIDE_WIDTH; side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+## The Details part: facts in two columns, then the title screen and
+## screenshot side by side, each in the same 4:3 slot.
+func details_view() -> Control:
+	var view := VBoxContainer.new(); view.add_theme_constant_override("separation", 14)
 	var lines := info_facts()
 	if not lines.is_empty():
-		var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 10))
-		var list := VBoxContainer.new(); list.add_theme_constant_override("separation", 5); box.add_child(list)
-		for line in lines: list.add_child(fact_row(line, true))
-		side.add_child(box)
+		var grid := GridContainer.new(); grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 24); grid.add_theme_constant_override("v_separation", 7)
+		var rows_each: int = ceili(lines.size() / 2.0)
+		for i in range(rows_each):
+			for half in [0, rows_each]:
+				var index: int = i + half
+				var cell := fact_row(lines[index] if index < lines.size() else [], false)
+				cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				grid.add_child(cell)
+		view.add_child(grid)
 	var pictures := info_picture_files()
 	if not pictures.is_empty():
-		var strip := GridContainer.new(); strip.columns = 2
-		strip.add_theme_constant_override("h_separation", 8); strip.add_theme_constant_override("v_separation", 8)
-		var each := (SIDE_WIDTH - 8.0) / 2.0
+		var strip := HBoxContainer.new(); strip.add_theme_constant_override("separation", 12)
 		for file in pictures:
 			var texture := picture_texture(file)
 			if texture == null: continue
-			var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 3))
+			var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("061440"), Color("3858a0"), 2, 3))
 			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			# The same 4:3 slot each, the picture whole inside it.
 			var picture := TextureRect.new(); picture.texture = texture; picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			picture.custom_minimum_size = Vector2(each - 6.0, (each - 6.0) * 0.75)
+			picture.custom_minimum_size = Vector2(PICTURE_WIDTH, PICTURE_WIDTH * 0.75)
 			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			frame.add_child(picture); strip.add_child(frame)
-		if strip.get_child_count() > 0: side.add_child(strip)
-	return side
+		if strip.get_child_count() > 0: view.add_child(strip)
+	return view
 
 ## One detail: its name, then its value on one line, trimmed.
 func fact_row(line: Array, narrow: bool) -> Control:
@@ -1127,31 +1134,31 @@ func text_panel(more: Control) -> Control:
 	var inner := VBoxContainer.new(); inner.add_theme_constant_override("separation", 8); box.add_child(inner)
 	var parts := info_sections()
 	info_section = clampi(info_section, 0, maxi(parts.size() - 1, 0))
-	info_tabs = []; info_strip = {}; info_words = null; info_credit = null; info_box = box
+	info_tabs = []; info_strip = {}; info_words = null; info_credit = null; info_details = null; info_box = box
 	if parts.size() > 1:
 		# Settings' own tab strip: one line, scrolling sideways to keep the chosen part in view.
 		info_strip = menu.tab_strip(parts.map(func(part): return str(part.title)), info_section,
 			func(index: int): info_section = index; show_info_section(), 16)
 		info_tabs = info_strip.tabs
 		inner.add_child(info_strip.bar)
-	if parts.is_empty():
-		var waiting := Label.new(); waiting.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		waiting.text = info_status if not info_status.is_empty() else "No description yet."
-		waiting.add_theme_font_size_override("font_size", info_text_size(18)); waiting.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
-		inner.add_child(waiting)
-	else:
-		var part: Dictionary = parts[info_section]
-		var about := Label.new(); about.text = str(part.text); about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		about.add_theme_font_size_override("font_size", info_text_size(19) + (1 if host.menu_large_text else 0))
-		about.add_theme_color_override("font_color", menu.MenuSkin.TEXT)
-		inner.add_child(about); info_words = about
-		var credit := Label.new(); credit.text = str(part.source); credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		credit.add_theme_font_size_override("font_size", 14); credit.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
-		inner.add_child(credit); info_credit = credit
-		if not info_status.is_empty() and info_source().busy != info_path:
-			var problem := Label.new(); problem.text = info_status; problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			problem.add_theme_font_size_override("font_size", 14); problem.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
-			inner.add_child(problem)
+	var part: Dictionary = parts[info_section]
+	var details: bool = part.get("details", false)
+	info_details = details_view(); info_details.visible = details
+	inner.add_child(info_details)
+	var about := Label.new(); about.text = str(part.text); about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	about.add_theme_font_size_override("font_size", info_text_size(19) + (1 if host.menu_large_text else 0))
+	about.add_theme_color_override("font_color", menu.MenuSkin.TEXT); about.visible = not details
+	inner.add_child(about); info_words = about
+	var credit := Label.new(); credit.text = str(part.source); credit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	credit.add_theme_font_size_override("font_size", 14); credit.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
+	credit.visible = not details and not credit.text.is_empty()
+	inner.add_child(credit); info_credit = credit
+	# A look-up under way, or what went wrong with the last one.
+	var status := info_status if not info_status.is_empty() else ("No description yet." if parts.size() == 1 else "")
+	if not status.is_empty() and (info_source().busy != info_path or parts.size() == 1):
+		var problem := Label.new(); problem.text = status; problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		problem.add_theme_font_size_override("font_size", 15); problem.add_theme_color_override("font_color", menu.MenuSkin.MUTED)
+		inner.add_child(problem)
 	if more != null:
 		more.get_parent().remove_child(more); inner.add_child(more)
 	return box
