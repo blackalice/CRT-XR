@@ -855,14 +855,17 @@ func info_items() -> Array:
 	# each: three tiles share the column beside the cover.
 	var play: Dictionary = menu.tile(c.action("game_info.play", "Play", func(): select_file(path, info_versions), "", not FileAccess.file_exists(path), ""), "play", "primary", "info", 3)
 	result.append(play)
+	# Favourite keeps its word either way; the heart fills when it is one.
 	var favourite: bool = path in host.play_history.favourites
-	result.append(menu.tile(c.action("game_info.favourite", "Unfavourite" if favourite else "Favourite", func():
+	result.append(menu.tile(c.action("game_info.favourite", "Favourite", func():
 		if not host.play_history.toggle(path): menu.show_error("Favourite could not be saved. Check user-folder permissions."); return
-		menu.render(), "", false, ""), "heart", "", "info", 3))
+		menu.refresh(), "Unmark this game as a favourite." if favourite else "Add it to Favourites.", false, ""), "heart" if favourite else "heart_outline", "", "info", 3))
 	# Its own settings, from here without starting it.
 	result.append(menu.tile(c.action("game_info.settings", "Settings", func(): menu.this_game.open_file(path),
 		"What this game does differently from your setup, and Reset this game.", not FileAccess.file_exists(path), ""), "gear", "", "info", 3))
-	# RetroAchievements: a card of its own between the pictures and the text,
+	# One line each, trimmed rather than wrapped onto a second.
+	for tile in result: tile["inline"] = true
+	# RetroAchievements: a card under the buttons, in the banner,
 	# opening the game's Achievements page (menu_achievements.gd).
 	var achievements: Dictionary = menu.achievements_page.card(path, info_system(path))
 	if not achievements.is_empty(): result.append(achievements)
@@ -889,8 +892,15 @@ static func short_text(text: String, limit: int) -> String:
 func info_heading() -> String:
 	return info_label
 
+## The line under the name: console · year · developer.
 func info_subtitle() -> String:
-	return str(menu.library.Registry.SYSTEMS.get(info_system(info_path), {}).get("name", "Game"))
+	var parts := PackedStringArray([str(menu.library.Registry.SYSTEMS.get(info_system(info_path), {}).get("name", "Game"))])
+	for line in info_facts():
+		if line[0] == "Released":
+			var year := RegEx.create_from_string("[0-9]{4}").search(str(line[1]))
+			if year != null: parts.append(year.get_string())
+		elif line[0] == "Developer": parts.append(str(line[1]))
+	return " · ".join(parts)
 
 ## The page's readings, in order: [{title, text, source}]. Your gamelist's
 ## description first, then the article's sections. (Achievements have a card
@@ -921,6 +931,7 @@ func step_info_section(step: int) -> void:
 ## The text panel's tabs and words, kept so a new part swaps in place: the
 ## page around it, its scroll and the selection stay as they are.
 var info_tabs: Array = []
+var info_strip: Dictionary = {}
 var info_words: Label = null
 var info_credit: Label = null
 var info_box: Control = null
@@ -932,15 +943,11 @@ func show_info_section() -> void:
 	info_section = clampi(info_section, 0, parts.size() - 1)
 	info_words.text = str(parts[info_section].text)
 	if info_credit != null and is_instance_valid(info_credit): info_credit.text = str(parts[info_section].source)
-	for i in range(info_tabs.size()): style_info_tab(info_tabs[i], i == info_section)
+	menu.choose_tab(info_strip, info_section)
 	# Reading further down: start the new part at its top, tabs in view.
 	# Otherwise the page stays exactly where it is.
 	var top: float = info_box.global_position.y - menu.scroll.global_position.y
 	if top < 0.0: menu.scroll.scroll_vertical = int(menu.scroll.scroll_vertical + top)
-
-func style_info_tab(tab: Button, chosen: bool) -> void:
-	tab.flat = not chosen
-	tab.add_theme_color_override("font_color", menu.MenuSkin.TEXT if chosen else menu.MenuSkin.MUTED)
 
 ## Up on a page scrolled past the selected button scrolls back first, rather
 ## than jumping to the button above.
@@ -1029,67 +1036,76 @@ func info_text_size(size: int) -> int:
 
 const PICTURE_HEIGHT := 120.0
 
-## The page around its buttons: cover and facts side by side, the pictures,
-## then the text in parts (L1 / R1), the page scrolling past the buttons.
+const COVER_SIZE := Vector2(150, 150)
+const SIDE_WIDTH := 270.0
+
+## The page around its buttons, in two bands. A banner: the cover in a square
+## box (portrait, landscape and square art all fit it whole) beside Play,
+## Favourite, Settings and the Achievements card. Below it the text in parts
+## (L1 / R1), with a side panel of facts and the title screen and screenshot.
+## The game's name is the menu's own heading, and its console, year and
+## developer the line under it, so nothing here repeats them.
 func decorate_info(column: VBoxContainer) -> void:
 	var path := info_path
-	var hero := HBoxContainer.new(); hero.add_theme_constant_override("separation", 22)
-	hero.add_child(cover_panel(path, Vector2(200, 228)))
-	var facts := VBoxContainer.new(); facts.add_theme_constant_override("separation", 6); facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var lines := info_facts()
-	# Two columns once there are many, so the buttons stay beside the cover.
-	var split := lines.size() > 6
-	var grid := GridContainer.new(); grid.columns = 2 if split else 1
-	grid.add_theme_constant_override("h_separation", 18); grid.add_theme_constant_override("v_separation", 6)
-	var rows_each: int = ceili(lines.size() / 2.0) if split else lines.size()
-	for i in range(rows_each):
-		for half in ([0, rows_each] if split else [0]):
-			var index: int = i + half
-			grid.add_child(fact_row(lines[index] if index < lines.size() else [], split))
-	facts.add_child(grid)
-	hero.add_child(facts)
-	# Play, Favourite and Settings sit under the facts, beside the cover.
-	var gap := Control.new(); gap.custom_minimum_size.y = 6; facts.add_child(gap)
+	var banner := HBoxContainer.new(); banner.add_theme_constant_override("separation", 18)
+	banner.add_child(cover_panel(path, COVER_SIZE))
+	var actions := VBoxContainer.new(); actions.add_theme_constant_override("separation", 8)
+	actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL; actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	banner.add_child(actions)
+	# Only a name too long for the heading even at its smallest is spelt out here.
+	if menu.heading_trimmed:
+		var whole := Label.new(); whole.text = info_label; whole.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		whole.add_theme_font_size_override("font_size", info_text_size(18))
+		menu.MenuSkin.weigh(whole, menu.MenuSkin.SEMIBOLD); menu.MenuSkin.shadow(whole)
+		actions.add_child(whole)
 	var more: Control = null
 	for row in menu.rows:
 		var tiles: Control = row.get_parent()
 		if tiles.get_parent() == null or not tiles is GridContainer: continue
-		if row.item.get("group", "") == "info" and tiles.get_parent() != facts:
-			tiles.get_parent().remove_child(tiles); facts.add_child(tiles)
+		if row.item.get("group", "") == "info" and tiles.get_parent() != actions:
+			tiles.get_parent().remove_child(tiles); actions.add_child(tiles)
 		elif row.item.get("group", "") == "info_more": more = tiles
-	var top: Array[Control] = [hero]
-	# A long name is trimmed in the heading: the page spells it out in full.
-	var full := info_label
-	if full.length() > 26:
-		var whole := Label.new(); whole.text = full; whole.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		whole.add_theme_font_size_override("font_size", info_text_size(22) + 1)
-		menu.MenuSkin.weigh(whole, menu.MenuSkin.SEMIBOLD); menu.MenuSkin.shadow(whole)
-		top.push_front(whole)
-	var pictures := info_picture_files()
-	if not pictures.is_empty():
-		var strip := HBoxContainer.new(); strip.add_theme_constant_override("separation", 10)
-		for file in pictures:
-			var texture := picture_texture(file)
-			if texture == null: continue
-			var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 4))
-			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			# Each at its own shape, short enough to leave the text in view.
-			var picture := TextureRect.new(); picture.texture = texture; picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			picture.custom_minimum_size = Vector2(PICTURE_HEIGHT * texture.get_width() / maxf(texture.get_height(), 1.0), PICTURE_HEIGHT)
-			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			frame.add_child(picture); strip.add_child(frame)
-		if strip.get_child_count() > 0: top.append(strip)
 	for row in menu.rows:
 		if row.item.id != "game_info.achievements": continue
 		if row.item.has("progress"): row.words.add_child(menu.achievements_page.bar(float(row.item.progress)))
-		var block: Control = row
-		while block.get_parent() != column and block.get_parent() is Control: block = block.get_parent()
-		if block.get_parent() == column: top.append(block)
-	top.append(text_panel(more))
+		row.get_parent().remove_child(row); actions.add_child(row)
+	var body := HBoxContainer.new(); body.add_theme_constant_override("separation", 14)
+	var reading := text_panel(more); reading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reading.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	body.add_child(reading)
+	body.add_child(side_panel())
+	var top: Array[Control] = [banner, body]
 	for i in range(top.size()):
-		if top[i].get_parent() == null: column.add_child(top[i])
-		column.move_child(top[i], i)
+		column.add_child(top[i]); column.move_child(top[i], i)
+
+## Facts in one column, then the title screen and screenshot side by side.
+func side_panel() -> Control:
+	var side := VBoxContainer.new(); side.add_theme_constant_override("separation", 10)
+	side.custom_minimum_size.x = SIDE_WIDTH; side.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var lines := info_facts()
+	if not lines.is_empty():
+		var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 10))
+		var list := VBoxContainer.new(); list.add_theme_constant_override("separation", 5); box.add_child(list)
+		for line in lines: list.add_child(fact_row(line, true))
+		side.add_child(box)
+	var pictures := info_picture_files()
+	if not pictures.is_empty():
+		var strip := GridContainer.new(); strip.columns = 2
+		strip.add_theme_constant_override("h_separation", 8); strip.add_theme_constant_override("v_separation", 8)
+		var each := (SIDE_WIDTH - 8.0) / 2.0
+		for file in pictures:
+			var texture := picture_texture(file)
+			if texture == null: continue
+			var frame := PanelContainer.new(); frame.add_theme_stylebox_override("panel", menu.MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 3))
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			# The same 4:3 slot each, the picture whole inside it.
+			var picture := TextureRect.new(); picture.texture = texture; picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			picture.custom_minimum_size = Vector2(each - 6.0, (each - 6.0) * 0.75)
+			picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			frame.add_child(picture); strip.add_child(frame)
+		if strip.get_child_count() > 0: side.add_child(strip)
+	return side
 
 ## One detail: its name, then its value on one line, trimmed.
 func fact_row(line: Array, narrow: bool) -> Control:
@@ -1111,21 +1127,13 @@ func text_panel(more: Control) -> Control:
 	var inner := VBoxContainer.new(); inner.add_theme_constant_override("separation", 8); box.add_child(inner)
 	var parts := info_sections()
 	info_section = clampi(info_section, 0, maxi(parts.size() - 1, 0))
-	info_tabs = []; info_words = null; info_credit = null; info_box = box
+	info_tabs = []; info_strip = {}; info_words = null; info_credit = null; info_box = box
 	if parts.size() > 1:
-		var tabs := HBoxContainer.new(); tabs.add_theme_constant_override("separation", 6)
-		var pad: bool = menu.input_kind == "controller"
-		if pad: tabs.add_child(menu.InputGlyph.new("L1", 24.0))
-		for i in range(parts.size()):
-			var tab := Button.new(); tab.text = str(parts[i].title); tab.focus_mode = Control.FOCUS_NONE
-			tab.clip_text = true; tab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			tab.add_theme_font_size_override("font_size", info_text_size(15))
-			style_info_tab(tab, i == info_section)
-			var index := i
-			tab.pressed.connect(func(): info_section = index; show_info_section())
-			tabs.add_child(tab); info_tabs.append(tab)
-		if pad: tabs.add_child(menu.InputGlyph.new("R1", 24.0))
-		inner.add_child(tabs)
+		# Settings' own tab strip: one line, scrolling sideways to keep the chosen part in view.
+		info_strip = menu.tab_strip(parts.map(func(part): return str(part.title)), info_section,
+			func(index: int): info_section = index; show_info_section(), 16)
+		info_tabs = info_strip.tabs
+		inner.add_child(info_strip.bar)
 	if parts.is_empty():
 		var waiting := Label.new(); waiting.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		waiting.text = info_status if not info_status.is_empty() else "No description yet."

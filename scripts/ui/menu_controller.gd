@@ -981,6 +981,71 @@ func reveal_section_tab(tab: Control) -> void:
 	elif right > scroll_x + view: scroll_x = right - view
 	section_scroll.scroll_horizontal = int(maxf(scroll_x, 0.0))
 
+## A tab's look, shared by Settings' sections and the game and Achievements
+## pages: the chosen one shaded with an amber underline.
+func style_tab(tab: Button, chosen: bool) -> void:
+	MenuSkin.weigh(tab,MenuSkin.SEMIBOLD if chosen else MenuSkin.REGULAR)
+	var tab_style := MenuSkin.box(Color("142852") if chosen else Color.TRANSPARENT,MenuSkin.AMBER,0,6)
+	tab_style.content_margin_left=18; tab_style.content_margin_right=18; tab_style.content_margin_top=1; tab_style.content_margin_bottom=1
+	tab_style.set_corner_radius_all(0)
+	# Reach down to the baseline rule so the underline sits on it.
+	tab_style.expand_margin_bottom=SECTION_UNDERLINE_REACH
+	if chosen: tab_style.border_width_bottom=3
+	tab.add_theme_stylebox_override("normal",tab_style)
+	tab.add_theme_stylebox_override("pressed",tab_style)
+	var hover_style: StyleBoxFlat=tab_style.duplicate(); hover_style.bg_color=Color("102860")
+	tab.add_theme_stylebox_override("hover",hover_style)
+	tab.add_theme_color_override("font_color",MenuSkin.TEXT if chosen else MenuSkin.MUTED)
+
+## A strip of tabs like Settings' own, for a page's panel: one line that scrolls
+## sideways to keep the chosen tab in view, L1 / R1 at its ends with a pad,
+## and "2 / 5" when there are more than fit. {bar, tabs, scroll, position}.
+func tab_strip(titles: Array, chosen: int, pick: Callable, font_size := 17) -> Dictionary:
+	var bar := HBoxContainer.new(); bar.add_theme_constant_override("separation",6)
+	var pad: bool = input_kind=="controller" and titles.size()>1
+	if pad: bar.add_child(InputGlyph.new("L1",24.0))
+	var strip := ScrollContainer.new(); strip.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	strip.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_SHOW_NEVER; strip.vertical_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	strip.follow_focus=false
+	bar.add_child(strip)
+	var margin := MarginContainer.new(); margin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_bottom",SECTION_UNDERLINE_REACH); strip.add_child(margin)
+	var row := HBoxContainer.new(); row.add_theme_constant_override("separation",4); margin.add_child(row)
+	var tabs: Array = []
+	for i in range(titles.size()):
+		var tab := Button.new(); tab.text=str(titles[i]); tab.focus_mode=Control.FOCUS_NONE
+		tab.add_theme_font_size_override("font_size",font_size+(2 if host.menu_large_text else 0))
+		style_tab(tab,i==chosen)
+		var index := i
+		tab.pressed.connect(func(): pick.call(index))
+		row.add_child(tab); tabs.append(tab)
+	var position := Label.new(); position.add_theme_font_size_override("font_size",14); position.add_theme_color_override("font_color",MenuSkin.MUTED)
+	position.size_flags_vertical=Control.SIZE_SHRINK_CENTER; position.text="%d / %d" % [chosen+1,titles.size()]
+	position.visible=titles.size()>1
+	bar.add_child(position)
+	if pad: bar.add_child(InputGlyph.new("R1",24.0))
+	if chosen>=0 and chosen<tabs.size(): reveal_tab_in.call_deferred(strip,tabs[chosen])
+	return {"bar":bar,"tabs":tabs,"scroll":strip,"position":position}
+
+## Marks another tab chosen in a strip made by tab_strip(), and brings it into view.
+func choose_tab(strip: Dictionary, chosen: int) -> void:
+	for i in range(strip.tabs.size()): style_tab(strip.tabs[i],i==chosen)
+	strip.position.text="%d / %d" % [chosen+1,strip.tabs.size()]
+	reveal_tab_in(strip.scroll,strip.tabs[chosen])
+
+## Scrolls a strip so this tab, with a little of its neighbours, is in view.
+func reveal_tab_in(strip: ScrollContainer, tab: Control) -> void:
+	await get_tree().process_frame
+	if not is_instance_valid(tab) or not is_instance_valid(strip): return
+	var view := strip.size.x
+	var slack := 48.0
+	var left := tab.position.x - slack
+	var right := tab.position.x + tab.size.x + slack
+	var scroll_x := float(strip.scroll_horizontal)
+	if left < scroll_x: scroll_x = left
+	elif right > scroll_x + view: scroll_x = right - view
+	strip.scroll_horizontal = int(maxf(scroll_x, 0.0))
+
 func switch_section(delta: int) -> void:
 	if mode!="settings" or preview or drawer_open: return
 	var next := posmod(subsection+delta,catalog.pages(category).size())
@@ -1118,6 +1183,19 @@ func refresh_scope_strip() -> void:
 			pill.add_theme_color_override(state, Color("1a1405") if chosen else MenuSkin.TEXT)
 		pill.pressed.connect(func(): set_scope(index))
 		scope_pills.add_child(pill)
+
+## True when even the smallest size didn't fit and the heading trims the name.
+var heading_trimmed := false
+
+func fit_heading() -> void:
+	heading_trimmed = false
+	var font: Font = heading.get_theme_font("font")
+	var room: float = heading.size.x
+	if font == null or room <= 0.0: return
+	for size in [32, 28, 26, 24]:
+		heading.add_theme_font_size_override("font_size", size)
+		if font.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x <= room: return
+	heading_trimmed = true
 
 func snapshot() -> Dictionary:
 	return {"mode":mode,"category":category,"subsection":subsection}
@@ -1650,7 +1728,7 @@ func _render(incremental: bool) -> void:
 		var tile_counts := {}
 		var tile_numbers := {}
 		var game_grid: GridContainer
-		var game_grid_count := items.filter(func(entry): return entry.get("layout", "")=="game" and entry.has("rom_path")).size()
+		var game_grid_count := items.filter(func(entry): return (entry.get("layout", "")=="game" and entry.has("rom_path")) or int(entry.get("grid_columns", 0)) > 1).size()
 		var game_grid_index := 0
 		for entry in items:
 			if entry.get("layout","")=="tile":
@@ -1726,16 +1804,19 @@ func _render(incremental: bool) -> void:
 				parent=tiles
 				item["tile_index"]=int(tile_numbers.get(named,0)); item["tile_count"]=int(tile_counts[named]); item["tile_columns"]=int(item.get("columns",2))
 				tile_numbers[named]=int(item.tile_index)+1
-			if mode in ["games", "recent", "favourites", "most_played","added"] and host.game_list_columns > 1 and item.get("layout", "") == "game" and item.has("rom_path"):
+			# Rows can ask for columns of their own (the Achievements page's cards).
+			var grid_columns: int = int(item.get("grid_columns", 0))
+			if grid_columns > 1 or (mode in ["games", "recent", "favourites", "most_played","added"] and host.game_list_columns > 1 and item.get("layout", "") == "game" and item.has("rom_path")):
+				if grid_columns <= 1: grid_columns = host.game_list_columns
 				if game_grid == null:
-					game_grid = GridContainer.new(); game_grid.columns = host.game_list_columns
+					game_grid = GridContainer.new(); game_grid.columns = grid_columns
 					game_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 					game_grid.add_theme_constant_override("h_separation", 8); game_grid.add_theme_constant_override("v_separation", 6)
 					column.add_child(game_grid)
 				parent = game_grid
 				item["game_grid"] = true; item["tile_index"] = game_grid_index
-				item["tile_count"] = game_grid_count; item["tile_columns"] = host.game_list_columns
-				item["min_height"] = 104 if host.game_list_columns == 2 else 96
+				item["tile_count"] = game_grid_count; item["tile_columns"] = grid_columns
+				if not item.has("min_height"): item["min_height"] = 104 if grid_columns == 2 else 96
 				game_grid_index += 1
 			if item.get("layout","")=="key":
 				if keyboard==null:
@@ -1843,18 +1924,7 @@ func _render(incremental: bool) -> void:
 			tab.text = str(pages[i].title)
 			tab.focus_mode=Control.FOCUS_NONE
 			tab.add_theme_font_size_override("font_size",20 if host.menu_large_text else 18)
-			MenuSkin.weigh(tab,MenuSkin.SEMIBOLD if i==subsection else MenuSkin.REGULAR)
-			var tab_style := MenuSkin.box(Color("142852") if i==subsection else Color.TRANSPARENT,MenuSkin.AMBER,0,6)
-			tab_style.content_margin_left=18; tab_style.content_margin_right=18; tab_style.content_margin_top=1; tab_style.content_margin_bottom=1
-			tab_style.set_corner_radius_all(0)
-			# Reach down to the baseline rule so the underline sits on it.
-			tab_style.expand_margin_bottom=SECTION_UNDERLINE_REACH
-			if i==subsection: tab_style.border_width_bottom=3
-			tab.add_theme_stylebox_override("normal",tab_style)
-			tab.add_theme_stylebox_override("pressed",tab_style)
-			var hover_style: StyleBoxFlat=tab_style.duplicate(); hover_style.bg_color=Color("102860")
-			tab.add_theme_stylebox_override("hover",hover_style)
-			tab.add_theme_color_override("font_color",MenuSkin.TEXT if i==subsection else MenuSkin.MUTED)
+			style_tab(tab,i==subsection)
 			tab.pressed.connect(func(): switch_section(index-subsection))
 			section_tabs.add_child(tab)
 			if i==subsection: reveal_section_tab.call_deferred(tab)
@@ -1899,6 +1969,9 @@ func _render(incremental: bool) -> void:
 	help_frame.visible = help_label.visible and not settings_view()
 	if preview: heading.add_theme_font_size_override("font_size",22)
 	else: heading.add_theme_font_size_override("font_size",32)
+	# A game's name steps down a size or two before it is trimmed, so it reads
+	# whole in the heading's own space (beside the clock and battery).
+	if not preview and mode in ["game_info","achievements"]: fit_heading()
 	profile_stages["chrome_us"] = Time.get_ticks_usec() - profile_stage
 	profile_stage = Time.get_ticks_usec()
 	var saved: Dictionary = memory.get(state_key(),{})

@@ -14,8 +14,11 @@ var list_path := ""
 var list_system := ""
 var list_label := ""
 var list_origin: Dictionary = {}
-## The page's groups in order, for L1 / R1: [first row id, …].
-var group_starts: Array = []
+## The page's tabs (L1 / R1), each a group of achievements, and the one showing.
+const TABS := [["going", "In progress"], ["left", "To earn"], ["have", "Unlocked"]]
+var list_tab := ""
+## The tabs this game has, with how many each holds: [[key, name, count], …].
+var tabs_shown: Array = []
 
 func ra() -> Node:
 	return host.get("achievements") if host != null else null
@@ -200,7 +203,7 @@ func card(path: String, system: String) -> Dictionary:
 
 func open_list(path: String, system: String, label: String) -> void:
 	menu.remember(); list_origin = menu.snapshot()
-	list_path = path; list_system = system; list_label = label
+	list_path = path; list_system = system; list_label = label; list_tab = ""
 	menu.clear_input(); menu.mode = "achievements"
 	# A fresh visit starts at the top, on the first achievement.
 	menu.memory[menu.state_key()] = {"id": "", "scroll": 0}
@@ -215,27 +218,27 @@ func heading() -> String:
 func subtitle() -> String:
 	return "Achievements · Casual"
 
-## One row per achievement, in groups: in progress, still to earn, unlocked.
+## The achievements of the tab showing, two to a row. A game opens on what
+## you're working towards: In progress while you play, else To earn.
 func list_items() -> Array:
 	var found := source(list_path, list_system)
-	group_starts = []
-	var c = menu.catalog
+	tabs_shown = []
 	if found.state != "ready":
 		return [info("ra.page.state", "Looking this game up…" if found.state == "loading" else "RetroAchievements has no list for this game.", "")]
-	var list: Array = found.list
-	var going := list.filter(func(e): return not e.get("unlocked", false) and float(e.get("percent", 0.0)) > 0.0)
-	var left := list.filter(func(e): return not e.get("unlocked", false) and float(e.get("percent", 0.0)) <= 0.0)
-	var have := list.filter(func(e): return e.get("unlocked", false))
-	have.sort_custom(func(a, b): return int(a.get("unlock_time", 0)) > int(b.get("unlock_time", 0)))
+	var groups := {
+		"going": found.list.filter(func(e): return not e.get("unlocked", false) and float(e.get("percent", 0.0)) > 0.0),
+		"left": found.list.filter(func(e): return not e.get("unlocked", false) and float(e.get("percent", 0.0)) <= 0.0),
+		"have": found.list.filter(func(e): return e.get("unlocked", false))}
+	groups.have.sort_custom(func(a, b): return int(a.get("unlock_time", 0)) > int(b.get("unlock_time", 0)))
+	for tab in TABS:
+		if not groups[tab[0]].is_empty(): tabs_shown.append([tab[0], tab[1], groups[tab[0]].size()])
+	if tabs_shown.is_empty(): return [info("ra.page.state", "This game has no achievements yet.", "")]
+	if not tabs_shown.any(func(t): return t[0] == list_tab): list_tab = str(tabs_shown[0][0])
 	var result: Array = []
-	for group in [["IN PROGRESS", going], ["STILL TO EARN", left], ["UNLOCKED", have]]:
-		var entries: Array = group[1]
-		for i in range(entries.size()):
-			var row := achievement_row(entries[i])
-			if i == 0:
-				row["section"] = "%s · %d" % [group[0], entries.size()]
-				group_starts.append(row.id)
-			result.append(row)
+	for entry in groups[list_tab]:
+		var row := achievement_row(entry)
+		row["grid_columns"] = 2; row["min_height"] = 96
+		result.append(row)
 	return result
 
 func achievement_row(entry: Dictionary) -> Dictionary:
@@ -259,16 +262,15 @@ func achievement_row(entry: Dictionary) -> Dictionary:
 	if not unlocked and float(entry.get("percent", 0.0)) > 0.0: item["progress"] = clampf(float(entry.percent) / 100.0, 0.0, 1.0)
 	return item
 
-## L1 / R1: the first achievement of the previous or next group.
+## L1 / R1: the previous or next tab, from its first achievement.
 func step_group(step: int) -> void:
-	if group_starts.size() < 2: return
-	var current := 0
-	for i in range(group_starts.size()):
-		var index: int = menu.rows.find_custom(func(row): return row.item.id == group_starts[i])
-		var here: int = menu.rows.find_custom(func(row): return row.item.id == menu.selected_id)
-		if index >= 0 and here >= index: current = i
-	menu.select(group_starts[posmod(current + step, group_starts.size())])
-	menu.play_navigation_click()
+	if tabs_shown.size() < 2: return
+	var at := 0
+	for i in range(tabs_shown.size()):
+		if tabs_shown[i][0] == list_tab: at = i
+	list_tab = str(tabs_shown[posmod(at + step, tabs_shown.size())][0])
+	menu.memory[menu.state_key()] = {"id": "", "scroll": 0}
+	menu.play_navigation_click(); menu.render()
 
 ## The page around its rows: the game's badge and totals at the top, and a
 ## progress bar under each row that has one.
@@ -277,16 +279,16 @@ func decorate_list(column: VBoxContainer) -> void:
 	var found := source(list_path, list_system)
 	if found.state != "ready": return
 	var t := totals(found.list)
-	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 14))
+	var box := PanelContainer.new(); box.add_theme_stylebox_override("panel", MenuSkin.box(Color("0b1a48"), Color("3858a0"), 2, 10))
 	var line := HBoxContainer.new(); line.add_theme_constant_override("separation", 18); box.add_child(line)
-	var picture := TextureRect.new(); picture.custom_minimum_size = Vector2(72, 72); picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var picture := TextureRect.new(); picture.custom_minimum_size = Vector2(56, 56); picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; picture.texture = badge(str(found.game.get("badge_url", "")))
 	picture.visible = picture.texture != null
 	line.add_child(picture)
-	var words := VBoxContainer.new(); words.add_theme_constant_override("separation", 8); words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var words := VBoxContainer.new(); words.add_theme_constant_override("separation", 6); words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER; line.add_child(words)
 	var count := Label.new(); count.text = "%d of %d unlocked" % [t.have, t.count]
-	count.add_theme_font_size_override("font_size", 24); MenuSkin.weigh(count, MenuSkin.SEMIBOLD); MenuSkin.shadow(count)
+	count.add_theme_font_size_override("font_size", 21); MenuSkin.weigh(count, MenuSkin.SEMIBOLD); MenuSkin.shadow(count)
 	words.add_child(count)
 	words.add_child(bar(float(t.have) / maxf(t.count, 1.0), 10.0))
 	var note := Label.new(); note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -294,6 +296,20 @@ func decorate_list(column: VBoxContainer) -> void:
 	note.add_theme_font_size_override("font_size", 16); note.add_theme_color_override("font_color", MenuSkin.MUTED)
 	words.add_child(note)
 	column.add_child(box); column.move_child(box, 0)
+	if not tabs_shown.is_empty():
+		var strip := tab_strip()
+		column.add_child(strip); column.move_child(strip, 1)
+
+## The tabs under the totals, in Settings' own strip: each group with its count.
+func tab_strip() -> Control:
+	var at := 0
+	for i in range(tabs_shown.size()):
+		if tabs_shown[i][0] == list_tab: at = i
+	var strip: Dictionary = menu.tab_strip(tabs_shown.map(func(tab): return "%s · %d" % [tab[1], tab[2]]), at, func(index: int):
+		list_tab = str(tabs_shown[index][0]); menu.memory[menu.state_key()] = {"id": "", "scroll": 0}; menu.render(), 17)
+	# Clear of the page's scroll bar.
+	var gap := Control.new(); gap.custom_minimum_size.x = 12; strip.bar.add_child(gap)
+	return strip.bar
 
 ## Rows with progress get a bar under their words.
 func add_row_bars() -> void:
@@ -302,8 +318,8 @@ func add_row_bars() -> void:
 			row.words.add_child(bar(float(row.item.progress)))
 
 func hints(pad: bool) -> Array:
-	var parts: Array = ["↑↓ Browse"]
-	if group_starts.size() > 1: parts.append("L1/R1 Group" if pad else "Q/E Group")
+	var parts: Array = ["D-pad Browse" if pad else "Arrows Browse"]
+	if tabs_shown.size() > 1: parts.append("L1/R1 Tab" if pad else "Q/E Tab")
 	parts.append("B Back" if pad else "Backspace Back")
 	return parts
 
